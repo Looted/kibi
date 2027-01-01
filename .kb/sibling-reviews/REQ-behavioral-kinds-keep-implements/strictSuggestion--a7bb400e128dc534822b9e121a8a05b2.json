@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-behavioral-kinds-keep-implements",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "strictSuggestion",
+  "verdict": "not_applicable",
+  "note": "strictSuggestion only formats an advisor suggestion payload; it takes no part in what kibi check --staged judges or blocks.",
+  "statementHash": "sha256:654750a8dd5932328130bdaba5e12eccf7e8c7890b42256241f72c96e3b1f7a3",
+  "codeHash": "sha256:f0779c5f066ed4a548201f75681c9126c4fe9347a1842ff3f8b3a94ad58def0a",
+  "recordedAt": "2027-01-01T01:29:14.460Z"
+}

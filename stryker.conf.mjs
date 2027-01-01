@@ -1105,6 +1105,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/semantic-advisor/strict-count-rules.ts": [
     "packages/cli/tests/operations-mutation/semantic-advisor/strict-count-rules.test.ts",
   ],
+  "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts": [
+    "packages/cli/tests/operations-mutation/semantic-advisor/typed-claim-rules.test.ts",
+  ],
   "packages/cli/src/operations/semantic-advisor/case-preview.ts": [
     "packages/cli/tests/operations-mutation/semantic-advisor/case-preview.test.ts",
   ],
@@ -1978,6 +1981,7 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/operations/semantic-advisor/prose-coverage-evaluator.ts",
     "packages/cli/src/operations/semantic-advisor/stored-ledger-drift.ts",
     "packages/cli/src/operations/semantic-advisor/strict-count-rules.ts",
+    "packages/cli/src/operations/semantic-advisor/typed-claim-rules.ts",
     "packages/cli/src/public/operations/source-path-dangling.ts",
     "packages/cli/src/public/operations/specs/check-rules.generated.ts",
     "packages/cli/src/public/schemas/relationship.ts",

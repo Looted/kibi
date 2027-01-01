@@ -340,12 +340,18 @@ describe("strict-modeling leftover operators and guards", () => {
     }
 
     const gte = buildStrictWriteSet({
-      claim: claim({ operator: "gte", value: 1.5, confidence: 0.99 }),
-      statement: "Count must be at least 1.5.",
+      claim: claim({
+        operator: "gte",
+        value: 1.5,
+        confidence: 0.99,
+        unit: "seconds",
+      }),
+      statement: "Count must be at least 1.5 seconds.",
     });
     if (gte.isStrict) {
       expect(gte.propertyFact.properties.title).toContain(">=");
       expect(gte.propertyFact.properties.value_type).toBe("number");
+      expect(gte.propertyFact.properties.unit).toBe("seconds");
     }
 
     const lte = buildStrictWriteSet({

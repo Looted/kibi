@@ -636,3 +636,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d6e95d54f94d
+  - type: implements
+    from: SYM-typed-claim-rules-is-single-affirmative-clause
+    to: REQ-kibi-advisor-strict-suggestions
+    created_at: 2026-12-31T12:01:53.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c74358cbbe65
+  - type: covered_by
+    from: SYM-typed-claim-rules-is-single-affirmative-clause
+    to: TEST-e2e-strict-modeling-surface
+    created_at: 2026-12-31T12:01:53.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebc5b9bea276
+  - type: covered_by
+    from: SYM-typed-claim-rules-is-single-affirmative-clause
+    to: TEST-mcp-semantic-advisor-preflight
+    created_at: 2026-12-31T12:01:53.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9cc0d8f7b2cb

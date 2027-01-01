@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { strictSuggestion } from "../../../src/operations/semantic-advisor/shared.js";
 import {
+  DATA_SIZE_TOKEN,
+  INT_PATTERN,
+  NEGATED_SUBJECT,
   detectCountStrictSuggestion,
+  namesDataSize,
   numberToken,
   whenParsedNumber,
 } from "../../../src/operations/semantic-advisor/strict-count-rules.js";
@@ -277,5 +281,143 @@ describe("detectCountStrictSuggestion", () => {
     "Retries cap at 3x",
   ])("%p is not a count", (statement) => {
     expect(detectCountStrictSuggestion(payload, statement)).toBeNull();
+  });
+});
+
+describe("comma-grouped integers", () => {
+  const whole = new RegExp(`^${INT_PATTERN}$`);
+
+  test.each([
+    ["1,200", 1200],
+    ["12,000,000", 12000000],
+    ["999", 999],
+    ["1200", 1200],
+  ])("reads %s", (value, expected) => {
+    expect(whole.test(value)).toBe(true);
+    expect(numberToken(value)).toBe(expected);
+  });
+
+  test.each(["1,20", "1,2000", "1234,000", ",200", "1.200"])(
+    "reads no number from %s",
+    (value) => {
+      expect(whole.test(value)).toBe(false);
+      expect(numberToken(value)).toBeNull();
+    },
+  );
+
+  test("reads no number too large to hold exactly", () => {
+    expect(numberToken("9007199254740993")).toBeNull();
+  });
+
+  test("counts a grouped number", () => {
+    expect(claimOf("The queue must hold at most 1,200 jobs")).toMatchObject({
+      property_key: "count",
+      value_int: 1200,
+    });
+  });
+});
+
+describe("a negated subject", () => {
+  test.each([
+    "No queue",
+    "NO queue",
+    "None of the queues",
+    "Neither queue",
+    "Nothing",
+    "Nobody",
+    "Not every queue",
+    "Not all queues",
+    "no, queue",
+  ])("negates: %s", (subject) => {
+    const statement = `${subject} shall hold at most 5 jobs`;
+    expect(NEGATED_SUBJECT.test(statement)).toBe(true);
+    expect(detectCountStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "No more than 5 jobs",
+    "No fewer than 5 jobs",
+    "No less than 5 jobs",
+    "Not more than 5 jobs",
+    "Not fewer than 5 jobs",
+    "Not less than 5 jobs",
+    "No-op queues",
+    "Not-found pages",
+    "Nodes",
+    "Notes",
+    "Nonetheless",
+    "Neithers",
+    "Nothingness",
+    "Nobodys",
+    "A queue with no",
+    "A queue, not",
+    "A none",
+    "A neither",
+    "A nothing",
+    "A nobody",
+  ])("does not negate: %s", (subject) => {
+    expect(NEGATED_SUBJECT.test(subject)).toBe(false);
+  });
+});
+
+describe("a data size is not a thing to count", () => {
+  const prefixes = [
+    "",
+    "kilo",
+    "mega",
+    "giga",
+    "tera",
+    "peta",
+    "kibi",
+    "mebi",
+    "gibi",
+    "tebi",
+  ];
+
+  test.each([
+    ...[
+      "b",
+      "B",
+      "bs",
+      "kb",
+      "KB",
+      "Mb",
+      "GB",
+      "tb",
+      "pb",
+      "eb",
+      "ib",
+      "KiB",
+      "MiB",
+      "GiB",
+      "TiBs",
+    ],
+    ...prefixes.flatMap((prefix) =>
+      ["byte", "bytes", "bit", "bits"].map((unit) => `${prefix}${unit}`),
+    ),
+  ])("%s", (word) => {
+    expect(DATA_SIZE_TOKEN.test(word)).toBe(true);
+    expect(namesDataSize(`${word} of memory`)).toBe(true);
+    expect(
+      detectCountStrictSuggestion(
+        payload,
+        `The queue must hold at most 5 ${word}`,
+      ),
+    ).toBeNull();
+  });
+
+  test.each([
+    "jobs",
+    "abyte",
+    "bytesx",
+    "bitses",
+    "mbx",
+    "amb",
+    "kilo",
+    "is",
+    "one file of bytes",
+    "kbytes of logs",
+  ])("leaves %s", (resource) => {
+    expect(namesDataSize(resource)).toBe(false);
   });
 });

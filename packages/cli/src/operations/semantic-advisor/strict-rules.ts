@@ -1,10 +1,16 @@
+import { stripListPrefix } from "../modeling/requirement-utils.js";
 import {
   type Payload,
   normalizeKey,
   normalizeSubjectKey,
   strictSuggestion,
 } from "./shared.js";
-import { detectCountStrictSuggestion } from "./strict-count-rules.js";
+import {
+  NEGATED_SUBJECT,
+  detectCountStrictSuggestion,
+  numberToken,
+} from "./strict-count-rules.js";
+import { detectTypedStrictSuggestion } from "./typed-claim-rules.js";
 import type {
   SemanticModelingSuggestion,
   SemanticStrictPropertyClaim,
@@ -283,11 +289,51 @@ export function detectSourceShape(
  * says (`must not expire`, `may expire`), so it states no expiry value.
  */
 const UNSTATED_EXPIRY =
-  /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would)\b|n['’]t\b/i;
+  /\b(?:not|no|never|none|nothing|nobody|nor|neither|cannot|may|might|can|could|would)\b|n['’]t\b/i;
 
 /** `must expire` states the value: the obligation is not part of the subject. */
 const OBLIGATION_BEFORE_EXPIRY =
   /\b(?:must|shall|should|will)(?:\s+(?:always|also|[a-z]+ly))?\s*$/i;
+
+// What is left of a subject written in another script: nothing, or its article.
+const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;
+
+const KEY_SEPARATOR = /[._ ]/;
+const DOTTED_NUMBER = /\d\.\d/;
+
+// "3.11" is not the number after "3.2", so a version written with a dot is
+// never one. Integers compare as they read, and a bound with a unit is not a
+// version.
+function isDottedVersion(
+  statement: string,
+  claim: SemanticStrictPropertyClaim,
+): boolean {
+  return (
+    DOTTED_NUMBER.test(statement) &&
+    claim.value_number !== undefined &&
+    claim.unit === undefined &&
+    `${claim.subject_key} ${claim.property_key}`
+      .split(KEY_SEPARATOR)
+      .includes("version")
+  );
+}
+
+// "3.10" read as a number equals "3.1", and nothing says which was meant.
+const TRAILING_ZERO_DECIMAL = /\d\.\d*0(?!\.?\d)/;
+const TRAILING_ZERO_VALUE = /^-?\d+\.\d*0$/;
+
+function hasTrailingZeroDecimal(
+  statement: string,
+  claim: SemanticStrictPropertyClaim,
+): boolean {
+  if (claim.unit !== undefined) return false;
+  if (claim.value_int !== undefined || claim.value_number !== undefined) {
+    return TRAILING_ZERO_DECIMAL.test(statement);
+  }
+  return (claim.value_set ?? [claim.value_string]).some((value) =>
+    TRAILING_ZERO_VALUE.test(String(value)),
+  );
+}
 
 /**
  * A modifier whose negation or modal does not govern `expire`: `with no
@@ -304,7 +350,33 @@ const SUBJECT_MODIFIER =
 const COMPOUND_EXPIRY_SUBJECT =
   /;|[.!?]\s|\b(?:but|whereas|yet|because|then|expires?)\b|\swhile\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
 
+/**
+ * The strict property claim a sentence states, or null. The advisor and the
+ * requirement modeler both read it, so they agree on every key.
+ */
 export function detectStrictSuggestion(
+  payload: Payload,
+  statement: string,
+): SemanticModelingSuggestion | null {
+  // A list marker is no part of the sentence, here as in the modeler.
+  const text = stripListPrefix(statement);
+  const found = detectStrictShape(payload, text);
+  // A subject with no Latin letters or digits normalizes to no key.
+  return found?.kind === "strict_property" &&
+    (NAMELESS_SUBJECT.test(found.claim.subject_key) ||
+      isDottedVersion(text, found.claim) ||
+      hasTrailingZeroDecimal(text, found.claim))
+    ? null
+    : found;
+}
+
+// The numeric value of a rule's digits, unless the subject negates the clause
+// or the number is too large to hold exactly.
+function boundValue(statement: string, digits: string): number | null {
+  return NEGATED_SUBJECT.test(statement) ? null : numberToken(digits);
+}
+
+function detectStrictShape(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
@@ -312,13 +384,15 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
   );
-  if (
+  const expiryValue =
     expiry &&
     !COMPOUND_EXPIRY_SUBJECT.test(expiry.subject) &&
     !expiry.subject
       .split(SUBJECT_MODIFIER)
       .some((part) => UNSTATED_EXPIRY.test(part))
-  ) {
+      ? numberToken(expiry.value)
+      : null;
+  if (expiry && expiryValue !== null) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
@@ -330,7 +404,7 @@ export function detectStrictSuggestion(
         property_key: `expiry_${unit}`,
         operator: "eq",
         value_type: "int",
-        value_int: Number(expiry.value),
+        value_int: expiryValue,
         unit,
       },
       "Expiry duration is a scalar strict property and should be explicit.",
@@ -342,7 +416,9 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+be\s+(?<operator>less\s+than|greater\s+than|below|above|minimum|maximum|at\s+least|at\s+most)\s+(?<value>\d+)\.?$/i,
   );
-  if (comparative) {
+  const comparativeValue =
+    comparative && boundValue(statement, comparative.value);
+  if (comparative && comparativeValue !== null) {
     const operatorText = comparative.operator.toLowerCase();
     const operator = /less|below/.test(operatorText)
       ? "lt"
@@ -359,7 +435,7 @@ export function detectStrictSuggestion(
         property_key: "value",
         operator,
         value_type: "int",
-        value_int: Number(comparative.value),
+        value_int: comparativeValue as number,
       },
       "Comparative numeric prose is a strict property constraint.",
       0.86,
@@ -390,7 +466,8 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+return\s+within\s+(?<value>\d+)\s+(?<unit>ms|milliseconds?|s|sec|secs|seconds?)\.?$/i,
   );
-  if (threshold) {
+  const thresholdValue = threshold && boundValue(statement, threshold.value);
+  if (threshold && thresholdValue !== null) {
     const unit = threshold.unit.toLowerCase().startsWith("m")
       ? "ms"
       : "seconds";
@@ -402,7 +479,7 @@ export function detectStrictSuggestion(
         property_key: unit === "ms" ? "latency_ms" : "latency_seconds",
         operator: "lte",
         value_type: "int",
-        value_int: Number(threshold.value),
+        value_int: thresholdValue as number,
         unit,
       },
       "Response-time thresholds are bounded numeric properties and should be modeled explicitly.",
@@ -434,7 +511,8 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\s(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>days?|months?|years?)\.?$/i,
   );
-  if (retention) {
+  const retentionValue = retention && numberToken(retention.value);
+  if (retention && retentionValue !== null) {
     const unit = retention.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
@@ -444,7 +522,7 @@ export function detectStrictSuggestion(
         property_key: `retention_${unit}`,
         operator: "eq",
         value_type: "int",
-        value_int: Number(retention.value),
+        value_int: retentionValue as number,
         unit,
       },
       "Retention duration is a scalar strict property and can participate in contradiction checks.",
@@ -462,7 +540,7 @@ export function detectStrictSuggestion(
     statement,
     /^(?:every|each|all)\s(?<subject>.+?)\sin\s+(?<values>.+?)\s+(?:must|shall|should)\s(?<predicate>.+?)\.?$/i,
   );
-  if (everyMember) {
+  if (everyMember && !/\b(?:must|shall|should)\b/i.test(everyMember.subject)) {
     const values = everyMember.values
       .split(/,|\band\b|\bor\b/i)
       .map((value) => value.trim())
@@ -591,5 +669,11 @@ export function detectStrictSuggestion(
       );
   }
 
-  return detectCountStrictSuggestion(payload, statement);
+  const typed = detectTypedStrictSuggestion(payload, statement, false);
+  if (typed !== null) return typed;
+
+  const count = detectCountStrictSuggestion(payload, statement);
+  if (count !== null) return count;
+
+  return detectTypedStrictSuggestion(payload, statement);
 }

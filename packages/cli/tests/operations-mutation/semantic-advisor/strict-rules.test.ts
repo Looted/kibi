@@ -19,6 +19,22 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
   ],
   [
+    "The Jev timeout must be at least 1 millisecond.",
+    '0.88 | at least 1 millisecond | {"subject_key":"jev.timeout","property_key":"timeout","operator":"gte","value_type":"int","value_int":1,"unit":"ms"} | Comparative numeric prose with u',
+  ],
+  [
+    "The palette must have exactly 3 colors.",
+    '0.9 | exactly 3 | {"subject_key":"colors","property_key":"count","operator":"eq","value_type":"int","value_int":3} | Bounded cardinality is a strict ',
+  ],
+  [
+    "An edit snippet shall hold at most 1,200 characters.",
+    '0.9 | at most 1,200 | {"subject_key":"characters","property_key":"count","operator":"lte","value_type":"int","value_int":1200} | Bounded cardinality is a strict ',
+  ],
+  [
+    "An edit snippet shall hold at most 1200 characters.",
+    '0.9 | at most 1200 | {"subject_key":"characters","property_key":"count","operator":"lte","value_type":"int","value_int":1200} | Bounded cardinality is a strict ',
+  ],
+  [
     "Session  tokens  expire  after  30  days",
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
   ],
@@ -1551,6 +1567,7 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   ["The id, 9x columns of users must be nullable trailing words", "null"],
   ["Note: The id, 9x columns of users must be nullable", "null"],
   ["The , column of users must be nullable", "null"],
+  ["The and column of users must be nullable", "null"],
   ["The  ,  column  of  users  must  be  nullable", "null"],
   ["The , column of users must be nullable trailing words", "null"],
   ["Note: The , column of users must be nullable", "null"],
@@ -2009,6 +2026,10 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
     "Each organization must have owner_id field",
     '0.84 | have owner_id | {"subject_key":"organization","property_key":"required_fields","operator":"includes","value_type":"set","value_set":["owner_id"]} | Fields every table or object mus',
   ],
+  [
+    "Every mail must take colours in palette (a, b) and must underline links.",
+    "null",
+  ],
 ];
 
 describe("detectStrictSuggestion readings", () => {
@@ -2049,6 +2070,96 @@ describe("detectStrictSuggestion results", () => {
       detectSourceShape({}, "The service must never use eval.")?.evidence,
     ).toBe("never use eval");
   });
+});
+
+describe("detectStrictSuggestion abstains rather than guess", () => {
+  const huge = "9".repeat(310);
+  test.each([
+    "日本語 must be 5 ms.",
+    "日本語 must be enabled.",
+    "The 日本語 must be `x`.",
+    "No session shall expire after 30 minutes.",
+    "No queue must be at least 5.",
+    "No request shall return within 5 ms.",
+    "No timeout shall be 0 ms.",
+    "No queue must hold at most 5 jobs.",
+    "No queue shall be capped at 5.",
+    "Neither queue must hold at most 5 jobs.",
+    `The session shall expire after ${huge} minutes.`,
+    `The limit must be at least ${huge}.`,
+    `The request shall return within ${huge} ms.`,
+    `Logs must be retained for ${huge} days.`,
+    `The queue must hold at most ${huge} jobs.`,
+    `The queue is capped at ${huge}.`,
+    "The queue must hold at most 20 Mb.",
+    "The queue must hold at most 64 KB.",
+    "The queue must hold at most 5 gigabits.",
+  ])("%s", (statement) => {
+    expect(reading(statement)).toBe("null");
+  });
+
+  test("keeps a subject that only starts like a negation", () => {
+    expect(reading("Notes must be at least 5.")).toContain('"note"');
+    expect(reading("No-op retries must be at least 5.")).toContain("gte");
+    expect(reading("No more than 5 retries")).toContain('"retries"');
+  });
+
+  test("counts a resource that only mentions a knowledge base", () => {
+    expect(
+      reading("An entry must name exactly one file that kb_upsert reads."),
+    ).toContain('"property_key":"count"');
+  });
+
+  test("counts comma-grouped caps", () => {
+    expect(reading("The queue is capped at 1,200.")).toContain(
+      '"value_int":1200',
+    );
+  });
+});
+
+describe("a negation inside the subject", () => {
+  test.each([
+    "Jobs with no owner must be at least 5.",
+    "Jobs with nothing pending must be at least 5.",
+    "Jobs in none of the queues must be at least 5.",
+    "Jobs for neither team must be at least 5.",
+  ])("does not negate the clause: %s", (statement) => {
+    expect(reading(statement)).toContain('"value_int":5');
+  });
+});
+
+describe("a version written with a dot is never a number", () => {
+  test.each([
+    "The Python version must be 3.10.",
+    "The schema version must be 2.0.",
+    "The minimum Node version must be 18.10.",
+    "The version must be 2.0.",
+    "The version of the schema must be 2.0.",
+    "The version number must be 3.10.",
+    "The discount version must be 1.5.",
+    "The version cap limit must be 1.5.",
+    "The Python version must be 3.11.",
+  ])("%s", (statement) => {
+    expect(reading(statement)).toBe("null");
+  });
+
+  test.each([
+    ["The sync cache version shall be 2", '"value_int":2'],
+    ["The version must be 2.", '"value_int":2'],
+    ["The API version must be at least 3.", '"value_int":3'],
+    ["The version check timeout must be 1.5 seconds.", '"value_number":1.5'],
+    ["The conversion limit must be 1.5.", '"value_number":1.5'],
+    ["The versions2 limit must be 1.5.", '"value_number":1.5'],
+    ["The plan version shall be kibi.v1.5", '"value_string":"kibi.v1.5"'],
+  ])("keeps %s", (statement, part) => {
+    expect(reading(statement)).toContain(part);
+  });
+});
+
+test("reads a data-size bound no count rule takes", () => {
+  expect(reading("The queue must hold at most 10 MB.")).toContain(
+    '"property_key":"hold_size"',
+  );
 });
 
 describe("expiry statements with a modal or negation", () => {
@@ -2184,4 +2295,84 @@ describe("expiry statements with a second clause", () => {
       expect(reading(statement), statement).toContain("expiry_");
     }
   });
+});
+
+describe("a decimal ending in zero", () => {
+  test.each([
+    "The ratio must be 2.0.",
+    "The ratio must be 1.50.",
+    "The ratio must default to 2.0.",
+    "The ratio must default to 2.50.",
+    "The ratio must default to 10.50.",
+    "The ratio must be `3.10`.",
+    "The ratio must be one of 3.9 or 3.10.",
+  ])("states no value: %s", (statement) => {
+    expect(reading(statement)).toBe("null");
+  });
+
+  test.each([
+    "The ratio must be 1.50 seconds.",
+    "The API 2.0 mode must be `fast`.",
+    "The loader must default to 1.05.",
+    "The loader must default to v1.20.",
+    "The ratio must be 1.05.",
+  ])("leaves the claim of %s", (statement) => {
+    expect(reading(statement)).not.toBe("null");
+  });
+});
+
+// The shapes that predate the typed rules are read as written, scoped or not.
+test.each([
+  ["Daily backups must be retained for 30 days.", "daily.backup"],
+  ["Early access must be enabled.", "early.access"],
+  [
+    "Logs for the billing service must be retained for 90 days.",
+    "log.for.the.billing.service",
+  ],
+  ["Requests to the API must return within 200 ms.", "request.to.the.api"],
+  [
+    "Sessions in the mobile app expire after 30 days.",
+    "session.in.the.mobile.app",
+  ],
+  [
+    "Every environment variable the app reads must be one of DATABASE_URL or PORT.",
+    "environment.variable.the.app.read",
+  ],
+])("reads the older shape of %s", (statement, subject) => {
+  expect(reading(statement)).toContain(`"subject_key":"${subject}"`);
+});
+
+// A version keeps a decimal default as a string, so the string is what shows
+// the trailing zero.
+describe("a version default written as a string", () => {
+  test.each(["1.0", "12.50", "-1.0", "1.250"])(
+    "is not read when %s ends in zero",
+    (value) => {
+      expect(reading(`The TLS version must default to ${value}.`)).toBe("null");
+    },
+  );
+
+  test.each(["1.05", "10.2", "v1.0", "1.0.1"])("keeps %s", (value) => {
+    expect(reading(`The TLS version must default to ${value}.`)).toContain(
+      `"value_string":"${value}"`,
+    );
+  });
+});
+
+test("keeps the expiry value past a modifier written with extra spaces", () => {
+  expect(
+    reading("Sessions that  can be refreshed expire after 7 days."),
+  ).toContain('"property_key":"expiry_days"');
+});
+
+test.each([
+  "- The timeout must be 30 seconds.",
+  "* The timeout must be 30 seconds.",
+  "+ The timeout must be 30 seconds.",
+  "1. The timeout must be 30 seconds.",
+  "2) The timeout must be 30 seconds.",
+])("drops the list marker of %s", (statement) => {
+  expect(reading(statement)).toContain(
+    '"subject_key":"timeout","property_key":"value"',
+  );
 });

@@ -573,6 +573,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-76cba00e1a5c
+  - type: implements
+    from: SYM-typed-claim-rules-is-scoped-or-conditional
+    to: REQ-kibi-advisor-strict-suggestions
+    created_at: 2026-12-31T17:28:11.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65b0c87696a3
+  - type: covered_by
+    from: SYM-typed-claim-rules-is-scoped-or-conditional
+    to: TEST-e2e-strict-modeling-surface
+    created_at: 2026-12-31T17:28:11.421Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d47bdba0efb
+  - type: covered_by
+    from: SYM-typed-claim-rules-is-scoped-or-conditional
+    to: TEST-mcp-semantic-advisor-preflight
+    created_at: 2026-12-31T17:28:11.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5339bc1364f4
   - type: constrains
     from: REQ-kibi-staged-names-dead-review-removal
     to: FACT-SUBJECT-kibi-dead-review-receipts

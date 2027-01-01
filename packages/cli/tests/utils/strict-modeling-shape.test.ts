@@ -311,6 +311,7 @@ describe("property facts per operator", () => {
       value_bool,
       value_set,
       polarity,
+      unit,
     } = set.propertyFact.properties as Record<string, unknown>;
     return Object.fromEntries(
       Object.entries({
@@ -323,6 +324,7 @@ describe("property facts per operator", () => {
         value_bool,
         value_set,
         polarity,
+        unit,
       }).filter(([, v]) => v !== undefined),
     );
   };
@@ -343,11 +345,14 @@ describe("property facts per operator", () => {
         value_int: 3,
       });
     }
-    expect(property({ operator: "eq", value: 2.5 })).toStrictEqual({
+    expect(
+      property({ operator: "eq", value: 2.5, unit: "seconds" }),
+    ).toStrictEqual({
       title: "Max Login Retry Count = 2.5",
       operator: "eq",
       value_type: "number",
       value_number: 2.5,
+      unit: "seconds",
     });
     expect(property({ operator: "eq", value: "fast" })).toStrictEqual({
       title: "Max Login Retry Count = fast",

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-check-blocks-pending-symbol",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "strictSuggestion",
+  "verdict": "not_applicable",
+  "note": "strictSuggestion only formats an advisor suggestion payload; it takes no part in what kibi check --staged judges or blocks.",
+  "statementHash": "sha256:36cf5a843b72947b430ab548b07e7b79b059ffa7cd9c85816ebea3c8344497bb",
+  "codeHash": "sha256:f0779c5f066ed4a548201f75681c9126c4fe9347a1842ff3f8b3a94ad58def0a",
+  "recordedAt": "2027-01-01T01:29:14.460Z"
+}

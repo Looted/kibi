@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-AUTO-941B0CE68BAF3331",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "strictSuggestion",
+  "verdict": "not_applicable",
+  "note": "strictSuggestion only formats an advisor suggestion payload; it takes no part in what kibi check --staged judges or blocks.",
+  "statementHash": "sha256:91babd85dd93f107c085d81f4c490a41fff6e01cf6ccf2c77fbc7dd8c25efbfb",
+  "codeHash": "sha256:f0779c5f066ed4a548201f75681c9126c4fe9347a1842ff3f8b3a94ad58def0a",
+  "recordedAt": "2027-01-01T01:29:14.460Z"
+}

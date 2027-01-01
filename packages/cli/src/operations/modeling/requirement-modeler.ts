@@ -3,6 +3,10 @@ import { assertNoCredentialValue } from "../../credential-values.js";
 import type { SemanticClaim } from "../../public/check-types.js";
 import { retryAction } from "../../public/operations/input-recovery.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
+import {
+  isScopedOrConditional,
+  isSingleAffirmativeClause,
+} from "../semantic-advisor/typed-claim-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
   buildFallbackClaim,
@@ -28,6 +32,13 @@ const SET_OPERATORS: ReadonlySet<string> = new Set([
 ]);
 
 const NORMATIVE_SECTION_PATTERN = /\b(requirements?|polic(?:y|ies)|rules?)\b/i;
+const SUBJECT_DETERMINER_PREFIX = /^(?:the|a|an|each|every)\./;
+// "007" or "030": a number read from it would drop its zero.
+const LEADING_ZERO = /(?<![\w.,])-?0\d/;
+
+function stripSubjectKeyDeterminer(subjectKey: string): string {
+  return subjectKey.replace(SUBJECT_DETERMINER_PREFIX, "");
+}
 
 function hasExplicitClaimFields(args: ModelRequirementArgs): boolean {
   return (
@@ -159,10 +170,10 @@ export function extractRequirementClaim(
     };
   }
 
-  // Set and pattern claims (every route uses a middleware, a state can never
-  // reach another, a format) take the advisor's strict shapes, so the fact is
-  // one a source, state_machine or regex proof can derive.
-  const strict = strictSetClaim(statement, source, confidence, provenance);
+  // Set, pattern, typed and count claims come from the advisor's strict
+  // grammar; retention and enabled stay in requirement-heuristics.ts so
+  // existing KBs keep their property keys intact.
+  const strict = strictAdvisorClaim(statement, source, confidence, provenance);
   if (strict) return { statement, source, sourceFiles, ...strict };
 
   const heuristic = extractHeuristicClaim(
@@ -180,8 +191,38 @@ export function extractRequirementClaim(
   };
 }
 
-/** A set or pattern claim from the advisor's strict shapes, or null. */
-function strictSetClaim(
+/**
+ * The claim value of the advisor's strict shapes (set, regex matches, exact
+ * string/identifier, comparative and bounded claims). Retention and
+ * enabled/disabled stay with the heuristics so existing keys remain
+ * backward-compatible, and an expiry duration stays unpromoted. A generic `count` claim is left out: its subject
+ * is the counted noun, so unrelated requirements would share one key. So is a
+ * cap claim, and an active-session count not stated by one affirmative clause.
+ */
+function strictAdvisorValue(
+  strict: SemanticStrictPropertyClaim,
+  evidence: string,
+  statement: string,
+): SemanticClaim["value"] | undefined {
+  if (
+    strict.property_key === "count" ||
+    // The cap rule's subject takes in the modal ("the.queue.must").
+    evidence.startsWith("cap at ") ||
+    (strict.property_key === "active_count" &&
+      !isSingleAffirmativeClause(statement)) ||
+    strict.property_key.startsWith("expiry_") ||
+    strict.property_key.startsWith("retention_")
+  ) {
+    return undefined;
+  }
+  if (strict.value_set !== undefined) return [...strict.value_set];
+  if (strict.value_string !== undefined) return strict.value_string;
+  if (strict.value_int !== undefined) return strict.value_int;
+  return strict.value_number;
+}
+
+/** A typed strict claim from the advisor's strict grammar, or null. */
+function strictAdvisorClaim(
   statement: string,
   source: string,
   confidence: number,
@@ -192,23 +233,32 @@ function strictSetClaim(
   const suggestion = detectStrictSuggestion({}, normalized);
   if (suggestion?.kind !== "strict_property") return null;
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
-  // Only set claims carry value_set, and a matches claim its value_string.
-  const value =
-    strict.value_set !== undefined
-      ? [...strict.value_set]
-      : strict.operator === "matches"
-        ? strict.value_string
-        : undefined;
+  const value = strictAdvisorValue(strict, suggestion.evidence, normalized);
   if (value === undefined) return null;
+  // A scalar claim holds everywhere, so a scoped sentence states none. Set
+  // and pattern claims are read as the advisor reads them.
+  const scalar =
+    strict.value_set === undefined && strict.operator !== "matches";
+  if (
+    (scalar && isScopedOrConditional(normalized)) ||
+    (typeof value === "number" && LEADING_ZERO.test(normalized))
+  ) {
+    return null;
+  }
   return {
     claim: {
       source,
-      subjectKey: strict.subject_key,
+      // A set or pattern claim keeps the key a source proof derives.
+      subjectKey:
+        strict.value_set !== undefined || strict.operator === "matches"
+          ? strict.subject_key
+          : stripSubjectKeyDeterminer(strict.subject_key),
       propertyKey: strict.property_key,
       operator: strict.operator as SemanticClaim["operator"],
       value,
       confidence,
       ...(provenance ? { provenance } : {}),
+      ...(strict.unit ? { unit: strict.unit } : {}),
     },
     extractionMode: "heuristic",
     extractionWarnings: [],
