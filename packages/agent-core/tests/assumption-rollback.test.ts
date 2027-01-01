@@ -285,6 +285,21 @@ describe("the commits that carry an assumption's work", () => {
     expect(found(start)).toEqual([mine]);
   });
 
+  test("are never a teammate's commit that changes no line", () => {
+    git("checkout", "-q", "-b", "develop");
+    const theirs = commit("feat: empty", "empty.txt", "");
+    git("checkout", "-q", "main");
+    git("reflog", "expire", "--expire=now", "--all");
+    git("merge", "-q", "--ff-only", "develop");
+    expect(
+      workCommits(
+        root,
+        { rollback: [theirs], recordedHead: start, sourceFile: "empty.txt" },
+        RECORD,
+      ),
+    ).toEqual({ named: [], found: [], unclear: true });
+  });
+
   test("survive history simplification of a merged side", () => {
     // The merge ends with the other side's text, so the default log follows
     // that side alone and drops the commits of this line.
@@ -419,6 +434,20 @@ describe("the commits that have to be reverted", () => {
     });
     git("revert", "--no-edit", theirs);
     expect(recordedCommits(root, work, RECORD).found).toEqual([theirs]);
+  });
+
+  test("are none of what the default branch already holds", () => {
+    const merged = commit("feat: follow");
+    git("update-ref", "refs/remotes/origin/main", merged);
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+    const later = commit("feat: follow twice");
+    expect(
+      recordedCommits(
+        root,
+        { rollback: [], recordedHead: start, sourceFile: FILE },
+        RECORD,
+      ).found,
+    ).toEqual([later]);
   });
 
   test("are none without a start the branch holds, or a file", () => {
