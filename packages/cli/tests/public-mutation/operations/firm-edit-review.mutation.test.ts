@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -13,8 +14,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  type CodeContradiction,
   codeContradictionPath,
   parseCodeContradiction,
+  serializeCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -216,6 +219,8 @@ describe("executeReviewFirmEdit", () => {
       requestQuote: "fix the off-by-one",
       statementHash: firmEditStatementHash(STATEMENT),
       codeHash: firmEditCodeHash(SOURCE, 1, 3),
+      // The file imports nothing: the hash of an empty list.
+      importsHash: `sha256:${createHash("sha256").update("").digest("hex")}`,
       startLine: 1,
       endLine: 3,
       recordedAt: "2026-11-16T10:00:00.000Z",
@@ -1966,6 +1971,68 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
     );
   });
 
+  test("keeps the question and the commit an open record already names", async () => {
+    const root = workspace();
+    const file = path.join(root, contradictionFile("expireKey"));
+    const stored = () => parseCodeContradiction(readFileSync(file, "utf8"));
+    const run = async (extra: Partial<FirmEditReviewEntry> = {}) =>
+      executeReviewFirmEdit(
+        { reviews: [contradicted(extra)] },
+        context(root),
+        deps,
+      );
+    const asked = await run({ conflictQuestion: " Ninety\n  days? " });
+    expect(stored()?.conflictQuestion).toBe("Ninety\n  days?");
+    expect((asked.content[0] as { text: string }).text.split("\n")).toContain(
+      "REQ-key-expiry recorded. (question for the person: Ninety days?) Stops and kibi signoff put it to them.",
+    );
+    expect(asked.structuredContent).toMatchObject({
+      contradictions: [{ conflictQuestion: "Ninety\n  days?" }],
+    });
+    for (const behaviourSubject of ["feat: expire keys", undefined]) {
+      write(
+        root,
+        contradictionFile("expireKey"),
+        serializeCodeContradiction({
+          ...(stored() as CodeContradiction),
+          behaviourCommit: "abc1234",
+          behaviourSubject,
+        }),
+      );
+      await run();
+      expect(stored()).toMatchObject({
+        behaviourCommit: "abc1234",
+        behaviourSubject: behaviourSubject ?? "",
+      });
+    }
+    write(
+      root,
+      contradictionFile("expireKey"),
+      serializeCodeContradiction({
+        ...(stored() as CodeContradiction),
+        behaviourSubject: undefined,
+      }),
+    );
+    const assumed = await executeReviewFirmEdit(
+      {
+        reviews: [
+          entry({
+            verdict: "assumption",
+            statementVersion: undefined,
+            side: "keep_code",
+            conflictQuestion: "Ninety days?",
+            note: "Keep the code.",
+          }),
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect(assumed.structuredContent).toMatchObject({
+      assumptions: [{ behaviourCommit: "abc1234", behaviourSubject: "" }],
+    });
+  });
+
   test("names several doubted requirements together, and a dry run writes nothing", async () => {
     const root = workspace();
     const result = await executeReviewFirmEdit(
@@ -2154,7 +2221,6 @@ describe("what a review's verdict does not record", () => {
     ]);
     expect(await ignoredBy(root, "contradicted")).toEqual([
       line("requestQuote", "contradicted"),
-      line("conflictQuestion", "contradicted"),
       line("testId", "contradicted"),
     ]);
     write(

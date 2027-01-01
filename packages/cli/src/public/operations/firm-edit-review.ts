@@ -25,6 +25,7 @@ import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   codeContradictionPath,
+  contradictionQuestionText,
   openCodeContradictions,
   parseCodeContradiction,
   readCodeContradictions,
@@ -32,10 +33,11 @@ import {
 } from "@getkibi/agent-core/code-contradictions";
 import {
   type CodeHistory,
+  behaviourBeforeRecord,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
-  codeOriginOf,
   contradictedCodeNote,
+  contradictionOrigin,
   describeLastTouch,
   editTouchesStatement,
   readRequirementDocument,
@@ -89,6 +91,7 @@ import {
   removedSymbolRecords,
   requirementStatement,
 } from "../impact/firm-edit-gate.js";
+import { symbolImportsHash } from "../impact/import-bindings.js";
 import {
   createImpactManifestLookup,
   readImpactManifestResults,
@@ -430,6 +433,8 @@ type Planned = {
 
 type ReviewedCode = {
   codeHash: string;
+  /** What the declaration's imported names stand for (see `FirmEditReceipt`). */
+  importsHash?: string;
   startLine: number;
   endLine: number;
   /** How the hash was taken (see `firmEditCode`); absent for a removal. */
@@ -530,11 +535,15 @@ async function reviewedCode(input: {
   if (symbol !== undefined) {
     // The extractor's span always lies inside the text it read.
     const code = symbolCode(content as string, symbol) as FirmEditCode;
-    return reviewedSpan(
-      code,
-      symbol.location.startLine,
-      symbol.location.endLine,
+    const importsHash = symbolImportsHash(
+      content as string,
+      sourceFile,
+      symbol,
     );
+    return {
+      ...reviewedSpan(code, symbol.location.startLine, symbol.location.endLine),
+      ...(importsHash === undefined ? {} : { importsHash }),
+    };
   }
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
@@ -960,6 +969,16 @@ async function planReceipt(
               sourceFile,
               symbol: name,
               note,
+              // Recording the same contradiction again keeps the question
+              // already asked.
+              ...questionOf(conflictQuestion ?? open?.conflictQuestion),
+              ...(await behaviourOf({
+                workspaceRoot,
+                requirementId,
+                sourceFile,
+                open,
+                linesAtHead,
+              })),
               statementHash,
               ...code,
               recordedAt,
@@ -991,6 +1010,38 @@ async function planReceipt(
       : {}),
     receipt: carried,
   };
+}
+
+/** The question a contradiction carries, when one was given. */
+function questionOf(
+  conflictQuestion: string | undefined,
+): Pick<CodeContradiction, "conflictQuestion"> {
+  return conflictQuestion ? { conflictQuestion } : {};
+}
+
+/**
+ * The commit behind the behaviour a contradiction is recorded against: the
+ * one an open record already names, else the one `behaviourBeforeRecord` reads.
+ */
+async function behaviourOf(input: {
+  workspaceRoot: string;
+  requirementId: string;
+  sourceFile: string;
+  open: CodeContradiction | undefined;
+  linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
+}): Promise<Pick<CodeContradiction, "behaviourCommit" | "behaviourSubject">> {
+  const { workspaceRoot, requirementId, sourceFile, open } = input;
+  const origin =
+    open?.behaviourCommit === undefined
+      ? behaviourBeforeRecord(workspaceRoot, {
+          requirementId,
+          sourceFile,
+          ...(await input.linesAtHead()),
+        })
+      : contradictionOrigin(workspaceRoot, open);
+  return origin === undefined
+    ? {}
+    : { behaviourCommit: origin.commit, behaviourSubject: origin.subject };
 }
 
 /** The text of a 1-based inclusive line range; the whole text without one. */
@@ -1101,17 +1152,11 @@ async function planAssumption(input: {
         }) ??
     (contradiction === undefined
       ? undefined
-      : codeOriginOf(
-          workspaceRoot,
-          sourceFile,
-          [
-            {
-              line: contradiction.startLine,
-              endLine: contradiction.endLine,
-            },
-          ],
-          statement,
-        ));
+      : contradictionOrigin(workspaceRoot, contradiction));
+  if (origin === undefined && contradiction !== undefined)
+    refuse(
+      `${requirementId} is recorded as contradicted by the code of ${name}, but that code is in no commit yet, so there is none to name. Commit it, then record the assumption.`,
+    );
   if (origin === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
@@ -1425,7 +1470,7 @@ export function inDoubtMessage(
   const recorded = open
     .map(
       (record) =>
-        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}`,
+        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}`,
     )
     .join("; ");
   return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Only the person can say which holds; your question names the part and what in the code says otherwise. ${ASSUME_AND_CARRY_ON} If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
@@ -1785,6 +1830,18 @@ async function executeFirmEditReviews(
                 ...(contradictedCode.length > 0
                   ? [`The contradicted code: ${contradictedCode.join("; ")}.`]
                   : []),
+                ...planned.flatMap((entry) => {
+                  const question = contradictionQuestionText(
+                    entry.receipt.verdict === "contradicted"
+                      ? (entry.contradiction as CodeContradiction)
+                      : {},
+                  );
+                  return question === ""
+                    ? []
+                    : [
+                        `${entry.receipt.requirementId} recorded.${question} Stops and kibi signoff put it to them.`,
+                      ];
+                }),
               ]
             : []),
           ...(confirmed.length > 0
@@ -2012,7 +2069,7 @@ const VERDICT_FIELDS = [
 const READ_BY_VERDICT: Readonly<Record<string, readonly string[]>> = {
   keeps: ["note", "requestQuote", "statementVersion"],
   changes: ["note", "requestQuote"],
-  contradicted: ["note", "statementVersion"],
+  contradicted: ["note", "conflictQuestion", "statementVersion"],
   // Confirms the recorded contradiction, whose note stays.
   holds: ["requestQuote", "conflictQuestion"],
   assumption: [

@@ -24,6 +24,7 @@ export type KibiImpactDiagnosticId =
   | "firm_edit_unreviewed"
   | "firm_edit_breaks_rule"
   | "firm_edit_comment_only_skipped"
+  | "firm_edit_import_only_skipped"
   | "sibling_rule_unreviewed"
   | "review_receipt_dead"
   | "firm_edit_assumed"
