@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-gives-title-over-100-warned",
+  "sourceFile": "packages/cli/src/operations/mutation/quality-warnings.ts",
+  "symbol": "qualityWarnings",
+  "verdict": "holds",
+  "testId": "TEST-kibi-write-quality-warnings",
+  "note": "A new or changed requirement title over 100 characters gets a warning, title-long or title-cut, and is never refused.",
+  "statementHash": "sha256:c5aa324ebf4b8207ec5e67ac1de001ac4fb8b0de028ad63b1d066c9f4e413329",
+  "codeHash": "sha256:1c43a1515968b47ab5740db1ad676f5ce26cad831eac13b8ae325fe68ea08fad",
+  "recordedAt": "2027-01-01T18:53:12.662Z"
+}
