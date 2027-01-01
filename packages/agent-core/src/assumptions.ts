@@ -2,6 +2,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  COMMIT_ID,
+  copyReversed,
+  recordedCommits,
+  undoWork,
+  workCommits,
+  workReverted,
+} from "./assumption-rollback.js";
 import { commandOpensPullRequest, shellToolCommand } from "./bash-command.js";
 import {
   type DecisionApproval,
@@ -87,6 +95,15 @@ export type Assumption = {
   recommendation: string;
   /** The commits that carry the work, so it can be rolled back. */
   rollback: string[];
+  /** HEAD when it was first recorded: the work's commits come after it. */
+  recordedHead?: string;
+  /**
+   * The blob of the file as it was when recorded about code no commit holds, so
+   * undoing it keeps what was in the work tree before.
+   */
+  snapshotBlob?: string;
+  /** How to undo the work, as `openAssumptions` reads it; never written. */
+  undo?: string;
   recordedAt: string;
   sourceFile?: string;
   symbol?: string;
@@ -200,16 +217,25 @@ export function parseAssumption(
     record.kind === CODE_CONTRADICTION_KIND &&
     (!isText(record.symbol) ||
       !isText(record.sourceFile) ||
-      !isText(record.behaviourCommit) ||
+      (record.behaviourCommit !== undefined &&
+        !isText(record.behaviourCommit)) ||
       (record.side !== "keep_code" && record.side !== "make_change"))
   )
     return undefined;
+  // These reach Git as revisions: anything but an id is dropped. The record
+  // itself stays, so it still holds the pull request back.
+  for (const key of ["recordedHead", "behaviourCommit", "snapshotBlob"]) {
+    const id = record[key];
+    // Deleting a key the record does not have changes nothing.
+    if (!(isText(id) && COMMIT_ID.test(id))) delete record[key];
+  }
   return record as Assumption;
 }
 
 /** The record as written to its file, with a final newline. */
 export function serializeAssumption(record: Assumption): string {
-  return `${JSON.stringify(record, null, 2)}\n`;
+  const { undo: _read, ...written } = record;
+  return `${JSON.stringify(written, null, 2)}\n`;
 }
 
 /** Every record under `.kb/assumptions/`, sorted by path. */
@@ -278,7 +304,10 @@ export function assumptionReversed(
     // rationale: no file hash equals a missing baseFileHash.
     // Stryker disable next-line ConditionalExpression
     record.baseFileHash !== undefined &&
-    record.baseFileHash !== record.workFileHash
+    record.baseFileHash !== record.workFileHash &&
+    // A copy Kibi kept may hold the work, so a file back to it shows no
+    // reversal.
+    record.snapshotBlob === undefined
   ) {
     try {
       const text = fs.readFileSync(
@@ -292,7 +321,6 @@ export function assumptionReversed(
       // A missing file is not the earlier one.
     }
   }
-  if (record.rollback.length === 0) return false;
   const mergeHead = git(workspaceRoot, [
     "rev-parse",
     "--verify",
@@ -301,31 +329,15 @@ export function assumptionReversed(
   const gitHeads = Object.keys(process.env)
     .map((key) => /^GITHEAD_([0-9a-f]{40})$/i.exec(key)?.[1])
     .filter((oid): oid is string => oid !== undefined);
-  const refs = ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads];
-  return record.rollback.every((commit) => {
-    const full = git(workspaceRoot, [
-      "rev-parse",
-      "--verify",
-      "--quiet",
-      // The record names the commit; it is never read as an option.
-      "--end-of-options",
-      `${commit}^{commit}`,
-    ])?.trim();
-    // rationale: without a commit the search names no commit and finds none.
-    // Stryker disable next-line ConditionalExpression
-    if (full === undefined) return false;
-    const reverted = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--format=%H",
-      `--grep=This reverts commit ${full}`,
-      ...refs,
-    ]);
-    // rationale: the commit was just read from this repository, so the log
-    // answers with empty text or one hash and a newline.
-    // Stryker disable next-line OptionalChaining,MethodExpression
-    return Boolean(reverted?.trim());
-  });
+  return (
+    workReverted(
+      workspaceRoot,
+      recordedCommits(workspaceRoot, record, assumptionFile(record)),
+      ["HEAD", ...(mergeHead ? [mergeHead] : []), ...gitHeads],
+    ) &&
+    // A copy Kibi kept holds what no commit did: reverts alone can leave it.
+    (record.snapshotBlob === undefined || copyReversed(workspaceRoot, record))
+  );
 }
 
 /**
@@ -432,22 +444,54 @@ export function assumptionWaiting(
   );
 }
 
-/** The commits the record names, and the one that added the record. */
-function carryingCommits(workspaceRoot: string, record: Assumption): string[] {
+/**
+ * A record with the commits that carry its work and how to undo it, as the
+ * workspace holds them now. A record read from a Git tree names neither. The
+ * commit that added the record is one of them when it is the work's own.
+ */
+export function withRollback(
+  workspaceRoot: string,
+  record: Assumption,
+  tip = "HEAD",
+): Assumption {
   const file = assumptionFile(record);
-  const added = (
+  const added = String(
     git(workspaceRoot, [
       "log",
       "--diff-filter=A",
       "--format=%h",
-      "HEAD",
+      "--end-of-options",
+      tip,
       "--",
       file,
-    ]) ?? ""
+    ]) ?? "",
   )
     .split("\n")
     .filter(Boolean);
-  return [...new Set([...record.rollback, ...added])];
+  const { named, found, unclear } = workCommits(
+    workspaceRoot,
+    {
+      ...record,
+      rollback: [...record.rollback, ...added],
+      // A record written before the start of work was kept: the commit that
+      // added it is the first the work is known by.
+      recordedHead: record.recordedHead ?? added.at(-1)?.concat("^"),
+    },
+    file,
+    tip,
+  );
+  const rollback = [...new Set([...named, ...found])];
+  return {
+    ...record,
+    rollback,
+    undo: undoWork(
+      workspaceRoot,
+      record.sourceFile,
+      rollback,
+      unclear,
+      record.snapshotBlob,
+    ),
+  };
 }
 
 /** The derived items, in the shape of a record. */
@@ -492,10 +536,7 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
         !assumptionReversed(workspaceRoot, record)
       );
     })
-    .map((record) => ({
-      ...record,
-      rollback: carryingCommits(workspaceRoot, record),
-    }));
+    .map((record) => withRollback(workspaceRoot, record));
   return [...recorded, ...derivedAssumptions(workspaceRoot)];
 }
 
@@ -533,9 +574,21 @@ export function firmEditAssumed(
 
 /** How to undo the work of an assumption. */
 export function assumptionRollbackText(record: Assumption): string {
-  return record.rollback.length === 0
-    ? "undo the uncommitted edit"
-    : `git revert ${record.rollback.join(" ")}`;
+  const kept =
+    record.snapshotBlob === undefined
+      ? ""
+      : " (putting the copy back does not close the assumption; the person's answer does)";
+  return `${rollbackSteps(record)}${kept}`;
+}
+
+function rollbackSteps(record: Assumption): string {
+  if (record.undo !== undefined) return record.undo;
+  if (record.rollback.length === 0) return "undo the uncommitted edit";
+  // Kibi derives an unapproved requirement's commits itself; a record read
+  // without the workspace names commits nothing has checked.
+  return record.kind === UNAPPROVED_REQUIREMENT_KIND
+    ? `git revert ${record.rollback.join(" ")}`
+    : "Kibi cannot tell which commits are the work, so it names none";
 }
 
 /** What a record is about: its requirement, or the change it names. */
@@ -570,11 +623,11 @@ export function describeAssumption(record: Assumption): string {
  * with the side it recommends and asks at the end.
  */
 export const ASSUME_AND_CARRY_ON =
-  'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
+  'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =
-  'To confirm one, record verdict "holds" with kb_review_firm_edit and the person\'s words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back.';
+  "To confirm one, record verdict \"holds\" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption; the person's answer does.";
 
 function record(value: unknown): Record<string, unknown> | undefined {
   // rationale: every field read from a value that is no object is undefined,

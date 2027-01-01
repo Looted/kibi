@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand still runs validation rules and staged checks; the merged body adds a staged title check that exits non-zero with a message per violation (zero only on dry run) and passes a contradicted-code note to the staged firm-edit review.",
+  "note": "The staged title findings and the assumption rollback lookup are added checks; rules, rule selection, staged focus and non-zero exit with violations are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:925c0551bd084affedbe737e9e2c6fc97ef97cdc774e99c6b7dda5c35615bb18",
-  "importsHash": "sha256:817edbfc55320f0be8238196aec047349b5b7e908c2cdf60403d3d5a81789a87",
-  "startLine": 1085,
-  "endLine": 2510,
-  "codeLines": 1330,
-  "recordedAt": "2027-01-01T10:38:53.042Z"
+  "codeHash": "sha256:c3aa5aa330254ed0302ffd893145d88cdbbeafb7641e7e0e0dd02818601c5c1c",
+  "importsHash": "sha256:c10ff714a671dc5287a7621a2c0a809de91288ef1f720a614c58e8cb03b4a37a",
+  "startLine": 1086,
+  "endLine": 2513,
+  "codeLines": 1332,
+  "recordedAt": "2027-01-01T20:57:05.943Z"
 }

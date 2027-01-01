@@ -778,13 +778,6 @@ relationships:
     id: rel-88c10b28e56d
   - type: assumes
     from: SCEN-assumption-waits-before-merge
-    to: FACT-assumption-records-missing-a-required-part
-    created_at: 2026-12-25T20:55:06.268Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f8fdb06e6c4c
-  - type: assumes
-    from: SCEN-assumption-waits-before-merge
     to: FACT-assumption-signoff-views-listing-it-later
     created_at: 2026-12-25T20:55:06.291Z
     created_by: kibi/upsert
@@ -888,3 +881,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f40f334629a
+  - type: assumes
+    from: SCEN-assumption-waits-before-merge
+    to: FACT-assumption-records-missing-a-required-part-commit-when-held
+    created_at: 2026-12-31T22:35:03.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15d2dd925494

@@ -77948,6 +77948,117 @@ symbols:
         target: TEST-dsh-plugin
       - type: implements
         target: REQ-contradiction-question-reaches-person
+  - id: SYM-test-assumption-rollback-flow
+    title: Assumption rollback consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/assumption-rollback-flow.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:37:07.611Z
+    relationships:
+      - type: executable_for
+        target: TEST-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-rollback-refusal
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    title: rollbackRefusal
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:33:46.635Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-work-commits
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    title: workCommits
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:33:49.936Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-undo-work
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    title: undoWork
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:33:52.919Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-work-reverted
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    title: workReverted
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:33:55.824Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-rolled-work
+    title: RolledWork
+    status: active
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:45:21.620Z
+  - id: SYM-assumptions-with-rollback
+    title: withRollback
+    sourceFile: packages/agent-core/src/assumptions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T07:45:33.204Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-code-drift-is-later-root-commit
+    title: isLaterRootCommit
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:37:08.227Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-later-root-commit-not-older
+  - id: SYM-decision-guard-unheld-rule-note
+    title: unheldRuleNote
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:37:20.175Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-unheld-rule-change-is-not-contradiction
   - id: SYM-strict-fact-typed-value-correction
     title: typedValueCorrection
     sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
@@ -80430,6 +80541,40 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-assumption-rollback-recorded-commits
+    title: recordedCommits
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T01:48:07.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-rollback-own-work
+      - type: implements
+        target: REQ-assumption-rollback-own-work
+  - id: SYM-assumption-rollback-commit-id
+    title: COMMIT_ID
+    status: active
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T17:33:34.666Z
+  - id: SYM-assumption-rollback-copy-reversed
+    title: copyReversed
+    status: active
+    sourceFile: packages/agent-core/src/assumption-rollback.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T02:55:04.089Z
+    relationships:
+      - type: covered_by
+        target: TEST-assumption-waits-before-merge
+      - type: implements
+        target: REQ-assumption-closes-on-answer-or-reversal
   - id: SYM-test-kibi-staged-firm-edit-import-change
     title: Staged firm-edit import-change suite
     status: active

@@ -4,11 +4,12 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Only adds --end-of-options before the revision in the rollback lookup; an assumption still closes on the same answer or reversal.",
+  "note": "With the merged imports it still closes on reverted named commits, and with a kept copy only once none of its changes remain in the record's file.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:39a9c475932975078b85470cb8637ef3e83fab560ee02d9388a55818c55aa128",
-  "startLine": 266,
-  "endLine": 329,
-  "codeLines": 61,
-  "recordedAt": "2026-12-30T05:36:06.161Z"
+  "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "importsHash": "sha256:367902cfdffa72840637bf33d534933363e895552aedea851825f2f728f27f44",
+  "startLine": 292,
+  "endLine": 341,
+  "codeLines": 47,
+  "recordedAt": "2027-01-01T06:53:35.918Z"
 }
