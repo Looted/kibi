@@ -1007,3 +1007,104 @@ describe("when an ADR is checked", () => {
     expect(applicable(ledger, "fact")).toBe(false);
   });
 });
+
+describe("guidance added to a grounding refusal", () => {
+  const GUIDANCE =
+    " To ground multiple facts, split the prose into one atomic clause per fact via properties.semantic_clauses (or kb_model mode analyze with clauses), or remove redundant links via removeRelationships. The contract";
+
+  const messageOf = (
+    relationships: readonly SemanticRelationship[],
+    properties: Props = {},
+  ) => {
+    try {
+      assertSemanticInventoryBoundary(
+        payload(properties),
+        relationships,
+        receipt(),
+      );
+    } catch (error) {
+      return (error as Error).message;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  const link = (to: string): SemanticRelationship => ({
+    type: "requires_property",
+    from: "REQ-1",
+    to,
+  });
+
+  test("says how to split only when there are more links than modeled claims", () => {
+    const more = messageOf([link("FACT-1"), link("FACT-2")]);
+    expect(more).toContain("requires_property->FACT-2]");
+    expect(more).toContain(`.${GUIDANCE}`);
+    expect(messageOf([])).not.toContain("To ground multiple facts");
+    expect(messageOf([])).toContain(". The contract kb_model");
+    // Another error with the counts in step carries no such guidance.
+    expect(messageOf(GROUNDING, { logic_claims: ["CLAIM-other"] })).toContain(
+      ". The contract kb_model",
+    );
+    // Counts of two digits are compared as numbers.
+    expect(
+      messageOf(
+        Array.from({ length: 10 }, (_, index) => link(`FACT-${index}`)),
+      ),
+    ).toContain(GUIDANCE);
+  });
+
+  test("still says it beside other errors, for counts of any size", () => {
+    const inventory = Array.from({ length: 10 }, (_, index) => ({
+      claim_key: `CLAIM-${index}`,
+      status: "modeled",
+    }));
+    const message = messageOf(
+      Array.from({ length: 11 }, (_, index) => link(`FACT-${index}`)),
+      { semantic_inventory: inventory },
+    );
+    expect(message).toContain("; ");
+    expect(message).toContain(
+      "modeled semantic_inventory entries (10) must equal logical grounding relationships (11)",
+    );
+    expect(message).toContain(GUIDANCE);
+  });
+});
+
+describe("the clause text of an ungrounded claim", () => {
+  const rejectionOf = async (inventory: unknown[], claims: string[]) => {
+    const req = payload({
+      semantic_inventory: inventory,
+      logic_claims: claims,
+    });
+    return await rejection(
+      assertLogicalGroundingClaimKeys(
+        prologOf(() => ({
+          success: true,
+          bindings: { ClaimKey: "CLAIM-old" },
+        })).port,
+        req,
+        GROUNDING,
+      ),
+    );
+  };
+  const modeled = (claimKey: string, text?: string) => ({
+    claim_key: claimKey,
+    claim_text: text,
+    status: "modeled",
+  });
+
+  test("is quoted for each claim that has one", async () => {
+    const error = await rejectionOf(
+      [modeled("CLAIM-a", "First"), modeled("CLAIM-b", "Second")],
+      ["CLAIM-a", "CLAIM-b"],
+    );
+    expect(error.message).toContain(
+      `Expected clause text: 'CLAIM-a' = "First"; 'CLAIM-b' = "Second". `,
+    );
+  });
+
+  test("is left out when no ungrounded claim has one", async () => {
+    const error = await rejectionOf([modeled("CLAIM-a")], ["CLAIM-a"]);
+    expect(error.message).not.toContain("Expected clause text");
+    expect(error.message).toContain("'CLAIM-a'");
+  });
+});

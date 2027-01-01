@@ -4,11 +4,12 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Closes on reverted named commits; with a kept copy, only once none of its changes remain, so what no commit held is not counted as reversed.",
+  "note": "With the merged imports it still closes on reverted named commits, and with a kept copy only once none of its changes remain in the record's file.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
   "codeHash": "sha256:f4e8a71ee664ef45a246676dcf07f59c03d4b4427ba261e543c9af4f2eb9210b",
+  "importsHash": "sha256:367902cfdffa72840637bf33d534933363e895552aedea851825f2f728f27f44",
   "startLine": 292,
   "endLine": 341,
   "codeLines": 47,
-  "recordedAt": "2027-01-01T02:57:42.088Z"
+  "recordedAt": "2027-01-01T06:53:35.918Z"
 }

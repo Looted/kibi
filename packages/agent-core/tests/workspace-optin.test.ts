@@ -3,7 +3,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { resolveKibiWorkspace } from "../src/workspace-optin";
+import {
+  ownedRelativePath,
+  resolveKibiWorkspace,
+} from "../src/workspace-optin";
 
 const tempRoots: string[] = [];
 
@@ -191,5 +194,95 @@ describe("workspace opt-in resolution", () => {
       root: nested,
       optedIn: false,
     });
+  });
+});
+
+describe("files reached through a directory linked out of the workspace", () => {
+  const real = (prefix: string) => fs.realpathSync(createTempRoot(prefix));
+
+  function write(root: string, file: string, text = ""): void {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  }
+
+  /** A workspace with `dir` linked to a directory outside it. */
+  function linked(dir: string, sourceFileLine?: string) {
+    const root = real("kibi-agent-core-linked-");
+    const outside = real("kibi-agent-core-outside-");
+    fs.mkdirSync(path.dirname(path.join(root, dir)), { recursive: true });
+    fs.symlinkSync(outside, path.join(root, dir));
+    if (sourceFileLine !== undefined)
+      write(root, ".kb/symbols.yaml", `symbols:\n${sourceFileLine}\n`);
+    return { root, outside };
+  }
+
+  test.each([
+    ["src", "  - sourceFile: src/a.ts"],
+    ["src", "    sourceFile: src/a.ts"],
+    ["src", '    sourceFile: "src/a.ts"'],
+    ["src", "    sourceFile: './src/a.ts'"],
+    ["apps/web/src", "\tsourceFile:apps/web/src/a.ts"],
+    ["c++", "    sourceFile: c++/a.cc"],
+    ["lib (old)", "    sourceFile: lib (old)/a.ts"],
+  ])("owns %s when the knowledge base writes %j", (dir, line) => {
+    const { root } = linked(dir, line);
+    expect(ownedRelativePath(root, `${dir}/deep/b.ts`)).toBe(
+      `${dir}/deep/b.ts`,
+    );
+  });
+
+  test.each([
+    undefined,
+    "    sourceFile: other/src/a.ts",
+    "    sourceFile: srcs/a.ts",
+    "    sourceFile: src",
+    "    title: 'see sourceFile: src/a.ts'",
+    "    note_sourceFile: src/a.ts",
+  ])("does not own a directory with no recorded code: %j", (line) => {
+    const { root } = linked("src", line);
+    expect(ownedRelativePath(root, "src/a.ts")).toBeUndefined();
+  });
+
+  test("owns .kb without any record, but not the link itself", () => {
+    const { root } = linked(".kb");
+    expect(ownedRelativePath(root, ".kb/facts/F.md")).toBe(".kb/facts/F.md");
+    expect(ownedRelativePath(root, ".kb")).toBeUndefined();
+  });
+
+  test("reads the path under the root as given or as resolved", () => {
+    const { root } = linked("src", "    sourceFile: src/a.ts");
+    const alias = path.join(real("kibi-agent-core-alias-"), "ws");
+    fs.symlinkSync(root, alias);
+    for (const [workspace, file] of [
+      [alias, path.join(alias, "src/a.ts")],
+      [alias, path.join(root, "src/a.ts")],
+      [root, path.join(root, "src/a.ts")],
+    ] as const)
+      expect(ownedRelativePath(workspace, file)).toBe("src/a.ts");
+  });
+
+  test("owns nothing outside the root, and no plain or returning path", () => {
+    const { root, outside } = linked("src", "    sourceFile: src/a.ts");
+    expect(ownedRelativePath(root, path.join(outside, "a.ts"))).toBeUndefined();
+    expect(ownedRelativePath(root, "../elsewhere/a.ts")).toBeUndefined();
+    expect(ownedRelativePath(root, ".")).toBeUndefined();
+    fs.symlinkSync(root, path.join(outside, "back"));
+    expect(ownedRelativePath(root, "src/back")).toBeUndefined();
+  });
+
+  test("follows no second link that leads away from the first", () => {
+    const { root, outside } = linked("src", "    sourceFile: src/a.ts");
+    const elsewhere = real("kibi-agent-core-elsewhere-");
+    fs.symlinkSync(elsewhere, path.join(outside, "onward"));
+    expect(ownedRelativePath(root, "src/onward/c.ts")).toBeUndefined();
+    fs.mkdirSync(path.join(outside, "in"));
+    fs.symlinkSync(path.join(outside, "in"), path.join(outside, "inner"));
+    expect(ownedRelativePath(root, "src/inner/c.ts")).toBe("src/inner/c.ts");
+  });
+
+  test("leaves a linked checkout of its own out", () => {
+    const { root, outside } = linked("src", "    sourceFile: src/a.ts");
+    write(outside, ".git/HEAD");
+    expect(ownedRelativePath(root, "src/a.ts")).toBeUndefined();
   });
 });

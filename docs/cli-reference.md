@@ -1072,6 +1072,16 @@ receipt. `kibi check` lists those files in a non-blocking note
 (`firm_edit_comment_only_skipped`). Block comments, documentation comments,
 decorators and comments before the file's first declaration still count as code.
 
+In JS and TS files, imports are judged by the code that uses them. A declaration
+that uses an imported name needs a review when a change binds that name to
+another module or export, and its receipt records what its imported names stand
+for. Top-level variables that take a module or one of its exports by name from
+`require` or `await import` count as imports here. A name
+the file declared itself and now imports counts as a move, not a swap. A record
+that stands for a whole file needs none when the change only
+reorders imports or adds or removes imports nothing uses; `kibi check` notes it
+(`firm_edit_import_only_skipped`).
+
 **Syntax:**
 ```bash
 kibi review-firm-edit --input <path|->

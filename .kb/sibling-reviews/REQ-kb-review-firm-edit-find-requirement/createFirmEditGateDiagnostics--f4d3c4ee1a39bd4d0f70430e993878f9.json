@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "not_applicable",
-  "note": "Only the roll-back wording of a listed assumption changes; this rule's finding, hash and receipts do not.",
+  "note": "createFirmEditGateDiagnostics builds the gate findings from the options it is given; it does not look up requirement documents by id.",
   "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
-  "codeHash": "sha256:65c372dd4e0679dfbcf2e09a59d6d0051b4025349e4251abfb986517fe0c65f1",
-  "recordedAt": "2026-12-30T08:43:44.974Z"
+  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

@@ -138,6 +138,17 @@ describe("KibiSession", () => {
     expect(session.waitingNote()).toBeUndefined();
   });
 
+  test("notes a shell write before it runs", () => {
+    const root = createKibiWorkspace();
+    const note = open(root).beforeTool(
+      "bash",
+      { command: "echo x > src/checkout.ts" },
+      root,
+    );
+    expect(note).toContain("REQ-checkout-rounding");
+    expect(note).toContain("kb_review_firm_edit");
+  });
+
   test("notes a prompt that states a rule, and no other", () => {
     const session = open(createKibiWorkspace());
     expect(session.promptNote("Please fix the typo")).toBeUndefined();
@@ -450,5 +461,36 @@ describe("a pull request while an assumption is open", () => {
     const root = createKibiWorkspace({ schemaVersion: 9999 });
     assumeOnFirmRequirement(root);
     expect(open(root).pullRequestRefusal("bash", CREATE)).toBeUndefined();
+  });
+});
+
+describe("a deletion made before a shell call", () => {
+  test("is not taken for the call's own", () => {
+    const root = createKibiWorkspace();
+    write(root, "src/scratch.ts", ["export const scratch = 1;"]);
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: root, stdio: "ignore" });
+    git("init", "-q");
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.com",
+      "commit",
+      "-qm",
+      "base",
+    );
+    fs.rmSync(path.join(root, "src/checkout.ts"));
+
+    const session = open(root);
+    const call = { command: "rm -rf src" };
+    session.beforeTool("bash", call, root);
+    fs.rmSync(path.join(root, "src"), { recursive: true });
+    session.afterTool("bash", call, { failed: false, exitCode: 0 }, root);
+
+    const reminder = session.stopReminder() ?? "";
+    expect(reminder).toContain("src/scratch.ts");
+    expect(reminder).not.toContain("src/checkout.ts");
   });
 });

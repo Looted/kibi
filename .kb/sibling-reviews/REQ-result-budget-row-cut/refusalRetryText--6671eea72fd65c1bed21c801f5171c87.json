@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "not_applicable",
+  "note": "It handles no result rows and cuts nothing to the size budget.",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

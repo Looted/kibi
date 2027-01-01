@@ -59,29 +59,16 @@ export type SiblingRequirement = Readonly<{
 }>;
 
 /**
- * The step a sibling asks for, with a ready input: a `kb_upsert` of a
- * default or exploratory sibling (its type, id, title and status, to which
- * the agent adds the new value), or a `kb_query` of a firm one, which the
- * person decides on before anything touches it.
+ * The step a sibling asks for, with a ready input: a `kb_query` that reads it.
+ * Whether it changes at all is decided from what the person asked for, so no
+ * step is a ready write.
  */
-export type SiblingNextAction = Readonly<
-  | {
-      operation: "kb_upsert";
-      input: Readonly<{
-        type: "req";
-        id: string;
-        properties: Readonly<{ title: string; status: string }>;
-      }>;
-      reason: string;
-      required: true;
-    }
-  | {
-      operation: "kb_query";
-      input: Readonly<{ id: string; includeBody: true }>;
-      reason: string;
-      required: true;
-    }
->;
+export type SiblingNextAction = Readonly<{
+  operation: "kb_query";
+  input: Readonly<{ id: string; includeBody: true }>;
+  reason: string;
+  required: true;
+}>;
 
 export type SiblingReport = Readonly<{
   siblings: readonly SiblingRequirement[];
@@ -300,31 +287,14 @@ function collectSiblings(
   return {
     siblings,
     warnings,
-    nextActions: siblings.map((sibling, index): SiblingNextAction => {
-      const reason = warnings[index] as string;
-      if (sibling.firmness === "firm")
-        return {
-          operation: "kb_query",
-          input: { id: sibling.requirementId, includeBody: true },
-          reason,
-          required: true,
-        };
-      // A listed sibling is a current requirement read from its document,
-      // whose status is a required field.
-      const status = text(
-        inputs.entities.get(sibling.requirementId)?.data.status,
-      );
-      return {
-        operation: "kb_upsert",
-        input: {
-          type: "req",
-          id: sibling.requirementId,
-          properties: { title: sibling.title, status },
-        },
-        reason,
+    nextActions: siblings.map(
+      (sibling, index): SiblingNextAction => ({
+        operation: "kb_query",
+        input: { id: sibling.requirementId, includeBody: true },
+        reason: warnings[index] as string,
         required: true,
-      };
-    }),
+      }),
+    ),
   };
 }
 
@@ -362,6 +332,6 @@ function siblingMessage(sibling: SiblingRequirement, change: string): string {
   const action =
     sibling.firmness === "firm"
       ? `${sibling.requirementId} is firm: ask the person whether this change covers it before touching it.`
-      : `Update ${sibling.requirementId} in this change to the new value, with the person's words as origin.ref and their reason, and update the tests that pin the old value.`;
+      : `${sibling.requirementId} changes only for what the person stated. If their change covers it, record the new value with their words as origin.ref and their reason, and bring its tests into line. A value you assumed, or read from a test or from code, is not theirs: leave ${sibling.requirementId} as it stands and fix or question the test or code.`;
   return `sibling requirement: ${sibling.requirementId} (${sibling.title}, ${sibling.firmness}) ${link}${stale}. ${action} If the person's change does not cover it, supersede or scope the requirements so they no longer constrain one quantity.`;
 }

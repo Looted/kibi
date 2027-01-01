@@ -99,6 +99,7 @@ import {
   DIRECT_KB_EDIT_WARNING,
   interfaceAdvisory,
   stopFollowupMessage,
+  unnamedSourcePaths,
 } from "./messages.js";
 import {
   extractExplicitPathFields,
@@ -972,7 +973,9 @@ export async function runHook(
             : signoff || waiting
               ? "stop_signoff_reminder"
               : "stop_reminder";
+          const unnamed = unnamedSourcePaths(state);
           clearSessionHookState(stateDir);
+          addDirtyPaths(stateDir, unnamed);
           return { followup_message: followupMessage };
         }
 

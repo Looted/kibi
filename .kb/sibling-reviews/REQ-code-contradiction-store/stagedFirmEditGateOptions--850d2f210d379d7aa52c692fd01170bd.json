@@ -3,9 +3,10 @@
   "requirementId": "REQ-code-contradiction-store",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "not_applicable",
-  "note": "Merging keeps both changes: listed assumptions take their roll-back wording from the workspace, and lost links are still judged; this rule is unaffected.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "Adds import fields and the rollback reader for assumption texts; recorded contradictions are still read from the staged tree as before.",
   "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
-  "codeHash": "sha256:6dead24412e4805d4a9c59fe44a97b2c5e18e1163dfcf28d2fb511febd1dc3b1",
-  "recordedAt": "2026-12-30T19:58:48.537Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

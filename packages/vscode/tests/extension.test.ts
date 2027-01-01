@@ -78,7 +78,7 @@ test("KibiTreeDataProvider.getChildren returns 7 entity-type root items", async 
   const roots = await provider.getChildren();
 
   // Must have exactly one group per entity type defined in ENTITY_TYPE_META
-  expect(roots).toHaveLength(7);
+  expect(roots).toHaveLength(8);
 
   const labels = roots.map((r) => r.label);
   expect(labels.some((l) => l.startsWith("Requirements"))).toBe(true);

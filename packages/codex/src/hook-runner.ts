@@ -95,6 +95,7 @@ import {
 import {
   CODEX_SESSION_NOTE,
   DIRECT_KB_EDIT_WARNING,
+  MAX_REMINDED_SOURCE_PATHS,
   freshnessReminder,
   impactCheckReminder,
   postEditImpactNote,
@@ -217,6 +218,21 @@ export function shellReadRows(
   trace.action = "read_snippet";
   trace.requirementIds = rows.ids;
   return rows.text;
+}
+
+/**
+ * Clear the tracked edits after a reminder, keeping the source files it had no
+ * room to name so the next Stop names them.
+ */
+function clearRemindedPaths(
+  stateDir: string | undefined,
+  uncheckedSourcePaths: readonly string[],
+): void {
+  clearDirtyPaths(stateDir);
+  addDirtyPaths(
+    stateDir,
+    uncheckedSourcePaths.slice(MAX_REMINDED_SOURCE_PATHS),
+  );
 }
 
 /**
@@ -972,7 +988,7 @@ export async function runHook(
             action = "stop_signoff_reminder";
         }
         if (reminders.length > 0) {
-          if (consumed) clearDirtyPaths(stateDir);
+          if (consumed) clearRemindedPaths(stateDir, uncheckedSourcePaths);
           trace.action = action;
           return stopReminder(reminders.join("\n"), input.stopHookActive);
         }

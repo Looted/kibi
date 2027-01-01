@@ -524,6 +524,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2cadab4810b
+  - type: assumes
+    from: SCEN-refusal-retry-reversed-relationship
+    to: FACT-PROP-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T14:45:13.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7eda4528fdff
   - type: implements
     from: SYM-record-record-code
     to: REQ-kb-record-upsert-equivalence
@@ -573,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-701d7e65370a
+  - type: implements
+    from: SYM-schema-links-nearest-names
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:09:46.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-751a459ca525
+  - type: covered_by
+    from: SYM-schema-links-nearest-names
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:46.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2cf847b7db3

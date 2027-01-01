@@ -23,11 +23,13 @@ export {
   statedRule,
 } from "@getkibi/agent-core/decision-guard";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
+import { MAX_REMINDER_PATHS } from "@getkibi/agent-core/snippets";
 export {
   type LineRange,
   MAX_SNIPPET_CHARS,
   type SnippetInput,
   editFocus,
+  MAX_REMINDER_PATHS,
   claimDownstreamNote,
   downstreamEditNote,
   editKnowledgeUpdate,
@@ -54,7 +56,7 @@ export function sessionStartContext(linkedFileCount: number): string {
 }
 
 export function stopReminder(paths: readonly string[]): string {
-  const shown = paths.slice(0, 8);
+  const shown = paths.slice(0, MAX_REMINDER_PATHS);
   const more =
     paths.length > shown.length ? ` +${paths.length - shown.length}` : "";
   return [

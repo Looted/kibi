@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "withDryRunRetry",
   "verdict": "keeps",
-  "note": "A dry run of an invalid input still lists the corrected call with fixes and placeholders as its next action; its reason also says not ready when a sent value is replaced.",
+  "note": "A refused preview still lists the retry, and only links moved whole into implementedBy are no longer called left out.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:a8c9166dd2072d7b37ff180b8bfd8d7f76c4f673eb18bed0b78f6bcba26de489",
-  "startLine": 760,
-  "endLine": 800,
-  "recordedAt": "2026-12-25T12:15:36.751Z"
+  "codeHash": "sha256:aeeaf104504eacf93e694e0afb568d3f2516eaf9eea96306cf0d859479d9414c",
+  "startLine": 789,
+  "endLine": 835,
+  "recordedAt": "2026-12-30T00:11:13.900Z"
 }

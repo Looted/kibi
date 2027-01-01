@@ -44,6 +44,7 @@ import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { prologCaptureReads } from "./capture.js";
 import {
   type FileDeclarations,
+  SCHEMA_ISSUE,
   fileDeclarations,
   isUnresolvedSymbol,
   listed,
@@ -59,6 +60,7 @@ import {
   recordUpsertPayload,
   statementKey,
 } from "./record.js";
+import { retrySymbol, withoutSchemaPlanned } from "./schema-links.js";
 import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
@@ -664,6 +666,9 @@ export async function codeProblems(
       );
     } catch (error) {
       if (!(error instanceof KbRejection)) throw error;
+      // An unreadable schema is no fault of the entry: nothing to rewrite.
+      if (error.issues.some((issue) => issue.rule === SCHEMA_ISSUE.rule))
+        throw error;
       problems.push({
         message: error.message,
         code: error.code,
@@ -754,7 +759,7 @@ async function withSymbolRetry(
       file: declared.unplannable
         ? placeholder("a source file a symbol extractor reads")
         : entry.file,
-      symbol: symbolChoice(declared.names),
+      symbol: retrySymbol(declared, entry.symbol, symbolChoice),
     });
   }
   return new KbRejection(
@@ -902,7 +907,16 @@ export async function executeRecord(
       // Only a KbRejection carries a retry, so only one is ever rewritten.
       const refused = error as KbRejection;
       const sent = { ...normalizedRaw.input, ...normalizedRaw.discarded };
-      const judged = leftOutOfRetry(sent, refused.retry, refused.message);
+      const offered = refused.retry && {
+        ...refused.retry,
+        input: withoutSchemaPlanned(refused.retry.input, context.workspaceRoot),
+      };
+      const unplanned = offered?.input !== refused.retry?.input;
+      const judged = leftOutOfRetry(
+        sent,
+        unplanned ? offered : refused.retry,
+        refused.message,
+      );
       if (judged.retry === refused.retry) throw error;
       throw new KbRejection(
         refused.code,

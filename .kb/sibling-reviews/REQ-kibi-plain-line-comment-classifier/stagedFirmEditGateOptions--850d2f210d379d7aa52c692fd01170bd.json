@@ -3,9 +3,10 @@
   "requirementId": "REQ-kibi-plain-line-comment-classifier",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "not_applicable",
-  "note": "Merging keeps both changes: listed assumptions take their roll-back wording from the workspace, and lost links are still judged; this rule is unaffected.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-comment-only",
+  "note": "Plain-comment detection runs before the import-only check and is unchanged.",
   "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
-  "codeHash": "sha256:6dead24412e4805d4a9c59fe44a97b2c5e18e1163dfcf28d2fb511febd1dc3b1",
-  "recordedAt": "2026-12-30T19:58:48.537Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

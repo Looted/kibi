@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hooks still invoke the same tracked bin/hook-runner.mjs, rebuilt from source.",
+  "note": "The hooks still start the repository-tracked bundle, rebuilt from the merged source.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:1ba677fd819647dcf9b1ff2105a182a9f903116339d62697d865ec02d1816ab0",
+  "codeHash": "sha256:6681ae516497de074b9a8101afe9c1f1b82e9099079db1c63a1df274385cbba7",
   "startLine": 1,
-  "endLine": 979,
-  "stripFrom": 979,
-  "recordedAt": "2026-12-30T17:47:09.301Z"
+  "endLine": 995,
+  "stripFrom": 995,
+  "recordedAt": "2026-12-31T17:12:11.951Z"
 }

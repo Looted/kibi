@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession",
   "verdict": "not_applicable",
-  "note": "The change only decides when waiting choices are said; brief, server, skills and compaction handling stay as before.",
+  "note": "The merge adds the waiting note and passes shell calls to the engine; the brief, MCP server, skills, compaction reminder and upgrade notice are untouched.",
   "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
-  "codeHash": "sha256:e7c86c22d792f391a18ae3dafaf77ab9eb0df9bb1e4db089be10f1208fd3c902",
-  "recordedAt": "2026-12-30T05:35:48.534Z"
+  "codeHash": "sha256:0caf132df5d54e7ff978ae40337d769c13f5c881116d775e5508e4c3db460448",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

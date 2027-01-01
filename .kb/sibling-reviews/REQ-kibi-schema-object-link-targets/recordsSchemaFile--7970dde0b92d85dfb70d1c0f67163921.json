@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-targets",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "recordsSchemaFile",
+  "verdict": "not_applicable",
+  "note": "Judges whose a stored record's file is; it neither accepts nor refuses an object name.",
+  "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
+  "codeHash": "sha256:5b061747824dd34ad62cf1c95f21e93448ee609021dea86a3e0150983e9af94d",
+  "recordedAt": "2026-12-31T15:37:48.558Z"
+}

@@ -7,7 +7,7 @@ predicate_args:
   - kibi.proof.test_obligation
   - covered_only_by_a_scenario_stating_its_values
 polarity: deny
-canonical_key: acceptance_rule(kibi.proof.test_obligation,covered_only_by_a_scenario_stating_its_values)#deny
+canonical_key: acceptance_rule(kibi.proof.test_obligation,covered_only_by_a_scenario_stating_its_values)
 origin:
   kind: agent
   recorded_at: '2026-12-23T09:24:21.913Z'

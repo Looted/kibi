@@ -769,6 +769,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4ab11605f85
+  - type: implements
+    from: SYM-session-state-store-state-key-path
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-30T08:52:32.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5335891ab58d
+  - type: covered_by
+    from: SYM-session-state-store-state-key-path
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-30T08:52:32.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6f9a81c42e3
+  - type: covered_by
+    from: SYM-session-state-store-state-key-path
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-30T08:52:32.394Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be456882c0ea
   - type: verified_by
     from: REQ-kibi-source-proof-kinds
     to: TEST-kibi-sql-source-proofs-consumer

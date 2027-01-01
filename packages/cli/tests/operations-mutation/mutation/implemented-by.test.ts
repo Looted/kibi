@@ -30,6 +30,7 @@ import {
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
 import { REASON_PLACEMENT_ISSUE } from "../../../src/operations/mutation/reason-placement.js";
+import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "../../../src/operations/mutation/relationships.js";
 import { SUPERSEDE_REASON_ISSUE } from "../../../src/operations/mutation/supersede-reason.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type {
@@ -37,8 +38,10 @@ import type {
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
 import { RELATIONSHIP_SHAPE_ISSUE } from "../../../src/operations/mutation/upsert-input.js";
+import { refusedDryRun } from "../../../src/operations/mutation/upsert.js";
 import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import * as discovery from "../../../src/public/operations/discovery-entities.js";
 import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type {
   FilesystemPort,
@@ -110,6 +113,7 @@ function deps(
     reads?: CaptureReads;
     quantity?: string[];
     plugin?: PluginDeclarations;
+    schema?: Awaited<ReturnType<ImplementedByDeps["schemaObjects"]>>;
   } = {},
 ): ImplementedByDeps & { calls: Recorded } {
   const calls: Recorded = { executed: [], validated: [] };
@@ -155,6 +159,8 @@ function deps(
     quantityWarnings: () => options.quantity ?? [],
     pluginDeclarations: async () =>
       options.plugin ?? { candidates: [], aliases: new Map() },
+    schemaObjects: async (_root, file) =>
+      file.startsWith("db/") ? options.schema : undefined,
   };
 }
 
@@ -286,7 +292,7 @@ describe("executeUpsertRequest", () => {
       req([{ sourceFile: "src/keys.ts", symbol: "expire" }]),
     );
     expect(missing.message).toContain(
-      "implementedBy symbol expire resolves to no declaration in src/keys.ts. Candidates: Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey.",
+      "implementedBy symbol expire resolves to no declaration in src/keys.ts. Candidates: expireKey, Audit.rotate, KeyStore.revoke, KeyStore.rotate.",
     );
     const shared = await refusal(
       req([{ sourceFile: "src/keys.ts", symbol: "rotate" }]),
@@ -832,6 +838,28 @@ describe("executeUpsertRequest", () => {
       } as unknown as OperationContext),
     ).toEqual([]);
     expect(goals.some((goal) => goal.includes("symbol"))).toBe(true);
+  });
+
+  test("the default deps read the schema a migration belongs to", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-schema-deps-"));
+    try {
+      const schemas = [{ files: ["db/*.sql"], dialect: "postgresql" }];
+      writeFileSync(
+        join(root, "package.json"),
+        JSON.stringify({ kibi: { schemas } }),
+      );
+      mkdirSync(join(root, "db"));
+      writeFileSync(join(root, "db/001.sql"), "create table a (id int);\n");
+      // Without the plugin the schema is named as unread, not taken for code.
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "db/001.sql"),
+      ).toMatchObject({ ok: false });
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "src/a.ts"),
+      ).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("mints ids from trimmed names and records no role it cannot infer", async () => {
@@ -1550,6 +1578,15 @@ describe("symbolChoice and isUnresolvedSymbol", () => {
     expect(
       isUnresolvedSymbol(new KbRejection("VALIDATION_FAILED", "m", [])),
     ).toBe(false);
+    // A refusal that names issues, none of them an unresolved symbol.
+    expect(
+      isUnresolvedSymbol(
+        new KbRejection("VALIDATION_FAILED", "m", [
+          { rule: "grounding_count", field: "relationships" },
+          { rule: "fact_kind_shape", field: "fact_kind" },
+        ]),
+      ),
+    ).toBe(false);
     expect(isUnresolvedSymbol(new Error("m"))).toBe(false);
     expect(listed(["a", "b"])).toBe("a, b");
   });
@@ -1585,7 +1622,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
           {
             sourceFile: "src/keys.ts",
             symbol:
-              "<one of Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey>",
+              "<one of expireKey, Audit.rotate, KeyStore.revoke, KeyStore.rotate>",
             coveredBy: ["TEST-a"],
           },
           { sourceFile: "src/gone.ts", symbol: "x" },
@@ -2195,10 +2232,9 @@ describe("the call to send again for a refusal", () => {
     const retry = await upsertRetry(both, input, CONTEXT, deps());
     expect(
       (retry?.input as { relationships: unknown }).relationships,
-    ).toStrictEqual([{ from: "REQ-a", to: "REQ-a", type: "implements" }]);
-    expect(
-      (retry?.input as { properties: Record<string, unknown> }).properties,
-    ).toHaveProperty("why");
+    ).toStrictEqual([{ type: "implements", target: "REQ-a" }]);
+    // The reason placement, named first, is what the retry fixes.
+    expect(retry?.input).toHaveProperty("why", "w");
   });
 
   test("a superseded requirement's reason is carried after the one sent", async () => {
@@ -3005,5 +3041,589 @@ describe("the warning about code older than a firm rule", () => {
     expect(quiet.length).toBe(texts.length - 1);
     expect(quiet.join("\n")).not.toContain("is firm, and");
     expect(quiet).not.toContain("");
+  });
+});
+
+describe("implementedBy names an object of a SQL schema", () => {
+  const object = (name: string, file = "db/002.sql") => ({
+    name,
+    definition: name,
+    file,
+  });
+  const schema = {
+    ok: true as const,
+    objects: [
+      object("table docs", "db/001.sql"),
+      object("column docs.tenant"),
+      object("constraint docs.tenant"),
+      object("policy docs.shared", "db/shared.sql"),
+    ],
+    files: new Set(["db/001.sql", "db/002.sql", "db/shared.sql"]),
+    shared: new Set(["db/shared.sql"]),
+    entry: "db",
+    held: (file: string) => file === "db/000.sql",
+  };
+  const entry = (symbol: string, extra: Record<string, unknown> = {}) =>
+    req([{ sourceFile: "db/001.sql", symbol, ...extra }]);
+  const SQL_CONTEXT = contextWith({ "db/001.sql": "", "q.sql": "" });
+  const link = async (input: UpsertInput, using: ReturnType<typeof deps>) =>
+    (await executeUpsertRequest(input, SQL_CONTEXT, using)).structuredContent
+      ?.implementedBy;
+
+  test("records the full name on the migration that last changed it", async () => {
+    const using = deps({ schema });
+    expect(await link(entry("column docs.tenant"), using)).toEqual([
+      {
+        sourceFile: "db/002.sql",
+        symbol: "column docs.tenant",
+        symbolId: "SYM-002-column-docs-tenant",
+        created: true,
+      },
+    ]);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "column docs.tenant",
+      sourceFile: "db/002.sql",
+      status: "active",
+    });
+    expect(using.calls.executed[1]?.relationships).toEqual([
+      {
+        type: "implements",
+        from: "SYM-002-column-docs-tenant",
+        to: "REQ-key-expiry",
+      },
+    ]);
+  });
+
+  test("links the tests that cover a schema object", async () => {
+    const using = deps({ schema });
+    await link(entry("table docs", { coveredBy: ["TEST-docs"] }), using);
+    expect(using.calls.executed[1]?.relationships?.[1]).toEqual({
+      type: "covered_by",
+      from: "SYM-001-table-docs",
+      to: "TEST-docs",
+    });
+  });
+
+  test("reads a name without its kind, and keeps the named file when another schema runs the last change", async () => {
+    const using = deps({ schema });
+    expect(await link(entry("docs.shared"), using)).toMatchObject([
+      { sourceFile: "db/001.sql", symbol: "policy docs.shared" },
+    ]);
+  });
+
+  test("finds the stored record under any migration and moves it to the one that last changed the object", async () => {
+    const stored = [
+      { id: "SYM-old", title: "table docs", sourceFile: "db/002.sql" },
+      { id: "SYM-other", title: "table docs", sourceFile: "other/001.sql" },
+    ];
+    const using = deps({ schema, stored });
+    expect(await link(entry("table docs"), using)).toEqual([
+      {
+        sourceFile: "db/001.sql",
+        symbol: "table docs",
+        symbolId: "SYM-old",
+        created: false,
+      },
+    ]);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "table docs",
+      sourceFile: "db/001.sql",
+    });
+  });
+
+  test("leaves the file of a record that is already on that migration, however it is written", async () => {
+    const stored = [
+      { id: "SYM-old", title: "table docs", sourceFile: "./db/001.sql" },
+    ];
+    const using = deps({ schema, stored });
+    await link(entry("table docs"), using);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "table docs",
+    });
+  });
+
+  test("moves the record of a gone migration only when this entry alone ran it", async () => {
+    const record = (sourceFile: string) =>
+      deps({
+        schema,
+        stored: [{ id: "SYM-old", title: "table docs", sourceFile }],
+      });
+    expect(await link(entry("table docs"), record("db/000.sql"))).toMatchObject(
+      [{ symbolId: "SYM-old", created: false }],
+    );
+    expect(
+      await link(entry("table docs"), record("lite/000.sql")),
+    ).toMatchObject([{ symbolId: "SYM-001-table-docs", created: true }]);
+  });
+
+  test("makes one record of two names for one object, with the tests of both", async () => {
+    const using = deps({ schema });
+    const both = req([
+      { sourceFile: "db/001.sql", symbol: "table docs", coveredBy: ["TEST-a"] },
+      { sourceFile: "db/002.sql", symbol: "docs.shared" },
+      {
+        sourceFile: "db/001.sql",
+        symbol: "docs",
+        coveredBy: ["TEST-a", "TEST-b"],
+      },
+    ]);
+    expect(await link(both, using)).toMatchObject([
+      { symbol: "table docs" },
+      { symbol: "policy docs.shared" },
+    ]);
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a", "TEST-b"]);
+  });
+
+  test("keeps only the first entry's tests when a code declaration is named twice", async () => {
+    const using = deps();
+    await executeUpsertRequest(
+      req([
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-a"],
+        },
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-b"],
+        },
+      ]),
+      CONTEXT,
+      using,
+    );
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a"]);
+  });
+
+  test("keeps the same name in two schemas as two records", async () => {
+    const using: ImplementedByDeps & { calls: Recorded } = {
+      ...deps(),
+      schemaObjects: async (_root: string, file: string) => ({
+        ...schema,
+        entry: file,
+      }),
+    };
+    expect(
+      await link(
+        req([
+          { sourceFile: "db/001.sql", symbol: "table docs" },
+          { sourceFile: "db/002.sql", symbol: "table docs" },
+        ]),
+        using,
+      ),
+    ).toHaveLength(2);
+  });
+
+  test("offers a planned object's retry without planned, for a known name and an unknown one", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-planned-sql-"));
+    mkdirSync(path.join(root, "db"));
+    writeFileSync(path.join(root, "db/001.sql"), "");
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        kibi: { schemas: [{ files: ["db/*.sql"], dialect: "postgresql" }] },
+      }),
+    );
+    const context = { ...SQL_CONTEXT, workspaceRoot: root };
+    const using = deps({ schema });
+    const retried = async (symbol: string) => {
+      const input = entry(symbol, { planned: true, coveredBy: ["TEST-a"] });
+      const refused = await rejection(
+        executeUpsertRequest(
+          { ...input, dryRun: false } as UpsertInput,
+          context,
+          using,
+        ),
+      );
+      return (await upsertRetry(refused, input, context, using))?.input
+        .implementedBy;
+    };
+    expect(await retried("docs")).toStrictEqual([
+      { sourceFile: "db/001.sql", symbol: "docs", coveredBy: ["TEST-a"] },
+    ]);
+    expect(await retried("table dosc")).toStrictEqual([
+      {
+        sourceFile: "db/001.sql",
+        symbol: expect.stringContaining("one of table docs"),
+        coveredBy: ["TEST-a"],
+      },
+    ]);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("refuses an unknown name, a name of several objects and a planned object", async () => {
+    const message = async (input: UpsertInput) =>
+      (
+        await rejection(
+          executeUpsertRequest(input, SQL_CONTEXT, deps({ schema })),
+        )
+      ).message;
+    expect(await message(entry("table dosc"))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy symbol table dosc is not an object the migrations leave in the schema of db/001.sql. Nearest names: table docs, column docs.tenant, constraint docs.tenant, policy docs.shared.",
+    );
+    expect(await message(entry("docs.tenant"))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy symbol docs.tenant names 2 objects of the schema of db/001.sql; name one by its kind too: column docs.tenant, constraint docs.tenant.",
+    );
+    expect(await message(entry("table docs", { planned: true }))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy names db/001.sql, a migration of a configured SQL schema, and a schema object cannot be planned. Write the migration that creates table docs, then link it without planned.",
+    );
+  });
+
+  test("refuses with the reason when the schema cannot be read, and offers no retry", async () => {
+    const using = deps({ schema: { ok: false, reason: "no plugin" } });
+    const refused = await rejection(
+      executeUpsertRequest(entry("table docs"), SQL_CONTEXT, using),
+    );
+    expect(refused.message).toBe(
+      "Upsert of REQ-key-expiry rejected: implementedBy names db/001.sql, a migration of a configured SQL schema, and that schema cannot be read: no plugin",
+    );
+    expect(refused.code).toBe("VALIDATION_FAILED");
+    expect(refused.issues).toEqual([
+      { rule: "implemented_by_schema_unreadable", field: "implementedBy" },
+    ]);
+    expect(refused.retry).toBeUndefined();
+  });
+
+  test("offers the objects to a retry and to kb_record", async () => {
+    const using = deps({ schema });
+    const declared = await fileDeclarations(
+      "db/001.sql",
+      "REQ-x",
+      SQL_CONTEXT,
+      using,
+    );
+    expect(declared.file).toBe("db/001.sql");
+    expect(declared.names).toEqual([
+      "table docs",
+      "constraint docs.tenant",
+      "policy docs.shared",
+      "column docs.tenant",
+    ]);
+    expect(declared.resolves("docs.shared")).toBe(true);
+    expect(declared.resolves("docs.tenant")).toBe(false);
+    expect(declared.choices?.("docs.shared")).toEqual(["policy docs.shared"]);
+    expect(declared.choices?.("docs.tenant")).toEqual([
+      "column docs.tenant",
+      "constraint docs.tenant",
+    ]);
+    const refused = await rejection(
+      executeUpsertRequest(entry("docs.tenant"), SQL_CONTEXT, using),
+    );
+    const retry = await upsertRetry(
+      refused,
+      entry("docs.tenant"),
+      SQL_CONTEXT,
+      using,
+    );
+    expect(JSON.stringify(retry)).toContain(
+      "one of column docs.tenant, constraint docs.tenant",
+    );
+  });
+
+  test("a .sql file of no schema is read as before, saying how to link an object", async () => {
+    const refused = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "q.sql", symbol: "table docs" }]),
+        SQL_CONTEXT,
+        deps(),
+      ),
+    );
+    expect(refused.message).toContain("resolves to no declaration in q.sql");
+    expect(refused.message).toContain(
+      "list its migrations in an entry of package.json#kibi.schemas.",
+    );
+    const code = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "src/keys.ts", symbol: "nothing" }]),
+        CONTEXT,
+        deps(),
+      ),
+    );
+    expect(code.message).not.toContain("kibi.schemas");
+    const other = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "q.sqlite", symbol: "table docs" }]),
+        contextWith({ "q.sqlite": "" }),
+        deps(),
+      ),
+    );
+    expect(other.message).not.toContain("kibi.schemas");
+  });
+});
+
+describe("similar names are offered first", () => {
+  test("an exact name, then a prefix, then a name inside the other, then a shared start", () => {
+    expect(symbolChoice(["a", "ab"], "AB")).toBe("<one of ab, a>");
+    expect(symbolChoice(["arotz", "rotate"], "rot")).toBe(
+      "<one of rotate, arotz>",
+    );
+    expect(symbolChoice(["ateK", "rotate"], "rotateKey")).toBe(
+      "<one of rotate, ateK>",
+    );
+    expect(symbolChoice(["abcq", "zzabcdefzz", "cde"], "abcdef")).toBe(
+      "<one of cde, zzabcdefzz, abcq>",
+    );
+    expect(symbolChoice(["aaz", "abczz"], "abcq")).toBe("<one of abczz, aaz>");
+  });
+
+  test("names equally close are listed by name, and as given when no name was asked", () => {
+    expect(symbolChoice(["zz", "yy"], "q")).toBe("<one of yy, zz>");
+    expect(symbolChoice(["zz", "yy"])).toBe("<one of zz, yy>");
+    expect(symbolChoice(["zz", "yy"], "")).toBe("<one of zz, yy>");
+  });
+});
+
+describe("a fact upsert rewritten into its requirement's upsert", () => {
+  const input = {
+    type: "fact",
+    id: "FACT-expiry",
+    properties: { title: "Expiry", status: "active" },
+    relationships: [
+      {
+        type: "requires_property",
+        from: "REQ-key-expiry",
+        to: "FACT-expiry",
+      },
+    ],
+  } as UpsertInput;
+
+  /** The write path refusing a relationship that starts elsewhere. */
+  const refusing = (): ImplementedByDeps => ({
+    ...deps(),
+    execute: async (given) => {
+      const refusal = new KbRejection(
+        "RELATIONSHIP_SOURCE_MISMATCH",
+        "Relationship source must match the upserted entity.",
+        [RELATIONSHIP_SOURCE_MISMATCH_ISSUE],
+      );
+      if (given.dryRun === true) return refusedDryRun(refusal);
+      throw refusal;
+    },
+  });
+
+  test("is offered as ready: the fact is carried whole in plannedFacts", async () => {
+    const error = await rejection(
+      executeUpsertRequest(input, CONTEXT, refusing()),
+    );
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+    expect(error.retry?.reason).toStartWith("Rewritten into one atomic");
+    expect(error.retry?.input).toMatchObject({
+      type: "req",
+      id: "REQ-key-expiry",
+      plannedFacts: [{ id: "FACT-expiry" }],
+    });
+    const dry = await executeUpsertRequest(
+      { ...input, dryRun: true } as UpsertInput,
+      CONTEXT,
+      refusing(),
+    );
+    const [action] = (
+      dry.structuredContent as unknown as {
+        nextActions: { reason: string }[];
+      }
+    ).nextActions;
+    expect(action?.reason).toBe(error.retry?.reason as string);
+  });
+
+  test("another retry of a fact upsert still names the values it leaves out", async () => {
+    // Not a grounding link, so the retry upserts its owner without the fact.
+    const reversed = {
+      ...input,
+      relationships: [
+        { type: "relates_to", from: "SCEN-expiry", to: "FACT-expiry" },
+      ],
+    } as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(reversed, CONTEXT, refusing()),
+    );
+    expect(error.retry?.input).toMatchObject({ type: "scenario" });
+    expect(error.message).toContain("Kibi does not take these as sent");
+    const dry = await executeUpsertRequest(
+      { ...reversed, dryRun: true } as UpsertInput,
+      CONTEXT,
+      refusing(),
+    );
+    expect(JSON.stringify(dry.structuredContent)).toContain(
+      "Kibi does not take these as sent",
+    );
+  });
+
+  test("a requirement retry holding plannedFacts keeps them and adds one", async () => {
+    const requirement = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      plannedFacts: [{ type: "fact", id: "FACT-sent" }],
+    } as unknown as UpsertInput;
+    const result = await withDryRunRetry(
+      {
+        content: [],
+        structuredContent: {
+          valid: false,
+          rejection: {
+            issues: [{ rule: "grounding_count", field: "relationships" }],
+          },
+        } as unknown as UpsertPayload,
+      },
+      requirement,
+      CONTEXT,
+      deps(),
+    );
+    const [action] = (
+      result.structuredContent as unknown as {
+        nextActions: {
+          reason: string;
+          input: { plannedFacts: { id: string }[] };
+        }[];
+      }
+    ).nextActions;
+    expect(action?.input.plannedFacts.map((fact) => fact.id)).toEqual([
+      "FACT-sent",
+      "<FACT-area-claim>",
+    ]);
+    expect(action?.reason).not.toContain("Kibi does not take these as sent");
+  });
+
+  /** A requirement sent with the links a stored symbol would hold. */
+  const linking = (relationships: Record<string, unknown>[]) =>
+    ({
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      relationships,
+    }) as unknown as UpsertInput;
+  const implementsRow = {
+    type: "implements",
+    from: "SYM-expiry",
+    to: "REQ-key-expiry",
+  };
+  /** What the write and the preview say of `sent`, with SYM-expiry stored. */
+  const refusedLinks = async (sent: UpsertInput) => {
+    const loaded = spyOn(discovery, "loadEntities").mockResolvedValue([
+      {
+        id: "SYM-expiry",
+        type: "symbol",
+        title: "expireKey",
+        sourceFile: "src/keys.ts",
+      },
+    ]);
+    const context = {
+      ...CONTEXT,
+      prolog: { query: async () => ({ success: true }) },
+    } as unknown as OperationContext;
+    try {
+      const error = await rejection(
+        executeUpsertRequest(sent, context, refusing()),
+      );
+      const dry = await executeUpsertRequest(
+        { ...sent, dryRun: true } as UpsertInput,
+        context,
+        refusing(),
+      );
+      const [action] = (
+        dry.structuredContent as unknown as {
+          nextActions: { reason: string }[];
+        }
+      ).nextActions;
+      return { error, reason: String(action?.reason) };
+    } finally {
+      loaded.mockRestore();
+    }
+  };
+
+  test("an implements link carried as implementedBy is not named as left out", async () => {
+    const { error, reason } = await refusedLinks(linking([implementsRow]));
+    expect(error.retry?.input).toMatchObject({
+      implementedBy: [{ sourceFile: "src/keys.ts", symbol: "expireKey" }],
+    });
+    expect(error.retry?.reason).toBe(RETRY_REASON);
+    expect(reason).toBe(RETRY_REASON);
+    expect(error.message).not.toContain("Kibi does not take these as sent");
+  });
+
+  test("what an implements link holds beside its ends is still named", async () => {
+    const { error, reason } = await refusedLinks(
+      linking([{ ...implementsRow, note: "kept-by-hand" }]),
+    );
+    expect(error.message).toContain("kept-by-hand");
+    expect(reason).toContain("kept-by-hand");
+  });
+
+  test("a link a retry drops without adding implementedBy is named", async () => {
+    const { error } = await refusedLinks({
+      type: "scenario",
+      id: "SCEN-expiry",
+      relationships: [
+        { type: "relates_to", from: "REQ-key-expiry", to: "SCEN-expiry" },
+        { type: "relates_to", from: "SCEN-expiry", to: "FACT-dropped" },
+      ],
+    } as unknown as UpsertInput);
+    expect(error.retry?.input).toMatchObject({ type: "req" });
+    expect(error.message).toContain("FACT-dropped");
+  });
+
+  test("a mismatched planned-fact key of a requirement retry is named", async () => {
+    const requirement = {
+      type: "req",
+      id: "REQ-key-expiry",
+      properties: { title: "Expiry", status: "open" },
+      plannedFacts: [
+        {
+          type: "fact",
+          id: "FACT-sent",
+          properties: {
+            predicate_name: "expires",
+            predicate_args: ["key"],
+            canonical_key: "expires(token)",
+          },
+        },
+      ],
+    } as unknown as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(requirement, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw new KbRejection("VALIDATION_FAILED", "Refused.", [
+            {
+              rule: "canonical_key_mismatch",
+              field: "plannedFacts[0].canonical_key",
+            },
+          ]);
+        },
+      }),
+    );
+    expect(error.retry?.input).toMatchObject({
+      plannedFacts: [{ properties: { canonical_key: "expires(key)" } }],
+    });
+    expect(error.message).toContain("expires(token)");
+  });
+
+  test("a fact refusal with no fix is thrown as it is", async () => {
+    const plain = new KbRejection("VALIDATION_FAILED", "other", []);
+    const thrown = await executeUpsertRequest(input, CONTEXT, {
+      ...deps(),
+      execute: async () => {
+        throw plain;
+      },
+    }).catch((failure: unknown) => failure);
+    expect(thrown).toBe(plain);
+  });
+
+  test("a fact retried as its requirement's upsert without the fact names what it leaves out", async () => {
+    const reversed = {
+      ...input,
+      relationships: [
+        { type: "relates_to", from: "REQ-key-expiry", to: "FACT-expiry" },
+      ],
+    } as UpsertInput;
+    const error = await rejection(
+      executeUpsertRequest(reversed, CONTEXT, refusing()),
+    );
+    expect(error.retry?.input).toMatchObject({ type: "req" });
+    expect(error.message).toContain("Kibi does not take these as sent");
   });
 });

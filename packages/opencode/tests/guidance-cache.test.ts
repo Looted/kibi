@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from "bun:test";
 import {
   type CacheKey,
   GuidanceCache,
@@ -24,6 +31,10 @@ describe("GuidanceCache", () => {
 
   beforeEach(() => {
     cache = new GuidanceCache(600000); // 10 minutes TTL
+  });
+
+  afterEach(() => {
+    setSystemTime();
   });
 
   describe("isSatisfied", () => {
@@ -56,17 +67,18 @@ describe("GuidanceCache", () => {
       expect(shortCache.isSatisfied(makeKey())).toBe(false);
     });
     test("returns false after idle reset", () => {
-      const idleCache = new GuidanceCache(600000, 1); // 1ms idle reset
+      // A set clock: with a real one, a pause between two calls is an idle
+      // period of its own and resets the cache early.
+      setSystemTime(new Date(1_000_000));
+      const idleCache = new GuidanceCache(600000, 1000); // 1s idle reset
       idleCache.recordSatisfied(makeKey(), "preflight");
+
+      // Exactly the idle window keeps the entry.
+      setSystemTime(new Date(1_001_000));
       expect(idleCache.isSatisfied(makeKey())).toBe(true);
 
-      // Wait past the idle window
-      const start = Date.now();
-      while (Date.now() - start < 5) {
-        // busy-wait 5ms
-      }
-
       // After idle period, any cache operation should trigger reset
+      setSystemTime(new Date(1_002_001));
       expect(idleCache.isSatisfied(makeKey())).toBe(false);
     });
 

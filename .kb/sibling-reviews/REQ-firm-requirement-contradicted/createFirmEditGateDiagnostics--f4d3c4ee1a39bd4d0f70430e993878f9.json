@@ -3,9 +3,10 @@
   "requirementId": "REQ-firm-requirement-contradicted",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
-  "verdict": "not_applicable",
-  "note": "createFirmEditGateDiagnostics reports or gathers what was recorded; a contradicted verdict is accepted or refused by the review operation, not here.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-gate",
+  "note": "createCodeContradictionDiagnostics is still called as before, warning under an open assumption and blocking otherwise.",
   "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
-  "codeHash": "sha256:65c372dd4e0679dfbcf2e09a59d6d0051b4025349e4251abfb986517fe0c65f1",
-  "recordedAt": "2026-12-30T23:39:41.519Z"
+  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

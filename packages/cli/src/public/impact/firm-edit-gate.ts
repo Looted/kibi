@@ -46,6 +46,7 @@ import {
   symbolCode,
   symbolSpans,
 } from "./firm-edit-code.js";
+import { symbolImportsHash } from "./import-bindings.js";
 
 /**
  * A change to code that implements a firm requirement, a rule the person
@@ -132,7 +133,12 @@ export type FirmEditReview =
   | { state: "kept"; receipt: FirmEditReceipt }
   | { state: "changes"; receipt: FirmEditReceipt }
   | { state: "missing" }
-  | { state: "statement-changed" | "code-changed"; receipt: FirmEditReceipt };
+  | {
+      state: "statement-changed" | "code-changed";
+      receipt: FirmEditReceipt;
+      /** The code is as reviewed; an import it uses is not. */
+      imports?: true;
+    };
 
 /** The review states that let a staged change of firm code through. */
 export const STAGED_PASSING_REVIEW_STATES: readonly FirmEditReview["state"][] =
@@ -146,6 +152,11 @@ export function reviewState(input: {
   symbol: string;
   /** The symbol's code hash now; undefined when it cannot be read. */
   codeHash: string | undefined;
+  /**
+   * The symbol's imports hash now, where the change swaps an import it uses:
+   * a receipt that does not carry it is stale.
+   */
+  importsHash?: string | undefined;
   readReceipt: (relativePath: string) => string | undefined;
 }): FirmEditReview {
   const receipt = readFirmEditReceipt(
@@ -161,6 +172,11 @@ export function reviewState(input: {
     codeHash: input.codeHash,
   });
   if (mismatch !== undefined) return { state: mismatch, receipt };
+  if (
+    input.importsHash !== undefined &&
+    receipt.importsHash !== input.importsHash
+  )
+    return { state: "code-changed", receipt, imports: true };
   return receipt.verdict === "keeps"
     ? { state: "kept", receipt }
     : { state: "changes", receipt };
@@ -305,6 +321,17 @@ export type FirmEditGateOptions = {
    * `plainCommentOnlyFileChange`), with what they implemented.
    */
   readonly plainCommentOnlyRecords?: readonly RemovedFirmSymbol[];
+  /**
+   * Symbols of `symbolsByFile` that use a name the change imports from
+   * somewhere else, with those names (see `changedImportUses`): each is judged
+   * even where no hunk is its own.
+   */
+  readonly importChanged?: ReadonlyMap<ExtractedSymbol, readonly string[]>;
+  /**
+   * File-level records whose file changed only in imports nothing uses (see
+   * `unusedImportOnlyChange`), with what they implemented.
+   */
+  readonly importOnlyRecords?: readonly RemovedFirmSymbol[];
   /** The changed text of a source file. */
   readonly readContent: (file: string) => string | undefined;
   /** The requirement entity for an id, or undefined when it is unknown. */
@@ -509,6 +536,13 @@ type GatedSymbol = {
   name: string;
   /** The symbol's code hash in the change; the removed hash when it is gone. */
   codeHash: () => string | undefined;
+  /** Set for a symbol that uses an import the change swaps. */
+  imports?: {
+    readonly hash: () => string | undefined;
+    readonly names: readonly string[];
+    /** No line of the symbol's own code is edited. */
+    readonly only: boolean;
+  };
 };
 
 /** A symbol whose edit touches only plain comments: named, never reviewed. */
@@ -520,6 +554,16 @@ const REASON: Record<Exclude<FirmEditReview["state"], "kept">, string> = {
   "code-changed": "the code changed after the review",
   changes: "reviewed as changing the rule",
 };
+
+/** Why a listed symbol still needs a review, naming the imports it is for. */
+function importsReason(symbol: GatedSymbol, review: FirmEditReview): string {
+  const reason = (review as { imports?: true }).imports
+    ? "an import it uses changed after the review"
+    : REASON[review.state as Exclude<FirmEditReview["state"], "kept">];
+  return symbol.imports?.only
+    ? `uses an import the change swapped: ${symbol.imports.names.join(", ")}; ${reason}`
+    : reason;
+}
 
 /**
  * How a firm-edit finding shows a requirement's statement: whole, with the
@@ -589,8 +633,11 @@ export function createFirmEditGateDiagnostics(
     const deletedAfter = options.deletedAfterByFile?.get(file);
     const edited = firmSymbolEdited(symbols, deletedAfter);
     for (const symbol of symbols) {
-      if (!edited(symbol)) continue;
-      const commentOnly = options.plainCommentOnly?.has(symbol) === true;
+      const names = options.importChanged?.get(symbol);
+      const textEdited = edited(symbol);
+      if (!textEdited && names === undefined) continue;
+      const plain = options.plainCommentOnly?.has(symbol) === true;
+      const commentOnly = names === undefined && plain;
       for (const id of implementedRequirementIds(symbol)) {
         const named = { sourceFile: symbol.location.file, name: symbol.name };
         if (commentOnly) skip(id, named);
@@ -599,6 +646,21 @@ export function createFirmEditGateDiagnostics(
             ...named,
             codeHash: () =>
               symbolCodeHash(symbol, options.readContent(symbol.location.file)),
+            ...(names === undefined
+              ? {}
+              : {
+                  imports: {
+                    names,
+                    only: !textEdited || plain,
+                    // The names come from reading this very text.
+                    hash: () =>
+                      symbolImportsHash(
+                        options.readContent(symbol.location.file) as string,
+                        symbol.location.file,
+                        symbol,
+                      ),
+                  },
+                }),
           });
       }
     }
@@ -669,6 +731,7 @@ export function createFirmEditGateDiagnostics(
         sourceFile: symbol.sourceFile,
         symbol: symbol.name,
         codeHash: symbol.codeHash(),
+        importsHash: symbol.imports?.hash(),
         readReceipt: options.readReceipt,
       });
       if (STAGED_PASSING_REVIEW_STATES.includes(review.state)) continue;
@@ -711,7 +774,7 @@ export function createFirmEditGateDiagnostics(
     const listed = open
       .map(
         ({ symbol, review }) =>
-          `${symbol.name} in ${symbol.sourceFile} (${symbol.codeHash() === FIRM_EDIT_REMOVED_CODE_HASH ? "removed, " : ""}${REASON[review.state as Exclude<FirmEditReview["state"], "kept">]})`,
+          `${symbol.name} in ${symbol.sourceFile} (${symbol.codeHash() === FIRM_EDIT_REMOVED_CODE_HASH ? "removed, " : ""}${importsReason(symbol, review)})`,
       )
       .join("; ");
     const reviews = open.map(({ symbol }) => ({
@@ -762,6 +825,7 @@ export function createFirmEditGateDiagnostics(
   return [
     ...diagnostics,
     ...commentOnlyNote(skippedFirm),
+    ...importOnlyNote(options),
     ...createCodeContradictionDiagnostics(options),
     ...missingReasonDiagnostics(withoutReason),
   ];
@@ -867,6 +931,62 @@ function commentOnlyNote(
           symbol: symbol.name,
         })),
       },
+    },
+  ];
+}
+
+/**
+ * The non-blocking note that names the file-level records the gate did not ask
+ * a review for because their file changed only in imports nothing uses.
+ */
+function importOnlyNote(
+  options: Pick<
+    FirmEditGateOptions,
+    | "importOnlyRecords"
+    | "readRequirement"
+    | "requirementChanged"
+    | "supersededBy"
+  >,
+): KibiImpactDiagnostic[] {
+  const skipped = (options.importOnlyRecords ?? [])
+    .flatMap((record) =>
+      record.requirementIds.map((requirement) => ({
+        requirement,
+        sourceFile: record.sourceFile,
+        symbol: record.symbol,
+      })),
+    )
+    .filter(({ requirement: id }) => {
+      const requirement = options.readRequirement(id);
+      return (
+        requirement !== undefined &&
+        isCurrentFirmRequirement(requirement, options.supersededBy) &&
+        !options.requirementChanged(requirement)
+      );
+    })
+    .sort((left, right) =>
+      `${left.sourceFile}\0${left.symbol}\0${left.requirement}`.localeCompare(
+        `${right.sourceFile}\0${right.symbol}\0${right.requirement}`,
+      ),
+    );
+  if (skipped.length === 0) return [];
+  return [
+    {
+      id: "firm_edit_import_only_skipped",
+      severity: "info",
+      blocking: false,
+      category: "requirement",
+      files: [...new Set(skipped.map((each) => each.sourceFile))],
+      docs: ["docs/entity-schema.md"],
+      message: `The change only reorders imports or adds or removes imports nothing uses in code that implements a firm requirement, so no review was asked for: ${skipped
+        .map(
+          (each) =>
+            `${each.symbol} in ${each.sourceFile} (${each.requirement})`,
+        )
+        .join("; ")}.`,
+      suggestion:
+        "Nothing to do. An import that other code in the file uses, a side-effect import or any line outside the imports would still need a review.",
+      evidence: { skipped },
     },
   ];
 }

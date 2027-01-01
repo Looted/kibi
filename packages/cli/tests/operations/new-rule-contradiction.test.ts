@@ -124,7 +124,7 @@ describe("a contradicted verdict on a rule just stated", () => {
   test("leaves every other verdict its own answer", async () => {
     rule("human");
     expect(await review("holds", { requestQuote: "it holds" })).toContain(
-      "holds confirms one that is",
+      "holds only confirms an open contradiction or assumption",
     );
   }, 120_000);
 

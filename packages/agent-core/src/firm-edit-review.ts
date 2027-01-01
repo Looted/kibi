@@ -30,6 +30,12 @@ export type FirmEditReceipt = {
   requestQuote?: string;
   statementHash: string;
   codeHash: string;
+  /**
+   * Hash of what each imported name the symbol's code uses stands for (JS and
+   * TS declarations). The commit check reads it where a change swaps such an
+   * import; the hooks do not.
+   */
+  importsHash?: string;
   /** The symbol's 1-based line span when the receipt was recorded. */
   startLine: number;
   endLine: number;
@@ -451,6 +457,8 @@ export function serializeFirmEditReceipt(receipt: FirmEditReceipt): string {
     requestQuote: receipt.requestQuote as string,
     statementHash: receipt.statementHash,
     codeHash: receipt.codeHash,
+    // JSON.stringify leaves out a hash that is undefined.
+    importsHash: receipt.importsHash as string,
     startLine: receipt.startLine,
     endLine: receipt.endLine,
     // JSON.stringify leaves out a count that is undefined.

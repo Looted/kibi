@@ -83,6 +83,13 @@ so a loose link is wrong context, not harmless extra coverage.
   its `implements` link, and refuses a name the file does not declare or a
   class whose behavior lives in its methods, listing the candidates. Pick
   the deciding function from the candidates rather than linking the class.
+- A rule a database enforces is linked to the schema object, not to a
+  migration file: with `package.json#kibi.schemas` and `@getkibi/plugin-sql`,
+  send `{sourceFile: <any migration of the entry>, symbol:
+  "policy documents.tenant_isolation"}` (or a table, column, constraint,
+  trigger, function or view name). A refused name lists the nearest ones.
+  Nothing watches the object yet, so check its rules when a migration changes
+  it.
 - A behavioral symbol implements at most 2 requirements (4 for a class,
   component or module). A third link means the symbol or one of the
   requirements is too broad; `granularity_reason` does not exempt it.
