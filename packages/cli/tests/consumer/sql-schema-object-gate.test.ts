@@ -43,6 +43,8 @@ $$;
 const WIDENED =
   "alter policy tenant_isolation on documents using (tenant_id is not null);\n";
 
+const DROPPED = "drop policy tenant_isolation on documents;\n";
+
 const SCHEMA = { files: ["migrations/*.sql"], dialect: "postgresql" };
 const PLUGINS = [
   {
@@ -90,6 +92,13 @@ function staged(): { passed: boolean; found: string[] } {
   };
 }
 
+/** The findings of a commit the gate refuses, one to a line. */
+function refused(): string {
+  const { passed, found } = staged();
+  expect(passed).toBe(false);
+  return found.join("\n");
+}
+
 function write(file: string, content: string): void {
   ws.write(file, content);
   ws.git("add", "-A");
@@ -118,6 +127,27 @@ function review(
 
 function succeeded(result: Json): void {
   expect(result.status, JSON.stringify(result)).toBe("success");
+}
+
+/** Review a changed object as keeping the rule, and stage the review. */
+function keep(symbol = POLICY): void {
+  succeeded(review("keeps", symbol));
+  ws.git("add", "-A");
+}
+
+function linkObjects(sourceFile: string, symbol: string): void {
+  succeeded(
+    ws.json(["upsert"], {
+      type: "req",
+      id: REQ,
+      properties: {
+        title: "Documents are isolated by tenant",
+        status: "open",
+        semantic_text: STATEMENT,
+      },
+      implementedBy: [{ sourceFile, symbol }],
+    }),
+  );
 }
 
 beforeAll(() => {
@@ -159,14 +189,10 @@ afterAll(() => ws?.cleanup());
 describe("the commit gate for schema objects through the real CLI", () => {
   test("a changed policy blocks until the rule is reviewed", () => {
     write("migrations/002_widen.sql", WIDENED);
-    const blocked = staged();
-    expect(blocked.passed).toBe(false);
-    expect(blocked.found.join("\n")).toContain("firm_edit_unreviewed: ");
-    expect(blocked.found.join("\n")).toContain(
-      "changed by migrations/002_widen.sql",
-    );
-    succeeded(review("keeps"));
-    ws.git("add", "-A");
+    const found = refused();
+    expect(found).toContain("firm_edit_unreviewed: ");
+    expect(found).toContain("changed by migrations/002_widen.sql");
+    keep();
     expect(staged()).toEqual({ passed: true, found: [] });
   }, 300_000);
 
@@ -178,10 +204,7 @@ describe("the commit gate for schema objects through the real CLI", () => {
   }, 300_000);
 
   test("superseding the rule lets the dropped policy be committed", () => {
-    write(
-      "migrations/002_drop.sql",
-      "drop policy tenant_isolation on documents;\n",
-    );
+    write("migrations/002_drop.sql", DROPPED);
     expect(staged().found.join("\n")).toContain("removed, ");
     succeeded(
       ws.json(["upsert"], {
@@ -207,13 +230,22 @@ describe("the commit gate for schema objects through the real CLI", () => {
   }, 300_000);
 
   test("a dropped policy is answered by removing the link and reviewing it", () => {
-    write(
-      "migrations/002_drop.sql",
-      "drop policy tenant_isolation on documents;\n",
+    write("migrations/002_drop.sql", DROPPED);
+    const { entities } = ws.json(["query"], { type: "symbol" }).data as {
+      entities: { id: string; title: string }[];
+    };
+    const from = entities.find((symbol) => symbol.title === POLICY)?.id;
+    succeeded(
+      ws.json(["delete"], {
+        relationships: [{ type: "implements", from, to: REQ }],
+      }),
     );
-    succeeded(review("keeps"));
     ws.git("add", "-A");
-    expect(staged()).toEqual({ passed: true, found: [] });
+    expect(staged().found.join()).toContain("removed, no review recorded");
+    keep();
+    // The record stays without a requirement, so the usual coverage rule of a
+    // symbol applies to it; the gate itself asks for nothing.
+    expect(staged().found).toEqual([]);
   }, 300_000);
 
   test("a change of the same migration that keeps the object passes", () => {
@@ -246,28 +278,13 @@ describe("the commit gate for schema objects through the real CLI", () => {
     write("reports/001.sql", "create table reports (id int);\n");
     ws.git("commit", "-q", "-m", "two entries");
     write("reports/002_widen.sql", WIDENED);
-    const { passed, found } = staged();
-    expect(passed).toBe(false);
-    expect(found.join()).toContain("reports/002_widen.sql");
+    expect(refused()).toContain("reports/002_widen.sql");
   }, 300_000);
 
   /** A linked function in the base, from a migration of its own. */
   function linkFunction(): void {
     write("migrations/002_total.sql", counted("-- Counts one tenant."));
-    succeeded(
-      ws.json(["upsert"], {
-        type: "req",
-        id: REQ,
-        properties: {
-          title: "Documents are isolated by tenant",
-          status: "open",
-          semantic_text: STATEMENT,
-        },
-        implementedBy: [
-          { sourceFile: "migrations/002_total.sql", symbol: FUNCTION },
-        ],
-      }),
-    );
+    linkObjects("migrations/002_total.sql", FUNCTION);
     ws.git("add", "-A");
     ws.git("commit", "-q", "-m", "a linked function");
   }
@@ -275,9 +292,7 @@ describe("the commit gate for schema objects through the real CLI", () => {
   test("a comment edited inside a linked function's body asks for a review", () => {
     linkFunction();
     write("migrations/002_total.sql", counted("-- Counts every tenant."));
-    const { passed, found } = staged();
-    expect(passed).toBe(false);
-    expect(found.join("\n")).toContain(`${FUNCTION} in`);
+    expect(refused()).toContain(`${FUNCTION} in`);
   }, 300_000);
 
   test("a comment edited elsewhere in a migration asks for nothing", () => {
@@ -320,19 +335,16 @@ describe("the commit gate for schema objects through the real CLI", () => {
   test("without the plugin the commit is blocked, saying what to do in CI too", () => {
     rmSync(installed);
     write("migrations/002_widen.sql", WIDENED);
-    const blocked = staged();
-    expect(blocked.passed).toBe(false);
-    expect(blocked.found.join("\n")).toContain("schema_plugin_missing: ");
+    expect(refused()).toContain("schema_plugin_missing: ");
   }, 300_000);
 
   test("a migration that does not run blocks, naming ignored files, and a repair commits", () => {
     ws.write("local_seed.sql", "");
     ws.write("migrations/local_1.sql", "create table missing (id int);\n");
     write("migrations/002_broken.sql", "alter table missing add a int;\n");
-    const blocked = staged();
-    expect(blocked.passed).toBe(false);
-    expect(blocked.found.join("\n")).toContain("schema_snapshot_failed: ");
-    expect(blocked.found.join("\n")).toContain(
+    const found = refused();
+    expect(found).toContain("schema_snapshot_failed: ");
+    expect(found).toContain(
       "migrations/local_1.sql is ignored by Git, so a commit can't be judged with it.",
     );
     // Commit the broken state past the gate, then repair it.
@@ -341,8 +353,7 @@ describe("the commit gate for schema objects through the real CLI", () => {
     ws.git("add", "-A");
     const repair = staged();
     expect(repair.found.join("\n")).toContain("firm_edit_unreviewed: ");
-    succeeded(review("keeps"));
-    ws.git("add", "-A");
+    keep();
     expect(staged()).toEqual({ passed: true, found: [] });
   }, 300_000);
 
@@ -367,20 +378,7 @@ describe("the commit gate for schema objects through the real CLI", () => {
     rmSync(path.join(ws.root, INIT_FILE));
     ws.git("add", "-A");
     ws.sync();
-    succeeded(
-      ws.json(["upsert"], {
-        type: "req",
-        id: REQ,
-        properties: {
-          title: "Documents are isolated by tenant",
-          status: "open",
-          semantic_text: STATEMENT,
-        },
-        implementedBy: [
-          { sourceFile: "migrations/100_squash.sql", symbol: POLICY },
-        ],
-      }),
-    );
+    linkObjects("migrations/100_squash.sql", POLICY);
     ws.git("add", "-A");
     // The record's manifest entry changed, so the usual coverage rule of a
     // changed symbol applies to it; the gate itself asks for nothing.
@@ -388,20 +386,7 @@ describe("the commit gate for schema objects through the real CLI", () => {
   }, 300_000);
 
   test("one rule over two changed objects asks for one answer each", () => {
-    succeeded(
-      ws.json(["upsert"], {
-        type: "req",
-        id: REQ,
-        properties: {
-          title: "Documents are isolated by tenant",
-          status: "open",
-          semantic_text: STATEMENT,
-        },
-        implementedBy: [
-          { sourceFile: INIT_FILE, symbol: "column documents.tenant_id" },
-        ],
-      }),
-    );
+    linkObjects(INIT_FILE, "column documents.tenant_id");
     ws.git("add", "-A");
     ws.git("commit", "-q", "--no-verify", "-m", "link the column");
     write(
@@ -411,15 +396,41 @@ describe("the commit gate for schema objects through the real CLI", () => {
     const before = staged().found.join("\n");
     expect(before).toContain(POLICY);
     expect(before).toContain("column documents.tenant_id");
-    succeeded(review("keeps"));
-    ws.git("add", "-A");
+    keep();
     const between = staged().found.join("\n");
     expect(between).not.toContain(`${POLICY} in`);
     expect(between).toContain("column documents.tenant_id in");
-    succeeded(review("keeps", "column documents.tenant_id"));
-    ws.git("add", "-A");
+    keep("column documents.tenant_id");
     expect(staged().found).toEqual([]);
   }, 300_000);
+
+  test.each([
+    [
+      "does not run",
+      "alter table documents drop column body;",
+      "alter table documents alter column body set not null;",
+      "schema_snapshot_failed: ",
+    ],
+    [
+      "opens the policy",
+      "alter table documents add column shared boolean;",
+      "do $$ begin if exists (select from information_schema.columns where column_name = 'shared') then alter policy tenant_isolation on documents using (true); end if; end $$;",
+      "firm_edit_unreviewed: ",
+    ],
+  ])(
+    "a merge of two changes that together make a schema that %s blocks",
+    (_, ours, theirs, found) => {
+      ws.git("checkout", "-qB", "theirs");
+      write("migrations/003_theirs.sql", theirs);
+      ws.git("commit", "-qm", "theirs");
+      ws.git("checkout", "-q", "-");
+      write("migrations/002_ours.sql", ours);
+      ws.git("commit", "-qm", "ours");
+      ws.git("merge", "-q", "--no-commit", "--no-ff", "theirs");
+      expect(refused()).toContain(found);
+    },
+    300_000,
+  );
 
   test("without the plugin, a change that cannot alter a linked schema passes", () => {
     rmSync(installed);

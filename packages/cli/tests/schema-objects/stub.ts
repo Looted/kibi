@@ -54,7 +54,11 @@ const PLUGIN = `export const kibiPlugin = {
         return { contractVersion: "kibi.schema-objects.v1", status: "failed", code: "migration", message: file.content.trim(), file: file.path };
       for (const [name, definition] of JSON.parse(file.content))
         if (definition === null) objects.delete(name);
-        else objects.set(name, { name, definition, file: file.path });
+        else if (!definition.startsWith("+"))
+          objects.set(name, { name, definition, file: file.path });
+        else if (objects.has(name))
+          objects.set(name, { name, definition: objects.get(name).definition + definition, file: file.path });
+        else return { contractVersion: "kibi.schema-objects.v1", status: "failed", code: "migration", message: "no " + name, file: file.path };
     }
     return { contractVersion: "kibi.schema-objects.v1", status: "ok", objects: [...objects.values()] };
   } } },

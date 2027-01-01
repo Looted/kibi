@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged check also judges linked schema objects; its findings still fail with a non-zero exit and a message that says what to do.",
+  "note": "The staged check also judges a merge that joins two schema changes; its findings still fail with a non-zero exit and a descriptive message.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:1b55d62264196df6659db96725f07500f42e51cabd4b10505b09eb6c1a119e6c",
-  "importsHash": "sha256:6aca5885137bcaa815f420e6b5d04a69b9891574cf6ba03e29099e00063dbee4",
-  "startLine": 1089,
-  "endLine": 2513,
-  "codeLines": 1329,
-  "recordedAt": "2027-01-01T16:40:54.235Z"
+  "codeHash": "sha256:eec86be0e862eae140fdb040dac413472de811c15b0ce83df53c84fd6a9d3a54",
+  "importsHash": "sha256:a1a1b6129c902365b57368d0f522de35ad162bf1f79ecea356d67568593c8ea5",
+  "startLine": 1090,
+  "endLine": 2515,
+  "codeLines": 1330,
+  "recordedAt": "2027-01-01T20:59:56.602Z"
 }

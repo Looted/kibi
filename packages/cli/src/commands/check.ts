@@ -106,6 +106,7 @@ import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
 import {
   judgeStagedSchemas,
+  mergesSchemas,
   withSchemaChanges,
 } from "../schema-objects/gate.js";
 import { collectDecisions } from "../signoff/collect.js";
@@ -1360,7 +1361,8 @@ export async function checkCommand(
         if (
           stagedInventory.length === 0 &&
           !mergeInheritsKnowledge(snapshot.mergeInherited) &&
-          droppedByMerge(readHeadKnowledge).length === 0
+          droppedByMerge(readHeadKnowledge).length === 0 &&
+          !mergesSchemas(snapshot)
         ) {
           printSnapshotResult({
             format: options.format,

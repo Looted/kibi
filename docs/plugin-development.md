@@ -475,16 +475,12 @@ staging still counts.
 
 `kibi check --staged` treats a linked object whose definition the staged
 migrations change, or that is gone after them, as edited code of its
-requirements. It compares the object's definition as the base of the commit and
-as the commit hold it, running the migrations of the object's entry. Where the
-commit only appends migrations to the entry's run and they neither made nor
-changed the object, only the staged migrations run; otherwise both sides do.
-Both sides, `package.json` among them, are read from Git, so what is not staged
-plays no part. For a merge commit the base is the one the other staged checks
-use. The plugin runs only when the change can alter a linked schema: it touches
-a migration or `package.json`'s `kibi.schemas` or `kibi.plugins`, adds a `.sql`
-file that no entry runs or excludes, moves a record, or needs a verdict on the
-object. A repository that links no object never runs any of this.
+requirements. It runs the object's entry as Git holds the base and the commit,
+so what is not staged plays no part; where the commit only appends migrations
+that neither made nor changed the object, only the staged ones run. A merge's
+base is the one the other staged checks use. The plugin runs only when the
+change can alter a linked schema: a migration, `kibi.schemas` or `kibi.plugins`,
+a `.sql` file no entry runs or excludes, a moved record, or a verdict to check.
 
 A comment inside a linked function's body is part of its definition, so editing
 it asks for a review, while a comment elsewhere in a migration changes no
@@ -507,9 +503,13 @@ The check also blocks when it cannot judge:
   of a commit, and the message names those the entries take in.
 - `schema_entry_missing`: no entry runs the record's migration any longer.
 
-When the migrations of the base do not run but the staged ones do, the check
-does not block: it asks for a review of each linked object, so a repair can be
-committed. Edit hooks and `kb_check` do not run migrations.
+When only the base's migrations do not run, the check does not block: it asks
+for a review of each linked object, so a repair can be committed. A file an
+entry reaches through a symbolic link counts as its migration. Where both sides
+of a merge changed an entry's files, the merged schema must run, and an object
+that differs from what every parent has is reviewed. `kb_check` with
+`changed: true` runs migrations as the commit check does; a plain `kb_check` and
+the edit hooks do not.
 
 A commit that appends a migration pays for one schema read, about 10 seconds for
 200 PostgreSQL migrations; one that needs both sides pays for two.

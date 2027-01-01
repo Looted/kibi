@@ -12,3 +12,5 @@
 - A missing SQL plugin blocks a change that needs it. <!-- test: packages/cli/tests/consumer/sql-schema-object-gate.test.ts::without the plugin the commit is blocked, saying what to do in CI too -->
 - A comment edited inside a linked function's body asks for a review. <!-- test: packages/cli/tests/consumer/sql-schema-object-gate.test.ts::a comment edited inside a linked function's body asks for a review -->
 - A comment edited elsewhere in a migration asks for nothing. <!-- test: packages/cli/tests/consumer/sql-schema-object-gate.test.ts::a comment edited elsewhere in a migration asks for nothing -->
+- A change of a file that a migration is linked to counts as a change of the migration. <!-- test: packages/cli/tests/schema-objects/gate.test.ts::is read for a file -->
+- A merge of two schema changes that together do not run, or change a linked object, is judged. <!-- test: packages/cli/tests/consumer/sql-schema-object-gate.test.ts::a merge of two changes that together make a schema that %s blocks -->

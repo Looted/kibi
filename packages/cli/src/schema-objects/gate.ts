@@ -40,7 +40,10 @@ import type {
 } from "../public/impact/firm-edit-gate.js";
 import { siblingIndex } from "../public/impact/sibling-rules.js";
 import { matchWorkspaceFiles } from "../public/proof-sources.js";
-import type { GitChangeSnapshot } from "../traceability/git-change-snapshot.js";
+import type {
+  GitChangeSnapshot,
+  MergeSides,
+} from "../traceability/git-change-snapshot.js";
 import type { KibiImpactDiagnostic } from "../traceability/staged-diagnostics.js";
 import { namesSchemaObject } from "./object-code.js";
 import {
@@ -55,7 +58,7 @@ import {
   treeConfig,
   treeReader,
 } from "./read.js";
-import { type TreeReader, withTreeCopy } from "./tree.js";
+import { type TreeReader, linkedNames, withTreeCopy } from "./tree.js";
 
 const DOCS = ["docs/plugin-development.md"];
 
@@ -121,6 +124,50 @@ const named = (listed: Buffer): string[] =>
     .toString("utf8")
     .split("\0")
     .filter(Boolean);
+
+/** `files`, with every name a link of one of the trees gives each of them. */
+function reaching(git: TreeReader, trees: readonly string[]) {
+  const names = trees.map((tree) => linkedNames(git, tree));
+  return (files: readonly string[]): string[] => [
+    ...new Set(files.flatMap((file) => names.flatMap((name) => name(file)))),
+  ];
+}
+
+/** A merge's parents, and whether two changed files an entry takes. */
+function merging(git: TreeReader, merge: MergeSides) {
+  const changed = (from: string | undefined, to: string) =>
+    named(
+      git.readGit(
+        from === undefined
+          ? ["ls-tree", "-r", "--name-only", "-z", "--full-tree", to]
+          : ["diff", "--name-only", "--no-renames", "-z", from, to],
+      ),
+    );
+  const trees = [merge.headTree, ...merge.incoming.map((side) => side.tree)];
+  const reach = reaching(git, trees);
+  const sides = [
+    merge.incoming.flatMap((side) => changed(side.baseTree, merge.headTree)),
+    ...merge.incoming.map((side) => changed(side.baseTree, side.tree)),
+  ].map(reach);
+  const both = (entry: ProjectSchemaConfig) =>
+    sides.filter((files) => files.some((file) => takesPath(entry, file)))
+      .length > 1;
+  return { trees, both };
+}
+
+/** Whether a pending merge joins two changes of a schema. */
+export function mergesSchemas(
+  snapshot: Pick<
+    GitChangeSnapshot,
+    "readGit" | "readBlobs" | "headTree" | "mergeSides"
+  >,
+): boolean {
+  if (snapshot.mergeSides === undefined) return false;
+  const { kibi } = treeConfig(snapshot, snapshot.headTree);
+  return (
+    kibi.schemas?.some(merging(snapshot, snapshot.mergeSides).both) === true
+  );
+}
 
 /** Migrations the entries take in that only the disk has, as Git ignores them. */
 function ignoredMigrations(workspaceRoot: string, config: Config): string[] {
@@ -263,7 +310,12 @@ export async function judgeStagedSchemas(input: {
   workspaceRoot: string;
   snapshot: Pick<
     GitChangeSnapshot,
-    "readGit" | "readBlobs" | "baseTree" | "headTree" | "inventory"
+    | "readGit"
+    | "readBlobs"
+    | "baseTree"
+    | "headTree"
+    | "inventory"
+    | "mergeSides"
   >;
   knowledge: readonly ExtractionResult[];
   readBaseKnowledge: () => readonly ExtractionResult[];
@@ -272,7 +324,7 @@ export async function judgeStagedSchemas(input: {
 }): Promise<SchemaGate> {
   const candidates = linkedRecords(input.knowledge);
   if (candidates.length === 0 || servesKbDependency()) return NO_SCHEMA_GATE;
-  const { inventory, ...git } = input.snapshot;
+  const { inventory, mergeSides, ...git } = input.snapshot;
   const paths = { git, workspaceRoot: input.workspaceRoot };
   const side = (tree: string): Side => ({
     tree,
@@ -302,12 +354,12 @@ export async function judgeStagedSchemas(input: {
   const configured = ({ kibi, problem }: Config) =>
     JSON.stringify([kibi.schemas, kibi.plugins, problem]);
   const reconfigured = configured(base.config) !== configured(staged.config);
-  // Every path the change adds, edits, removes or renames from. An entry may
-  // run files of any name, so none is set aside for its ending.
-  const changedFiles = inventory.flatMap((file) => [
-    file.path,
-    file.oldPath ?? file.path,
-  ]);
+  // Every path added, edited, removed or renamed from, under each name a link
+  // gives it. An entry may run files of any name, whatever the ending.
+  const reach = reaching(git, [base.tree, staged.tree]);
+  const changedFiles = reach(
+    inventory.flatMap((file) => [file.path, file.oldPath ?? file.path]),
+  );
   // With no configuration to ask, a .sql file is taken to be a migration.
   const migrationFiles = changedFiles.filter((file) => /\.sql$/i.test(file));
   const added = inventory
@@ -326,8 +378,13 @@ export async function judgeStagedSchemas(input: {
             takesPath({ dialect: entry.dialect, files: entry.exclude }, file)),
       ),
   );
+  const merge = mergeSides === undefined ? undefined : merging(git, mergeSides);
+  /** Whether the merge makes the record's schema of both sides' changes. */
+  const merged = (record: (typeof records)[number]) =>
+    merge !== undefined && record.stagedEntries.some(merge.both);
   const touched = records.filter(
     (record) =>
+      merged(record) ||
       reconfigured ||
       unlisted ||
       (unknown && migrationFiles.length > 0) ||
@@ -350,6 +407,10 @@ export async function judgeStagedSchemas(input: {
     });
   const readStaged = reader(staged);
   const readBase = reader(base);
+  const parents = merge?.trees.map((tree) => {
+    const parent = side(tree);
+    return { config: parent.config, read: reader(parent) };
+  });
   const refusals = new Map<string, { id: Refusal; records: ObjectRecord[] }>();
   const refuse = (id: Refusal, message: string, record: ObjectRecord) => {
     const known = refusals.get(message) ?? { id, records: [] };
@@ -407,6 +468,7 @@ export async function judgeStagedSchemas(input: {
   ): Promise<boolean> => {
     if (
       input.readBothSides === true ||
+      merged(record) ||
       JSON.stringify(record.baseEntries) !==
         JSON.stringify(record.stagedEntries)
     )
@@ -429,19 +491,29 @@ export async function judgeStagedSchemas(input: {
   for (const record of touched) {
     const after = await stagedObject(record);
     if (after === undefined || (await keptByAppend(record, after))) continue;
-    // The base's definitions, or why they cannot be told.
-    const old = base.config.problem ?? (await readBase(record.baseEntries));
-    const earlier = Array.isArray(old)
-      ? definitionsOf(old, record.name)
-      : undefined;
-    if (!Array.isArray(old))
-      notes.add(
-        `The migrations before this change cannot be read (${typeof old === "string" ? old : old.reason}), so each linked object of their schema is reviewed as changed.`,
-      );
+    // A merge is compared with each parent: what one has was judged there.
+    const priors = merged(record)
+      ? (parents as NonNullable<typeof parents>).map((parent) => ({
+          ...parent,
+          entries: running(parent.config, record.file),
+        }))
+      : [{ config: base.config, read: readBase, entries: record.baseEntries }];
     const definitions = (found: readonly (SchemaObjectV1 | null)[]) =>
       JSON.stringify(found.map((object) => object?.definition ?? null));
-    if (earlier !== undefined && definitions(earlier) === definitions(after))
+    const readable: (SchemaObjectV1 | null)[][] = [];
+    const untold: string[] = [];
+    for (const prior of priors) {
+      const old = prior.config.problem ?? (await prior.read(prior.entries));
+      if (Array.isArray(old)) readable.push(definitionsOf(old, record.name));
+      else untold.push(typeof old === "string" ? old : old.reason);
+    }
+    if (readable.some((found) => definitions(found) === definitions(after)))
       continue;
+    for (const why of untold)
+      notes.add(
+        `The migrations before this change cannot be read (${why}), so each linked object of their schema is reviewed as changed.`,
+      );
+    const [earlier] = readable;
     edited.add(record.id);
     const hash = definitionHash(after);
     // Told by the first entry whose definition differs.
@@ -481,7 +553,7 @@ export async function judgeStagedSchemas(input: {
 
   // A review reads the working tree unless it is told the index.
   const unstaged = new Set<string>();
-  const leftOut = named(git.readGit(["diff", "--name-only", "-z"]));
+  const leftOut = reach(named(git.readGit(["diff", "--name-only", "-z"])));
   for (const record of records)
     if (
       record.stagedEntries.some((entry) =>

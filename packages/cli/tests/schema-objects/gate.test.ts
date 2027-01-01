@@ -20,15 +20,25 @@
  * of ./stub.ts in the SQL plugin's place.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { FIRM_EDIT_REMOVED_CODE_HASH } from "@getkibi/agent-core/firm-edit-review";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
+import { createFirmEditGateDiagnostics } from "../../src/public/impact/firm-edit-gate.js";
+import { stagedFirmEditGateOptions } from "../../src/public/impact/firm-edit-staged.js";
+import {
+  createSiblingRuleDiagnostics,
+  siblingCodeReader,
+  siblingReviewPath,
+} from "../../src/public/impact/sibling-rules.js";
 import {
   NO_SCHEMA_GATE,
   definitionChange,
   judgeStagedSchemas,
+  mergesSchemas,
+  withSchemaChanges,
 } from "../../src/schema-objects/gate.js";
+import { captureStagedSnapshot } from "../../src/traceability/git-change-snapshot.js";
 import {
   ENTRY,
   OTHER,
@@ -88,29 +98,40 @@ const inventoryOf = (listed: [string, ...string[]][]) =>
     hunkRanges: [],
   })) as never[];
 
-/** Judge what is staged against HEAD. */
-async function judge(
+/** Judge a listed change of the index against HEAD. */
+const listedGate = (
+  inventory: [string, ...string[]][],
   knowledge: ExtractionResult[] = [requirement("REQ-1"), TABLE],
   base: ExtractionResult[] = knowledge,
+  snapshot: Partial<Parameters<typeof judgeStagedSchemas>[0]["snapshot"]> = {},
   readBothSides = false,
+) =>
+  judgeStagedSchemas({
+    workspaceRoot: root,
+    snapshot: {
+      ...reader,
+      baseTree: git("rev-parse", "HEAD^{tree}").trim(),
+      headTree: git("write-tree").trim(),
+      inventory: inventoryOf(inventory),
+      ...snapshot,
+    },
+    knowledge,
+    readBaseKnowledge: () => base,
+    readBothSides,
+  });
+
+/** Judge what is staged against HEAD. */
+async function judge(
+  knowledge?: ExtractionResult[],
+  base?: ExtractionResult[],
+  readBothSides?: boolean,
 ) {
   git("add", "-A");
   const listed = git("diff", "--cached", "--name-status", "-M")
     .split("\n")
     .filter(Boolean)
     .map((line) => line.split("\t") as [string, ...string[]]);
-  return judgeStagedSchemas({
-    workspaceRoot: root,
-    snapshot: {
-      ...reader,
-      baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-      headTree: git("write-tree").trim(),
-      inventory: inventoryOf(listed),
-    },
-    knowledge,
-    readBaseKnowledge: () => base,
-    readBothSides,
-  });
+  return listedGate(listed, knowledge, base, {}, readBothSides);
 }
 
 type Gate = Awaited<ReturnType<typeof judge>>;
@@ -216,7 +237,6 @@ describe("how a linked object is compared", () => {
     write("db/002.sql", rows(["table b", "b(y)"]));
     const gate = await judge();
     expect([gate.changed, gate.diagnostics()]).toEqual([[], []]);
-    // Appended migrations did not touch it: the base's are not run.
     expect(reads()).toEqual([["db/001.sql", "db/002.sql"]]);
   });
 
@@ -315,18 +335,7 @@ describe("how a linked object is compared", () => {
     git("add", "-A");
     write("db/002.sql", "fail");
     configure([]);
-    const listed = judgeStagedSchemas({
-      workspaceRoot: root,
-      snapshot: {
-        ...reader,
-        baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-        headTree: git("write-tree").trim(),
-        inventory: inventoryOf([["A", "db/002.sql"]]),
-      },
-      knowledge: [requirement("REQ-1"), TABLE],
-      readBaseKnowledge: () => [TABLE],
-    });
-    const gate = await listed;
+    const gate = await listedGate([["A", "db/002.sql"]]);
     expect(gate.changed[0]?.codeHash).toBe(sha("a(staged)"));
     expect([...gate.unstaged]).toEqual(["db/001.sql"]);
     expect(ids(gate)).toEqual(["symbol_semantic_review_needed"]);
@@ -428,49 +437,30 @@ describe("what the gate refuses", () => {
     );
     expect(gate.changed).toEqual([]);
     expect(await gate.hashOf("db/001.sql", "table a")).toBe("unread");
-    // Asked again, the object is listed once.
     expect(only(gate)?.message).toBe(found?.message as string);
   });
 
-  test("a plugin the change takes out still judges what the base had it judge", async () => {
-    configure([ENTRY], []);
-    write("db/002.sql", rows(["table a", "a(y)"]));
-    expect((await judge()).changed).toHaveLength(1);
-  });
-
-  test("a plugin the change brings in judges it", async () => {
-    configure([ENTRY], []);
-    commit();
-    configure();
-    write("db/002.sql", rows(["table a", "a(y)"]));
-    expect((await judge()).changed).toHaveLength(1);
-  });
-
   test("migrations that do not run, naming those Git ignores", async () => {
+    write("db/000.sql", rows(["view v", "v"]));
+    commit();
+    write("db/local_8.sql", "");
     write("db/local_9.sql", "");
     write("local_seed.sql", "");
     write("db/002.sql", "fail here");
-    const found = only(await judge());
+    const view = record("SYM-v", "view v", "db/000.sql");
+    const found = only(await judge([requirement("REQ-1"), TABLE, view]));
+    expect(found?.files).toEqual(["db/000.sql", "db/001.sql"]);
     expect(found?.id).toBe("schema_snapshot_failed");
     expect(found?.message).toContain(
       "The staged migrations cannot be read or run: ",
     );
     expect(found?.message).toContain("fail here");
     expect(found?.message).toContain(
-      " db/local_9.sql is ignored by Git, so a commit can't be judged with it.",
+      " db/local_8.sql is ignored by Git, so a commit can't be judged with it. db/local_9.sql is ignored",
     );
     expect(found?.message).not.toContain("local_seed.sql");
     expect(found?.suggestion).toBe(
       "Fix the migration or the kibi.schemas entry the message names, stage it, then run the check again.",
-    );
-  });
-
-  test("a package.json that cannot be read", async () => {
-    write("package.json", "{");
-    const found = only(await judge());
-    expect(found?.id).toBe("schema_snapshot_failed");
-    expect(found?.message).toContain(
-      "The staged migrations cannot be read: package.json cannot be read: ",
     );
   });
 
@@ -484,25 +474,53 @@ describe("what the gate refuses", () => {
     expect(found?.suggestion).toStartWith("Restore the entry, or ");
   });
 
-  test("a configuration neither side can read never passes a migration", async () => {
-    write("package.json", "{");
-    commit();
-    write("db/002.sql", rows());
-    expect(ids(await judge())).toEqual(["schema_snapshot_failed"]);
-  });
+  for (const [name, committed, staged] of [
+    ["takes out still judges what the base had it judge", undefined, []],
+    ["brings in judges it", [], undefined],
+  ] as const)
+    test(`a plugin the change ${name}`, async () => {
+      if (committed) {
+        configure([ENTRY], [...committed]);
+        commit();
+        configure();
+      } else configure([ENTRY], [...staged]);
+      write("db/002.sql", rows(["table a", "a(y)"]));
+      expect((await judge()).changed).toHaveLength(1);
+    });
 
-  test("nor does it hold up other files", async () => {
-    write("package.json", "{");
-    commit();
-    write("src/a.ts", "a\n");
-    expect(ids(await judge())).toEqual([]);
-    expect(reads()).toEqual([]);
-  });
-
-  test("a removed package.json leaves no entry", async () => {
-    rmSync(path.join(root, "package.json"));
-    expect(ids(await judge())).toEqual(["schema_entry_missing"]);
-  });
+  const broken = () => write("package.json", "{");
+  const put =
+    (file: string, content = rows()) =>
+    () =>
+      write(file, content);
+  const drop = () => rmSync(path.join(root, "package.json"));
+  const sqlx = [broken, put("db/001.sqlx", "x\n")];
+  const ddl = [broken, put("db/002.ddl")];
+  const moved = put("db/002.ddl", rows(["table a", "a(y)"]));
+  const no: ReturnType<typeof ids> = ["schema_snapshot_failed"];
+  type Changes = (() => void)[];
+  const unread: [string, Changes, Changes, typeof no][] = [
+    ["an unreadable package.json", [], [broken], no],
+    ["a removed package.json", [], [drop], ["schema_entry_missing"]],
+    ["a new migration, unread twice", [broken], [put("db/002.sql")], no],
+    ["an edited one, unread twice", [broken], [put("db/001.sql")], no],
+    ["other files", [broken], [put("src/a.ts", "a\n")], []],
+    ["a name like a migration's", sqlx, [put("db/001.sqlx", "y\n")], []],
+    ["any but .sql, with nothing to ask", ddl, [moved], []],
+  ];
+  for (const [name, committed, staged, found] of unread)
+    test(`judges ${name}`, async () => {
+      for (const change of committed) change();
+      commit();
+      for (const change of staged) change();
+      const gate = await judge();
+      expect(ids(gate)).toEqual(found);
+      if (found[0] === "schema_snapshot_failed")
+        expect(gate.diagnostics()[0]?.message).toContain(
+          "package.json cannot be read: ",
+        );
+      if (found.length === 0) expect(reads()).toEqual([]);
+    });
 });
 
 describe("a base that cannot be read", () => {
@@ -567,23 +585,6 @@ describe("which records and paths count", () => {
     expect(await refused()).toEqual(["schema_snapshot_failed"]);
   });
 
-  test("a copied migration counts as added", async () => {
-    write("other/1.sql", rows());
-    git("add", "-A");
-    const gate = await judgeStagedSchemas({
-      workspaceRoot: root,
-      snapshot: {
-        ...reader,
-        baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-        headTree: git("write-tree").trim(),
-        inventory: inventoryOf([["C100", "db/001.sql", "other/1.sql"]]),
-      },
-      knowledge: [requirement("REQ-1"), TABLE],
-      readBaseKnowledge: () => [TABLE],
-    });
-    expect(ids(gate)).toEqual(["schema_snapshot_failed"]);
-  });
-
   test("the old name of a renamed migration still counts", async () => {
     write("db/002.sql", rows(["table a", "a(y)"]));
     commit();
@@ -595,33 +596,16 @@ describe("which records and paths count", () => {
     write("loose/1.sql", rows());
     configure([{ ...ENTRY, exclude: ["loose/1.sql"] }]);
     commit();
+    write("other/1.sql", rows());
     write("loose/2.sql", rows());
     git("add", "-A");
-    const found = async (status: string) =>
-      ids(
-        await judgeStagedSchemas({
-          workspaceRoot: root,
-          snapshot: {
-            ...reader,
-            baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-            headTree: git("write-tree").trim(),
-            inventory: inventoryOf([[status, "loose/1.sql", "loose/2.sql"]]),
-          },
-          knowledge: [requirement("REQ-1"), TABLE],
-          readBaseKnowledge: () => [TABLE],
-        }),
-      );
-    expect(await found("C100")).toEqual(["schema_snapshot_failed"]);
-    expect(await found("R100")).toEqual(["schema_snapshot_failed"]);
-    expect(await found("M")).toEqual([]);
-  });
-
-  test("a file that only starts like a migration is none", async () => {
-    write("package.json", "{");
-    write("db/001.sqlx", "x\n");
-    commit();
-    write("db/001.sqlx", "y\n");
-    expect(ids(await judge())).toEqual([]);
+    const found = async (status: string, from: string, to: string) =>
+      ids(await listedGate([[status, from, to]]));
+    const refused: ReturnType<typeof ids> = ["schema_snapshot_failed"];
+    expect(await found("C100", "db/001.sql", "other/1.sql")).toEqual(refused);
+    expect(await found("C100", "loose/1.sql", "loose/2.sql")).toEqual(refused);
+    expect(await found("R100", "loose/1.sql", "loose/2.sql")).toEqual(refused);
+    expect(await found("M", "loose/1.sql", "loose/2.sql")).toEqual([]);
   });
 
   test("a file left out of one of two entries leaves the record unstaged", async () => {
@@ -634,17 +618,7 @@ describe("which records and paths count", () => {
     commit();
     write("lite/001.sql", rows(["table z", "z"]));
     const shared = record("SYM-c", "table c", "common/1.sql");
-    const gate = await judgeStagedSchemas({
-      workspaceRoot: root,
-      snapshot: {
-        ...reader,
-        baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-        headTree: git("write-tree").trim(),
-        inventory: [],
-      },
-      knowledge: [requirement("REQ-1"), shared],
-      readBaseKnowledge: () => [shared],
-    });
+    const gate = await listedGate([], [requirement("REQ-1"), shared]);
     expect([...gate.unstaged]).toEqual(["common/1.sql"]);
   });
 
@@ -657,34 +631,22 @@ describe("which records and paths count", () => {
     expect(gate.diagnostics().length + reads().length).toBeGreaterThan(0);
   });
 
-  test("with no configuration to ask, only a .sql file is a migration", async () => {
-    write("package.json", "{");
-    write("db/002.ddl", rows());
-    commit();
-    write("db/002.ddl", rows(["table a", "a(y)"]));
-    expect(ids(await judge())).toEqual([]);
-  });
-
   test("two objects of one entry take no more reads of Git than one", async () => {
     write("db/002.sql", rows());
     git("add", "-A");
     const count = async (knowledge: ExtractionResult[]) => {
       let asked = 0;
-      await judgeStagedSchemas({
-        workspaceRoot: root,
-        snapshot: {
-          ...reader,
+      await listedGate(
+        [["A", "db/002.sql"]],
+        [requirement("REQ-1"), ...knowledge],
+        knowledge,
+        {
           readGit: (args) => {
             asked += 1;
             return reader.readGit(args);
           },
-          baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-          headTree: git("write-tree").trim(),
-          inventory: inventoryOf([["A", "db/002.sql"]]),
         },
-        knowledge: [requirement("REQ-1"), ...knowledge],
-        readBaseKnowledge: () => knowledge,
-      });
+      );
       return asked;
     };
     expect(await count([TABLE, record("SYM-b", "table b")])).toBe(
@@ -708,27 +670,6 @@ describe("which records and paths count", () => {
     configure();
     write("db/001.sql", rows(["table a", "a(z)"]));
     expect(ids(await judge(knowledge))).toEqual(["schema_entry_missing"]);
-  });
-
-  test("an edited migration counts where neither configuration reads", async () => {
-    write("package.json", "{");
-    commit();
-    write("db/001.sql", rows());
-    expect(ids(await judge())).toEqual(["schema_snapshot_failed"]);
-  });
-
-  test("files of refusals are listed in order, and ignored ones one by one", async () => {
-    write("db/000.sql", rows(["view v", "v"]));
-    commit();
-    write("db/local_8.sql", "");
-    write("db/local_9.sql", "");
-    write("db/002.sql", "fail");
-    const view = record("SYM-v", "view v", "db/000.sql");
-    const found = only(await judge([requirement("REQ-1"), TABLE, view]));
-    expect(found?.files).toEqual(["db/000.sql", "db/001.sql"]);
-    expect(found?.message).toContain(
-      " db/local_8.sql is ignored by Git, so a commit can't be judged with it. db/local_9.sql is ignored",
-    );
   });
 
   test("a warning names every requirement of the object", async () => {
@@ -779,17 +720,7 @@ describe("which records and paths count", () => {
     git("add", "-A");
     write("README.md", "y\n");
     write("db/001.sql", "fail");
-    const gate = await judgeStagedSchemas({
-      workspaceRoot: root,
-      snapshot: {
-        ...reader,
-        baseTree: git("rev-parse", "HEAD^{tree}").trim(),
-        headTree: git("write-tree").trim(),
-        inventory: inventoryOf([["A", "db/002.sql"]]),
-      },
-      knowledge,
-      readBaseKnowledge: () => knowledge,
-    });
+    const gate = await listedGate([["A", "db/002.sql"]], knowledge);
     expect([...gate.unstaged]).toEqual(["db/001.sql"]);
     expect(await gate.hashOf("db/001.sql", "table b")).toBeUndefined();
     expect(await gate.hashOf("src/a.ts", "table a")).toBeUndefined();
@@ -805,6 +736,141 @@ describe("which records and paths count", () => {
     expect(definitionChange(`a${whole}`, `b${whole}`)).toBe(
       `before "a${whole}", after "b${whole}"`,
     );
+  });
+});
+
+describe("a migration reached through links", () => {
+  const made = (definition: string) => rows(["table a", definition]);
+  const L = "db/5.sql";
+  const x = "shared/x.sql";
+  const txt = "shared/x.txt";
+  const read = sha("a(z)");
+  const repoint = () => {
+    rmSync(path.join(root, "m/mid"));
+    symlinkSync("../shared/z.sql", path.join(root, "m/mid"));
+  };
+  type Links = Record<string, string>;
+  const cases: [string, string, Links, string | undefined, string?][] = [
+    ["a file", "db/*.sql", { [L]: `../${x}` }, x],
+    ["any name", "db/**", { [L]: `../${txt}` }, txt],
+    ["a folder", "db/*.sql", { [L]: "../m/x.sql", m: "shared" }, x],
+    [
+      "a new way",
+      "db/*.sql",
+      { [L]: "../m/mid", "m/mid": `../${x}` },
+      undefined,
+    ],
+    ["refusal", "db/**", { "db/m": "../shared" }, x, "schema_snapshot_failed"],
+  ];
+
+  for (const [name, files, links, edited, found = read] of cases)
+    test(`is read for ${name}`, async () => {
+      const entry = { ...ENTRY, files: ["db/001.sql", files] };
+      configure([{ ...entry, exclude: ["shared/**"] }]);
+      for (const file of [x, txt]) write(file, made("a(y)"));
+      write("shared/z.sql", made("a(z)"));
+      for (const [link, to] of Object.entries(links)) {
+        mkdirSync(path.dirname(path.join(root, link)), { recursive: true });
+        symlinkSync(to, path.join(root, link));
+      }
+      commit();
+      write("a.md", "x\n");
+      expect([(await judge()).changed, reads()]).toEqual([[], []]);
+      if (edited === undefined) repoint();
+      else write(edited, made("a(z)"));
+      const gate = await judge();
+      expect(gate.changed[0]?.codeHash ?? ids(gate)[0]).toBe(found);
+      for (const file of [x, txt, "shared/z.sql"])
+        write(file, made("left out"));
+      expect([...(await listedGate([])).unstaged]).toEqual(["db/001.sql"]);
+    });
+});
+
+describe("a merge", () => {
+  /** Merge what `theirs` writes into what `ours` writes, without committing. */
+  function merge(ours: () => void, theirs: () => void): void {
+    git("checkout", "-qb", "theirs");
+    theirs();
+    commit();
+    git("checkout", "-q", "-");
+    ours();
+    commit();
+    git("merge", "-q", "--no-commit", "--no-ff", "theirs");
+  }
+  const merged = async (): Promise<unknown[]> => {
+    const snapshot = captureStagedSnapshot(root);
+    const gate = await judgeStagedSchemas({
+      workspaceRoot: root,
+      snapshot,
+      knowledge: [requirement("REQ-1"), TABLE],
+      readBaseKnowledge: () => [TABLE],
+    });
+    return [
+      mergesSchemas(snapshot),
+      gate.changed.map((each) => each.codeHash),
+      ids(gate),
+      gate.notes.length,
+    ];
+  };
+  const add = (file: string, name: string, definition: string | null) => () =>
+    write(file, rows([name, definition]));
+  const review = "symbol_semantic_review_needed";
+  const readme = () => write("README.md", "x\n");
+  const a = (file: string, d: string) => add(`db/${file}.sql`, "table a", d);
+  const b = (file: string, d: string | null) =>
+    add(`db/${file}.sql`, "table b", d);
+  // The record's file is run by a second entry, which no side changes.
+  const two = [ENTRY, { ...ENTRY, files: ["db/001.sql"] }];
+  const each = (first: string) => sha(JSON.stringify([first, "a(x)"]));
+  const made = each("a(x)+ours+theirs");
+  const cases: [string, () => void, () => void, unknown[]][] = [
+    ["of one schema change", readme, a("003", "y"), [false, [], [], 0]],
+    ["as a parent has it", b("002", "y"), a("003", "y"), [true, [], [], 0]],
+    [
+      "that makes what no parent has",
+      a("002", "+ours"),
+      a("003", "+theirs"),
+      [true, [made], [review], 0],
+    ],
+    [
+      "whose schema does not run",
+      b("002", null),
+      b("003", "+theirs"),
+      [true, [], ["schema_snapshot_failed"], 0],
+    ],
+  ];
+
+  for (const [name, ours, theirs, found] of cases)
+    test(`is judged ${name}`, async () => {
+      configure(two);
+      commit();
+      merge(ours, theirs);
+      expect(await merged()).toEqual(found);
+    });
+
+  for (const [name, definition, found] of [
+    ["passes where it repairs one parent", "a(x)", [true, [], [], 0]],
+    ["is reviewed past a parent that does not run", "+2", null],
+  ] as [string, string, unknown[] | null][])
+    test(name, async () => {
+      merge(
+        () => write("db/002.sql", "fail"),
+        add("db/003.sql", "table a", definition),
+      );
+      rmSync(path.join(root, "db/002.sql"));
+      write("db/004.sql", rows(["table a", found ? definition : "+3"]));
+      git("add", "-A");
+      expect(await merged()).toEqual(
+        found ?? [true, [sha("a(x)+2+3")], [review], 1],
+      );
+    });
+
+  test("of unrelated histories has every file of both", () => {
+    const headTree = git("write-tree").trim();
+    const incoming = [{ commit: "", tree: headTree }];
+    const mergeSides = { headTree, incoming };
+    expect(mergesSchemas({ ...reader, headTree, mergeSides })).toBe(true);
+    expect(mergesSchemas({ ...reader, headTree })).toBe(false);
   });
 });
 
@@ -824,5 +890,152 @@ describe("what the other gates are handed", () => {
     expect(definitionChange(`a\n  ${long}`, `b ${long}`)).toBe(
       `before "a ${"x".repeat(158)}...", after "b ${"x".repeat(158)}..."`,
     );
+  });
+});
+
+const STATEMENT = "Every write route records who asked.";
+
+const entity = (id: string, type: string, extra: object = {}) => ({
+  id,
+  type,
+  title: id,
+  status: "active",
+  created_at: "",
+  updated_at: "",
+  source: `.kb/${type}/${id}.md`,
+  ...extra,
+});
+
+const linking = (links: string[]): ExtractionResult => ({
+  entity: { ...entity("SYM-a", "symbol"), title: "table a" },
+  sourceFile: "db/001.sql",
+  relationships: links.map((to) => ({
+    type: to.startsWith("REQ-") ? "implements" : "covered_by",
+    from: "SYM-a",
+    to,
+  })),
+});
+
+describe("what the file-level gates leave to the schema gate", () => {
+  const base = linking(["REQ-firm"]);
+
+  const change = {
+    sourceFile: "db/001.sql",
+    symbol: "table a",
+    requirementIds: ["REQ-firm"],
+  };
+
+  /** The gate's options of a change that holds no declaration at all. */
+  const options = (changed: (typeof change)[], unstaged: string[] = []) =>
+    stagedFirmEditGateOptions({
+      sourceFiles: [],
+      unreadFiles: [{ path: "db/001.sql", status: "D", hunkRanges: [] }],
+      extractAll: async () => [],
+      extractBase: async () => [],
+      changedPaths: new Set(["db/001.sql"]),
+      knowledge: [base],
+      readBaseKnowledge: () => [base],
+      readChanged: () => undefined,
+      readBase: () => undefined,
+      readContent: () => undefined,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: (file) => file === "src/a.ts",
+    }).then((read) =>
+      withSchemaChanges(
+        { ...NO_SCHEMA_GATE, changed, unstaged: new Set(unstaged) },
+        read,
+      ),
+    );
+
+  test("changed objects are edited code, and unread migrations unstaged", async () => {
+    const judged = await options([change], ["db/001.sql"]);
+    expect(judged.removedSymbols).toEqual([change]);
+    expect(
+      ["src/a.ts", "db/001.sql", "x"].map((file) =>
+        judged.hasUnstagedChanges?.(file),
+      ),
+    ).toEqual([true, true, false]);
+    // Options that say nothing of either take the gate's.
+    const bare = withSchemaChanges(NO_SCHEMA_GATE, {} as never);
+    expect(bare.removedSymbols).toEqual([]);
+    expect(bare.hasUnstagedChanges?.("x")).toBe(false);
+  });
+
+  test("a finding says what changed in a schema object", async () => {
+    const firm = {
+      entity: entity("REQ-firm", "req", {
+        status: "open",
+        firmness: "firm",
+        semantic_text: STATEMENT,
+      }),
+      relationships: [],
+    } as ExtractionResult;
+    const found = async (changed: string | undefined) => {
+      const gate = await options([
+        { ...change, ...(changed ? { change: changed } : {}) },
+      ]);
+      return createFirmEditGateDiagnostics({
+        ...gate,
+        readRequirement: () => firm.entity,
+        readRequirementText: () => STATEMENT,
+        requirementChanged: () => false,
+      })[0]?.message;
+    };
+    expect(await found("made by db/002.sql")).toContain(
+      "), made by db/002.sql.",
+    );
+    expect(await found(undefined)).not.toContain("made by");
+  });
+
+  test("a sibling verdict binds to the object's hash, else the file's", async () => {
+    const hash = siblingCodeReader({
+      readFile: () => undefined,
+      declarationsOf: async () => [],
+      schema: {
+        hashOf: async (file) => (file === "a.sql" ? "object" : undefined),
+      },
+    });
+    expect(await hash("a.sql", "table a")).toBe("object");
+    expect(await hash("a.ts", "f")).toBe(FIRM_EDIT_REMOVED_CODE_HASH);
+  });
+
+  test("a sibling verdict goes stale with the object, not with its file", async () => {
+    const reviewed = JSON.stringify({
+      version: 1,
+      requirementId: "REQ-other",
+      sourceFile: "db/001.sql",
+      symbol: "table a",
+      verdict: "not_applicable",
+      note: "n",
+      statementHash: "s",
+      codeHash: "old",
+      recordedAt: "",
+    });
+    const knowledge = [
+      base,
+      ...["REQ-firm", "REQ-other"].map((id) => ({
+        entity: entity(id, "req", {
+          semantic_inventory: [{ subjects: ["s"] }],
+        }),
+        relationships: [],
+      })),
+    ];
+    const found = (edited: boolean | undefined, changedPaths: string[]) =>
+      createSiblingRuleDiagnostics({
+        knowledge,
+        readBaseKnowledge: () => knowledge,
+        changedPaths: new Set(changedPaths),
+        edited: () => edited,
+        codeHash: async () => "new",
+        readRequirementText: () => STATEMENT,
+        readReview: (file) =>
+          file === siblingReviewPath("REQ-other", "db/001.sql", "table a")
+            ? reviewed
+            : undefined,
+      });
+    expect(await found(undefined, [])).toEqual([]);
+    expect(await found(false, ["db/001.sql"])).toEqual([]);
+    expect(await found(true, [])).toHaveLength(1);
+    expect(await found(undefined, ["db/001.sql"])).toHaveLength(1);
   });
 });

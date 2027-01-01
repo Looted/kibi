@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-078d4be191b0
+  - type: implements
+    from: SYM-schema-gate-merges-schemas
+    to: REQ-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T21:01:56.136Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6831f3cc81c5
+  - type: covered_by
+    from: SYM-schema-gate-merges-schemas
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T21:01:56.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc3a81406096

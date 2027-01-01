@@ -81491,3 +81491,29 @@ symbols:
         target: TEST-kibi-staged-schema-object-gate
       - type: implements
         target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-schema-gate-merges-schemas
+    title: mergesSchemas
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:01:53.703Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-schema-tree-linked-names
+    title: linkedNames
+    status: active
+    sourceFile: packages/cli/src/schema-objects/tree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:01:59.314Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
