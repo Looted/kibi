@@ -685,3 +685,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-39f433d4beed
+  - type: specified_by
+    from: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    to: SCEN-kibi-schema-object-hash-before-staging
+    created_at: 2027-01-01T16:24:58.418Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb8a931a996d

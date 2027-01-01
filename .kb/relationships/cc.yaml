@@ -811,6 +811,69 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-93a8496910b2
+  - type: verified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:08.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22025503d5bd
+  - type: implements
+    from: SYM-read-definition-hash
+    to: REQ-comparison-schema-across-two-git-trees
+    created_at: 2027-01-01T01:18:21.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b14160a13c0
+  - type: covered_by
+    from: SYM-read-definition-hash
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:21.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f1424a6bfe6
+  - type: requires_property
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-kibi-schema-tree-compare-plugins-of-base-first
+    created_at: 2027-01-01T01:20:26.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4a43835ffa0
+  - type: requires_property
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-kibi-schema-tree-compare-hash-covers-every-entry
+    created_at: 2027-01-01T01:20:26.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-299c64ff1f39
+  - type: specified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: SCEN-kibi-schema-tree-compare
+    created_at: 2027-01-01T01:20:26.696Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35575285f835
+  - type: specified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: SCEN-NEG-kibi-schema-tree-compare
+    created_at: 2027-01-01T01:33:57.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d054dc0d42d0
+  - type: constrains
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-SUBJ-kibi-schema-tree
+    created_at: 2027-01-01T01:33:57.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a88405a80236
+  - type: specified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: SCEN-NEG-kibi-schema-tree-compare-entry-left-out
+    created_at: 2027-01-01T03:28:43.113Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-636f79753e96
   - type: requires_predicate
     from: REQ-kibi-answer-semantic-claim-whose-subject
     to: FACT-PRED-unusable-claim-key-validation-failed
@@ -839,3 +902,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1ff13b2c1e7f
+  - type: covered_by
+    from: SYM-read-definition-hash
+    to: TEST-kibi-schema-object-review
+    created_at: 2027-01-01T13:58:08.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef39f15e29d4

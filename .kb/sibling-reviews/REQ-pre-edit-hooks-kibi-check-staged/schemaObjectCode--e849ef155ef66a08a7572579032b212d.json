@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-pre-edit-hooks-kibi-check-staged",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It decides nothing about which requirement statuses are guarded.",
+  "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
+  "codeHash": "sha256:0c44eaa4083dae56d5ac75f9a8ea626549ab1c5152f4838b24eaf00f532569d6",
+  "recordedAt": "2027-01-01T10:40:26.703Z"
+}

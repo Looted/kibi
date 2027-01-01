@@ -7,9 +7,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { FIRM_EDIT_REMOVED_CODE_HASH } from "@getkibi/agent-core/firm-edit-review";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import type { ExtractionResult } from "../../extractors/markdown.js";
+import type { schemaObjectCode } from "../../schema-objects/object-code.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import {
   readSnapshotKnowledge,
@@ -94,6 +96,8 @@ export type SiblingReviewDeps = {
   renames?:
     | ((workspaceRoot: string, staged: boolean) => ReadonlyMap<string, string>)
     | undefined;
+  /** The definition hash of a schema object a record names. */
+  schemaObject?: typeof schemaObjectCode | undefined;
 };
 
 /** The files a change renames: the index's against HEAD, else the working tree's. */
@@ -417,6 +421,14 @@ export async function planSiblingReview(
     reviewPath,
     deps.renames?.(workspaceRoot, staged) ?? new Map(),
   );
+  const object = await deps.schemaObject?.(
+    workspaceRoot,
+    sourceFile,
+    name,
+    staged,
+  );
+  if (typeof object === "string")
+    refuse(`${name} in ${sourceFile} cannot be reviewed: ${object}`, {});
   return {
     path: reviewPath,
     orphans,
@@ -431,7 +443,10 @@ export async function planSiblingReview(
         : {}),
       note,
       statementHash: firmEditStatementHash(statement),
-      codeHash: siblingCodeHash(content, sourceFile, name, declared),
+      codeHash:
+        object === undefined
+          ? siblingCodeHash(content, sourceFile, name, declared)
+          : (object.hash ?? FIRM_EDIT_REMOVED_CODE_HASH),
       recordedAt,
       // The route reports it in the receipt: a deleted file is never silent.
       ...(orphans.length === 0 ? {} : { deletedVerdictFiles: orphans }),

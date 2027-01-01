@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-comparison-schema-across-two-git-trees",
+  "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
+  "symbol": "readEntrySchema",
+  "verdict": "not_applicable",
+  "note": "It reads one entry of one folder with the plugins it is given and compares nothing.",
+  "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
+  "codeHash": "sha256:b7aa1cacd04dd8f5fff675c4604a1b756917bdf540ec35edb2604c908cbf1c40",
+  "recordedAt": "2027-01-01T01:23:57.574Z"
+}

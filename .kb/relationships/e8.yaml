@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83ce29de392e
+  - type: executable_for
+    from: SYM-schema-stub-entry
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:22:37.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb2173a0c1ee

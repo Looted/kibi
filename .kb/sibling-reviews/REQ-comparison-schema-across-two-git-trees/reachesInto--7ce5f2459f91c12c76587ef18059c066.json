@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-comparison-schema-across-two-git-trees",
+  "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
+  "symbol": "reachesInto",
+  "verdict": "not_applicable",
+  "note": "It only tells whether an entry can reach a submodule; it neither picks plugins nor hashes definitions.",
+  "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
+  "codeHash": "sha256:df233eaa845045b2dde095a0aaf38b3305e5b13f38ff07ffcb29af513722f74e",
+  "recordedAt": "2027-01-01T01:59:13.054Z"
+}

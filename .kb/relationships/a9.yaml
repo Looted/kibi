@@ -468,6 +468,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86a95114ed41
+  - type: executable_for
+    from: SYM-schema-stub-git
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:23:03.362Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccddb9dfd525
   - type: implements
     from: SYM-runtime-store-install-runtime
     to: REQ-kibi-s-install-not-carry-onnx
