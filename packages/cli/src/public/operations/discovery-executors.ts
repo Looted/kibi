@@ -81,6 +81,11 @@ import {
 } from "../../search-hints.js";
 import { rankEntities } from "../../search-ranking.js";
 import type { SearchMatch } from "../../search-ranking.js";
+import {
+  type SearchRerankAnalysis,
+  providerDecisionReranker,
+  searchConfidenceNote,
+} from "../../search-rerank.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
 import {
   BRANCH_STORE_NOT_COMPILED,
@@ -290,6 +295,8 @@ export type SearchPayload = {
   readonly truncated?: boolean;
   readonly queryAnalysis?: (IntentSearchAnalysis | DecisionSearchAnalysis) & {
     readonly hints?: SearchHintsAnalysis;
+    /** What the reranker did with the cards, when it did anything. */
+    readonly rerank?: SearchRerankAnalysis;
     /**
      * Files the question named (a file path, or a symbol the KB records) that
      * the search used as `sourceLocations` because none were passed.
@@ -2176,12 +2183,20 @@ async function executeDecisionSearch(
     : [];
   let ranker: ReturnType<typeof providerMeaningRanker> | undefined;
   let unavailable: SearchHintsAnalysis | undefined;
+  let reranker: ReturnType<typeof providerDecisionReranker> | undefined;
   if (meaningWanted && context.ensurePlugins) {
     try {
-      ranker = providerMeaningRanker(
-        await (await context.ensurePlugins()).resolveSearchHints(),
-        context.workspaceRoot,
-      );
+      const plugins = await context.ensurePlugins();
+      const resolved = await plugins.resolveSearchHints();
+      ranker = providerMeaningRanker(resolved, context.workspaceRoot);
+      try {
+        reranker = providerDecisionReranker(
+          await plugins.resolveSearchRerank(),
+        );
+      } catch {
+        // A reranker that cannot load leaves the order as it is; kibi doctor
+        // reports the configuration.
+      }
     } catch (error) {
       // A provider that cannot load is reported, not thrown: the word
       // ranking answers on its own.
@@ -2218,12 +2233,14 @@ async function executeDecisionSearch(
       limit,
       offset,
       ...(ranker ? { meaning: ranker.rank } : {}),
+      ...(reranker ? { reranker } : {}),
     }),
   ]);
   const hints =
     offset !== 0
       ? undefined
       : (unavailable ?? searchHintsAnalysis(found.meaning, ranker?.report()));
+  const rerank = reranker?.analysis(found.confidence);
   const stale = freshness.state === "stale" ? freshness : undefined;
   // Cross-check corpus cards and answer seeds against the attached branch store
   // so un-ingested or sync-refused files are never named as Governing, and any
@@ -2403,7 +2420,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${predating.size === 0 ? "" : ` ${[...predating].map(([id, note]) => `${id} is ${note}.`).join(" ")}`}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
+  })}${searchConfidenceNote(found.confidence)}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${predating.size === 0 ? "" : ` ${[...predating].map(([id, note]) => `${id} is ${note}.`).join(" ")}`}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",
@@ -2473,6 +2490,7 @@ async function executeDecisionSearch(
       queryAnalysis: {
         ...analysis,
         ...(compactHints !== undefined ? { hints: compactHints } : {}),
+        ...(rerank ? { rerank } : {}),
         ...anchorAnalysis(shared.anchors),
       },
       ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),

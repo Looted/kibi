@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime.ts",
+  "symbol": "QueryTooLongError",
+  "verdict": "not_applicable",
+  "note": "It is only an error type and orders no cards itself.",
+  "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
+  "codeHash": "sha256:8ecb043546950b13ca57a2ac425676249952bdfa52102403a9f51f9f5a48c826",
+  "recordedAt": "2026-12-30T22:45:15.346Z"
+}

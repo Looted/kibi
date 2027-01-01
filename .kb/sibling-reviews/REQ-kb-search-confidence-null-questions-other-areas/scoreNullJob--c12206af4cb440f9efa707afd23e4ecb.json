@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/worker.ts",
+  "symbol": "scoreNullJob",
+  "verdict": "not_applicable",
+  "note": "Scores the pairs exactly as the job file holds them and builds or changes no pairing itself.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:b547da32284530df2ea41e2df17ff5c35f9e45538db75ab67538fbfe2dc0ef37",
+  "recordedAt": "2026-12-31T17:48:12.813Z"
+}

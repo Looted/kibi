@@ -20,6 +20,11 @@ const pluginSearchHintsRoot = path.join(
   "packages",
   "plugin-search-hints",
 );
+const pluginSearchRerankRoot = path.join(
+  repoRoot,
+  "packages",
+  "plugin-search-rerank",
+);
 const cliRoot = path.join(repoRoot, "packages", "cli");
 const runtimeRoot = path.join(repoRoot, "packages", "runtime");
 const swiplRoot = path.join(repoRoot, "packages", "swipl");
@@ -83,6 +88,7 @@ function buildProofArtifacts(): Promise<void> {
       runBun(["run", "build:agent-core"], repoRoot);
       runBun(["run", "build:plugin-builtin"], repoRoot);
       runBun(["run", "build:plugin-search-hints"], repoRoot);
+      runBun(["run", "build:plugin-search-rerank"], repoRoot);
       runBun(["run", "build:cli"], repoRoot);
       runBun(["run", "build:runtime"], repoRoot);
       runBun(["run", "build:mcp"], repoRoot);
@@ -189,6 +195,10 @@ describe("packed kibi-mcp consumer resolution", () => {
         pluginSearchHintsRoot,
         "getkibi-plugin-search-hints",
       );
+      const pluginSearchRerankTarball = makeTarball(
+        pluginSearchRerankRoot,
+        "getkibi-plugin-search-rerank",
+      );
       const cliTarball = makeTarball(cliRoot, "getkibi-cli");
       // @getkibi/runtime depends on the unpublished-until-release resolver package.
       const swiplTarball = makeTarball(swiplRoot, "getkibi-swipl");
@@ -224,6 +234,7 @@ describe("packed kibi-mcp consumer resolution", () => {
           coreTarball,
           pluginBuiltinTarball,
           pluginSearchHintsTarball,
+          pluginSearchRerankTarball,
           pluginSdkTarball,
           agentCoreTarball,
         ],

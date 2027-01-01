@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-order-only",
+  "sourceFile": "packages/plugin-sdk/src/validate-search-rerank.ts",
+  "symbol": "validateSearchRerank",
+  "verdict": "not_applicable",
+  "note": "It checks the shape of a capability and orders no cards.",
+  "statementHash": "sha256:7e040d36bbd70f6a0143aa0c361beb58d78c9759bc7ccafd1f514d950056e235",
+  "codeHash": "sha256:aa919a77d99450ca4c4b56c29393392656b01a2ca1d7081421be08160ba55a46",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
+}

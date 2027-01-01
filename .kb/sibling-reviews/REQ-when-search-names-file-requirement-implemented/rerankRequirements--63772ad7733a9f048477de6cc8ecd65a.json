@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "rerankRequirements",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "Reads each implements edge into the requirement's sourceFiles, which the file match and the raise rest on.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:733091713abc9e7e35b98bdf0ee2a9a8a22c8082c71b79fe1aaad0a8931600e4",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

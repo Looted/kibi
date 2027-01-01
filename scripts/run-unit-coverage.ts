@@ -366,6 +366,7 @@ export const COVERAGE_SHARDS: readonly {
       "./packages/plugin-jev",
       "./packages/plugin-ui",
       "./packages/plugin-search-hints",
+      "./packages/plugin-search-rerank",
       "./packages/plugin-local-semantic",
       "./packages/plugin-onboarding",
       "./packages/plugin-sql",

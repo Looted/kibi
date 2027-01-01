@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "Band",
+  "verdict": "not_applicable",
+  "note": "A type of band names, unrelated to how null questions are built.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:352b35dbc2101f069fc4000880fd3353c2f93a38640f1e4fff13ce973d32187a",
+  "recordedAt": "2026-12-31T17:54:57.897Z"
+}

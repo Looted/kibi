@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "contextFiles",
+  "verdict": "not_applicable",
+  "note": "Returns file paths only, with no probability or band.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:2c96efe2725c31ef7ec1d8f4a0050377af3cf3078f0ab2dc384c853c64a4e027",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}
