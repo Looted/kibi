@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "searchConfidenceNote",
+  "verdict": "not_applicable",
+  "note": "Formats the label the provider returned; it computes no band from parameters or null scores.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:cc595ce48d3f92e0b291360319f233a8f20604d12cdf0c93c1a89f32455ad10e",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

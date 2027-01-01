@@ -26,17 +26,17 @@ id: TEST-proof-search-governing-coverage
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1be7bc043f4e4a5efbb891cb
+    receipt_id: PR-d10309e6404927212aef4aea
     test_id: TEST-proof-search-governing-coverage
     scope: unit
     outcome: passed
-    code_snapshot: efa8f6d9c151a69d7331d25e3ff16719149f26adf06615d1bc5ab621fe9ec3fc
+    code_snapshot: 994748885f12d132d56b38af24650412c188616c269cb1b2ee3c508333353e7f
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T12:45:37.546Z'
-    finished_at: '2027-01-01T13:00:09.809Z'
-    artifact_digest: 54906674b239bd7c610c0b14bb3597702b0d9de5bb2207fe190e7c5ce0df4045
+    started_at: '2027-01-01T13:47:30.973Z'
+    finished_at: '2027-01-01T14:02:32.534Z'
+    artifact_digest: 3c2ef17144a6ee043332b5785b454687d965897037583efafbca73def17949f0
     contract_hash: 30c8d8df4456cc2c15a3e0184c1cb76fd15089e13f349e914c0c359f48d544dd
-    binding_hash: c6f69624474ecf6e7d85e4c9780c3ab88a9ae94da6b96fdc7a601a5f2ca9cc3d
+    binding_hash: a4ec7ae083c913abfa2d03f2cd2861398a553f7cd47f8fb24189a4a5d4affb57
     fingerprint: f81d71c96f3dffcc0537fcbda1b052f36e4613eec57a592f6e60cf9c04fe9fa7
     fingerprint_components:
       contract: 30c8d8df4456cc2c15a3e0184c1cb76fd15089e13f349e914c0c359f48d544dd

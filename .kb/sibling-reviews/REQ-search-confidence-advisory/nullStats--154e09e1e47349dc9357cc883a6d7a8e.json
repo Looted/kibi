@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "nullStats",
+  "verdict": "not_applicable",
+  "note": "It works on scores, pairs or the label and cannot hide or drop any result.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:aa9796fb94d13997875b5c081ecb3dc82214bb6b6cb6dfec9de8472819e539c8",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
+}

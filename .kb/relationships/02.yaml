@@ -755,3 +755,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1a9bbe8d0c4
+  - type: covered_by
+    from: SYM-bands-percentile
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:26.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10bfd82ebff2
+  - type: implements
+    from: SYM-bands-percentile
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:23:25.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7914b2cd3baf

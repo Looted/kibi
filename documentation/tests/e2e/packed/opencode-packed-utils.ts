@@ -46,6 +46,7 @@ type KibiPackage =
   | "plugin-sdk"
   | "plugin-builtin"
   | "plugin-search-hints"
+  | "plugin-search-rerank"
   | "swipl";
 
 const REQUIRED_DEP_PACKAGES: ReadonlyArray<KibiPackage> = [
@@ -54,6 +55,7 @@ const REQUIRED_DEP_PACKAGES: ReadonlyArray<KibiPackage> = [
   "plugin-sdk",
   "plugin-builtin",
   "plugin-search-hints",
+  "plugin-search-rerank",
   "swipl",
   "cli",
   "runtime",
@@ -307,6 +309,7 @@ export function installOpencodeTarball(
     "plugin-sdk",
     "plugin-builtin",
     "plugin-search-hints",
+    "plugin-search-rerank",
     "swipl",
     "cli",
     "runtime",

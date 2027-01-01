@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "MIN_NULL_VALUES",
+  "verdict": "not_applicable",
+  "note": "The code-link raise reads the band and probability afterwards and does not depend on this count's handling.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:c91edee00920ad287c6f2de5f39ce7879eade4e82549b1a0fb30950c9bad3c31",
+  "recordedAt": "2026-12-31T17:49:02.530Z"
+}

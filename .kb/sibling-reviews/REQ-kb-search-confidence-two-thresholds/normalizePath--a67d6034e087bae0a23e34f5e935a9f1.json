@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "normalizePath",
+  "verdict": "not_applicable",
+  "note": "A path helper with no probability, threshold or band.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:6580c3cc4cb8267feb4a0cf664cbba0e1b846b08cfde95d70a6dd56172b4bfdc",
+  "recordedAt": "2027-01-01T09:43:23.648Z"
+}

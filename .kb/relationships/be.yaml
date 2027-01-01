@@ -769,3 +769,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2860f42baef
+  - type: specified_by
+    from: REQ-search-rerank-model-pin
+    to: SCEN-search-rerank-model-download
+    created_at: 2026-12-30T10:24:35.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0dac41df4a0
+  - type: specified_by
+    from: REQ-search-rerank-model-pin
+    to: SCEN-NEG-search-rerank-bad-digest
+    created_at: 2026-12-30T10:24:35.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3704a6712ab1
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:24:35.790Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9116a2e587f6
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:24:35.814Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d52771596c5d
+  - type: constrains
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-subject
+    created_at: 2026-12-30T17:46:06.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e42c28df383c
+  - type: requires_property
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-pinned-background-download
+    created_at: 2026-12-30T17:46:06.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e50dcaba6dad
+  - type: requires_property
+    from: REQ-search-rerank-model-pin
+    to: FACT-search-rerank-model-digest-verified
+    created_at: 2026-12-30T17:46:06.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0838ef08338e
+  - type: verified_by
+    from: REQ-search-rerank-model-pin
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T19:31:03.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7634d83ac90e

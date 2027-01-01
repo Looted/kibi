@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "anchorBand",
+  "verdict": "not_applicable",
+  "note": "Receives a band and probability already computed, whichever null statistics were used.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:d214d8fce8ac2ddbffb8e2c77fb1dfd750ed0238e02275a3dbaa1da906ce999b",
+  "recordedAt": "2026-12-31T18:04:14.667Z"
+}

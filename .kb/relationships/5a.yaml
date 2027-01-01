@@ -594,6 +594,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aea38cc748fb
+  - type: specified_by
+    from: REQ-search-confidence-advisory
+    to: SCEN-search-confidence-label
+    created_at: 2026-12-30T10:24:39.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5da839029da
+  - type: specified_by
+    from: REQ-search-confidence-advisory
+    to: SCEN-NEG-search-confidence-abstains
+    created_at: 2026-12-30T10:24:39.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22714c6507d0
+  - type: verified_by
+    from: REQ-search-confidence-advisory
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:24:39.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91ebcb94eb83
+  - type: constrains
+    from: REQ-search-confidence-advisory
+    to: FACT-search-confidence-subject
+    created_at: 2026-12-30T17:45:03.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ec39352c27b
+  - type: requires_property
+    from: REQ-search-confidence-advisory
+    to: FACT-search-confidence-label-keeps-results
+    created_at: 2026-12-30T17:45:03.796Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-baf4ffdd719c
   - type: covered_by
     from: SYM-symbol-legacy-links-plan-symbol-legacy-links
     to: TEST-cli-migrate

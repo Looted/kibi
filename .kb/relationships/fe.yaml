@@ -454,3 +454,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2b9a31a2e6f
+  - type: executable_for
+    from: SYM-test-search-rerank-gating
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:24:19.715Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c809ee410831

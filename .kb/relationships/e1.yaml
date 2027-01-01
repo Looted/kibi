@@ -658,6 +658,27 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-948268375fc0
   - type: implements
+    from: SYM-compose-search-rerank-compose-search-rerank
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:13.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a7b61b9d8f6
+  - type: covered_by
+    from: SYM-compose-search-rerank-compose-search-rerank
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:13.731Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-865f60e062b4
+  - type: covered_by
+    from: SYM-compose-search-rerank-compose-search-rerank
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:13.755Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be33f9d429b7
+  - type: implements
     from: SYM-model-signoff-contradiction
     to: REQ-contradiction-question-reaches-person
     created_at: 2026-12-29T11:19:29.203Z

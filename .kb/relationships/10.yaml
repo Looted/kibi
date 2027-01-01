@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3d1f0fd6bed6
+  - type: implements
+    from: SYM-store-cache-directory
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:36:55.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a394656e7a6
+  - type: covered_by
+    from: SYM-store-cache-directory
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:36:55.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4f6929997dd

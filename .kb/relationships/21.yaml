@@ -615,6 +615,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9dffd79c8f3f
+  - type: implements
+    from: SYM-index-rerank-off-reason
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:44.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-371d36a83656
+  - type: covered_by
+    from: SYM-index-rerank-off-reason
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:44.726Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0bef3dcfa8a
+  - type: covered_by
+    from: SYM-index-rerank-off-reason
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:44.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef2d12d7a2c2
+  - type: verified_by
+    from: SCEN-search-confidence-anchor
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:47:21.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd4a6d8bc8f4
+  - type: assumes
+    from: SCEN-search-confidence-anchor
+    to: FACT-search-confidence-reads-named-files
+    created_at: 2026-12-31T13:46:05.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2175c7a5bac4
+  - type: assumes
+    from: SCEN-search-confidence-anchor
+    to: FACT-search-confidence-raised-by-linked-card
+    created_at: 2026-12-31T13:46:05.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af3a13df33de
   - type: specified_by
     from: REQ-kibi-sql-source-proofs
     to: SCEN-kibi-sql-source-proofs
