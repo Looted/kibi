@@ -17,10 +17,11 @@
 */
 
 /* The definition a review of a linked schema object binds to. */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -65,6 +66,20 @@ describe("the object a review reads", () => {
     expect(await code(false)).not.toContain("resolves this");
   });
 
+  test("reads the index GIT_INDEX_FILE names, as a commit hook gets it", async () => {
+    write("db/002.sql", rows(["table a", "a(named)"]));
+    const named = ".git/next-index";
+    copyFileSync(`${root}/.git/index`, `${root}/${named}`);
+    process.env.GIT_INDEX_FILE = named;
+    try {
+      git("add", "-A");
+      expect(await code(true)).toEqual({ hash: sha("a(named)") });
+    } finally {
+      Reflect.deleteProperty(process.env, "GIT_INDEX_FILE");
+    }
+    expect(await code(true)).toEqual({ hash: sha("a(x)") });
+  });
+
   test("is none for other code", async () => {
     for (const [file, name] of [
       ["src/a.ts", "table a"],
@@ -89,10 +104,14 @@ describe("the object a review reads", () => {
   });
 
   test("is what staging the working tree would give, line endings and all", async () => {
-    write(".gitattributes", "*.sql text eol=crlf\n");
+    write(".gitattributes", "*.sql text eol=lf\n");
     commit();
     write("db/002.sql", "raw one\r\ntwo\r\n");
+    // Git's warning about the line endings stays off the terminal.
+    const written = spyOn(process.stderr, "write");
     const before = await code(false, "table raw");
+    expect(written).not.toHaveBeenCalled();
+    written.mockRestore();
     expect(before).toEqual({ hash: sha("raw one\ntwo\n") });
     // Nothing is staged by looking.
     expect(git("diff", "--cached", "--name-only")).toBe("");
@@ -140,14 +159,12 @@ describe("the object a review reads", () => {
     expect(await code(false)).toEqual({ hash: sha("a(x)") });
     write("db/003.sql", rows(["table a", "a(z)"]));
     expect(await code(false)).toEqual({ hash: sha("a(z)") });
-  });
-
-  test("reads a migration of any name that an entry runs", async () => {
-    configure([{ ...ENTRY, files: ["db/*"] }]);
-    write("db/002.psql", rows(["table a", "a(psql)"]));
-    const object = () =>
-      schemaObjectCode(root, "db/002.psql", "table a", false);
-    expect(await object()).toEqual({ hash: sha("a(psql)") });
+    // An entry runs a migration of any name.
+    configure([{ ...ENTRY, files: ["db/0*"] }]);
+    write("db/004.psql", rows(["table a", "a(psql)"]));
+    expect(
+      await schemaObjectCode(root, "db/004.psql", "table a", false),
+    ).toEqual({ hash: sha("a(psql)") });
   });
 
   test("refuses where package.json at HEAD cannot tell what ran", async () => {
@@ -165,6 +182,10 @@ describe("the object a review reads", () => {
     const gone = "no kibi.schemas entry runs db/001.sql any longer.";
     expect(await code(false)).toContain(gone);
     git("add", "-A");
+    expect(await code(true)).toContain(gone);
+    // A file only marked to be added holds nothing yet.
+    configure();
+    git("add", "-N", "package.json");
     expect(await code(true)).toContain(gone);
   });
 

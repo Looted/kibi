@@ -55,6 +55,8 @@ function git(
     cwd: workspaceRoot,
     env,
     maxBuffer: Number.POSITIVE_INFINITY,
+    // Git's warnings, about line endings say, stay off the terminal.
+    stdio: "pipe",
   });
 }
 
@@ -70,7 +72,8 @@ function manifest(workspaceRoot: string, staged: boolean): string {
   if (staged)
     return git(workspaceRoot, ["ls-files", "--", "package.json"]).length === 0
       ? "{}"
-      : text(git(workspaceRoot, ["show", ":package.json"]));
+      : // A file only marked to be added holds nothing yet.
+        text(git(workspaceRoot, ["show", ":package.json"])) || "{}";
   const file = path.join(workspaceRoot, "package.json");
   return existsSync(file) ? readFileSync(file).toString() : "{}";
 }
@@ -78,7 +81,8 @@ function manifest(workspaceRoot: string, staged: boolean): string {
 /**
  * The definition hash of the object a record names, for `kibi
  * review-firm-edit`: of the index when `staged`, else of the working tree as
- * staging it would store it. Undefined for other code; a string says why the
+ * staging it would store it. The index is the one `GIT_INDEX_FILE` names, if
+ * any. Undefined for other code; a string says why the
  * object cannot be read. Git writes the tree through a copy of the index, so
  * the real one is left as it is, and only for a file an entry runs.
  */
@@ -114,13 +118,19 @@ export async function schemaObjectCode(
   }
   let index: ChangedIndex | undefined;
   try {
-    // For a staged review the copy is left as the index is.
-    index = prepareChangedIndex(workspaceRoot, undefined, (args, options) =>
-      staged && args.includes("add")
-        ? // rationale: equivalent, what `git add` prints is never read.
-          // Stryker disable next-line StringLiteral
-          ""
-        : git(options.cwd, args, options.env).toString("utf8"),
+    // The index this process was given, which `git commit -a` and
+    // `git commit <file>` name for their hooks. For a staged review the copy
+    // is left as that index is.
+    index = prepareChangedIndex(
+      workspaceRoot,
+      undefined,
+      (args, options) =>
+        staged && args.includes("add")
+          ? // rationale: equivalent, what `git add` prints is never read.
+            // Stryker disable next-line StringLiteral
+            ""
+          : git(options.cwd, args, options.env).toString("utf8"),
+      process.env.GIT_INDEX_FILE,
     );
     const env = {
       ...process.env,

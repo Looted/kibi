@@ -3,12 +3,13 @@
  * plugin, in a project of its own.
  */
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, symlinkSync } from "node:fs";
+import { chmodSync, mkdirSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
   type Json,
+  KIBI_CLI,
   createConsumerWorkspace,
 } from "./workspace.js";
 
@@ -49,8 +50,8 @@ const manifest = (schemas = [ENTRY], plugin = "@getkibi/plugin-sql") =>
 
 let ws: ConsumerWorkspace;
 
-function review(staged: boolean): Json {
-  return ws.json(["review-firm-edit"], {
+function reviewInput(staged: boolean): Json {
+  return {
     staged,
     reviews: [
       {
@@ -62,8 +63,11 @@ function review(staged: boolean): Json {
         statementVersion: firmEditStatementVersion(STATEMENT),
       },
     ],
-  });
+  };
 }
+
+const review = (staged: boolean): Json =>
+  ws.json(["review-firm-edit"], reviewInput(staged));
 
 /** The hash the recorded receipt binds to. */
 function recorded(staged: boolean): string {
@@ -155,6 +159,33 @@ test("a verdict on one definition does not cover a second entry's", () => {
   ws.git("add", "-A");
   expect(recorded(true)).not.toBe(second);
 }, 120_000);
+
+// Git names the index it is about to commit in GIT_INDEX_FILE, and it is not
+// the repository's own for either of these.
+for (const how of ["-a", "migrations/002.sql"])
+  test(`a hook of git commit ${how} reviews what that commit holds`, () => {
+    ws.write("migrations/002.sql", "");
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "second");
+    ws.write("migrations/002.sql", body("tenant_id is not null"));
+    const written = recorded(false);
+    const request = JSON.stringify(reviewInput(true));
+    ws.write(
+      "node_modules/hooks/pre-commit",
+      `#!/bin/sh\nnode '${KIBI_CLI}' review-firm-edit --input - >node_modules/hooks/review.json <<'END'\n${request}\nEND\n`,
+    );
+    chmodSync(path.join(ws.root, "node_modules/hooks/pre-commit"), 0o755);
+    ws.git(
+      "-c",
+      "core.hooksPath=node_modules/hooks",
+      "commit",
+      "-qm",
+      how,
+      how,
+    );
+    const result = JSON.parse(ws.read("node_modules/hooks/review.json"));
+    expect(result.data.receipts[0].codeHash).toBe(written);
+  }, 120_000);
 
 function refusal(): string {
   ws.git("add", "-A");
