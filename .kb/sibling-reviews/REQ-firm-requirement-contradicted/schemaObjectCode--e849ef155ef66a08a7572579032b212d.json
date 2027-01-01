@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It neither accepts nor refuses a verdict on a requirement.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:0c44eaa4083dae56d5ac75f9a8ea626549ab1c5152f4838b24eaf00f532569d6",
+  "recordedAt": "2027-01-01T10:40:26.703Z"
+}

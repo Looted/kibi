@@ -26,17 +26,17 @@ id: TEST-proof-inventory-drift-rule
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-bf64860c3311c1112ca29f8d
+    receipt_id: PR-a45591ab44abea9ea1168a58
     test_id: TEST-proof-inventory-drift-rule
     scope: unit
     outcome: passed
-    code_snapshot: 46bb15fda681f823bfa3703eed2b7bbcadd9ef27117d6ba16629650c614e5f3c
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T20:11:15.438Z'
-    finished_at: '2027-01-01T20:21:19.202Z'
-    artifact_digest: 2ccb51117a9f38d4cf093c0cb4054877ceed658625cef2daefb3f4fc49d3f544
+    code_snapshot: 53a95130eeca7aa3b1659b229f1819e22534f27b9e8b6c9b3c25e2ea2eead38f
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2027-01-01T20:12:25.356Z'
+    finished_at: '2027-01-01T20:17:01.885Z'
+    artifact_digest: cb387b6b9fa73b1d3fecc7d5c3530c43b71f52d1bf279ca60555de046f477879
     contract_hash: 1b887ceb14a6045ff8b5c31d55475c52ae4b6440267c950a58239d2cdddea378
-    binding_hash: f8b82536f995e256f72670aa41e8e9b9680ec11d91b450120e52b7b67583364d
+    binding_hash: 0b4d0668092894e7622293c3c69e1591b593ae639ee19e95b7a784f7c85ec8c0
     fingerprint: 92b7de767d548e30b88425ec16af6d6224df5d3a88f102f01b09a89f72f44448
     fingerprint_components:
       contract: 1b887ceb14a6045ff8b5c31d55475c52ae4b6440267c950a58239d2cdddea378

@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/traceability/git-change-snapshot.ts",
   "symbol": "readBlobsInBatches",
   "verdict": "keeps",
-  "note": "It rejects anything but a full object id and reads only the bytes of those blobs from the Git object store, in size-bounded calls; capture of the index tree and of explicit base and head revisions is as before.",
+  "note": "It now passes an optional Git environment to cat-file, so blobs of a caller's scratch object folder are read. Snapshot capture passes none, so the staged tree, the base and head revision diff and the inventory of Git objects are as before.",
   "statementHash": "sha256:1dd9315945f6416b4333b520da1dbe3970cf2ac501f7dc3c538b97ffad5cb6a9",
-  "codeHash": "sha256:3de970aea313ad485bd44d962425e0fb186b459f333274a721412836c1cc20ba",
-  "startLine": 325,
-  "endLine": 338,
-  "recordedAt": "2026-12-23T05:53:07.672Z"
+  "codeHash": "sha256:e844cace89dcc22776527b945825dbe7ae50aaf4a3fa5d7a9c196f08c4486a09",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 357,
+  "endLine": 371,
+  "recordedAt": "2027-01-01T08:05:58.208Z"
 }

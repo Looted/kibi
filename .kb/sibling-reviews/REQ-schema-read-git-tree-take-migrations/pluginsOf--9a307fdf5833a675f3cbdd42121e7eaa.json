@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-schema-read-git-tree-take-migrations",
+  "sourceFile": "packages/cli/src/schema-objects/read.ts",
+  "symbol": "pluginsOf",
+  "verdict": "not_applicable",
+  "note": "It chooses plugin rows, which are no migrations or schema entries, and reads no tree.",
+  "statementHash": "sha256:457cafabc5d837c566f95d26e4a4ec0a51666a7561b3fc9cd16818426ea5ed7a",
+  "codeHash": "sha256:78997fc1fb588d60e995bbf5e1a5ede5e8d3b094c9bac10572422d9d168b037e",
+  "recordedAt": "2027-01-01T01:23:57.574Z"
+}

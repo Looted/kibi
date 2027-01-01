@@ -937,3 +937,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a0f97d0c2617
+  - type: executable_for
+    from: SYM-schema-stub-removerepo
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:23:44.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a25b90a39941

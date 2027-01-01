@@ -483,6 +483,7 @@ describe("unit coverage runner contract", () => {
       "kibi-levels",
       "vcs",
       "env",
+      "schema-objects",
     ].map((name) => `./packages/cli/tests/${name}`);
     const supportShard = COVERAGE_SHARDS.find(
       (shard) => shard.label === "cli.support",

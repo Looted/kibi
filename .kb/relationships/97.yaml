@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98ec6eaf5a52
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-tree-compare
+    to: FACT-NEG-kibi-schema-tree-compare
+    created_at: 2027-01-01T01:33:56.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa7aec8ca882
