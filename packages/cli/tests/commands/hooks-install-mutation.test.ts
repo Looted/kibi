@@ -535,17 +535,20 @@ describe("hooksInstallCommand", () => {
   test("a work tree Git cannot resolve is reported unless quiet", async () => {
     // A `.git` entry: the boundary lets the command report its own cause.
     mkdirSync(path.join(process.cwd(), ".git"));
+    const noted = track(spyOn(telemetry, "noteCliErrorCategory"));
     expect(await hooksInstallCommand({}, {})).toStrictEqual({
       exitCode: 1,
       outcome: "not-a-repository",
     });
     expect(logs).toStrictEqual(["No Git work tree here; no hooks to install."]);
     expect(errors).toStrictEqual([]);
+    expect(noted.mock.calls).toStrictEqual([["GIT_REQUIRED"]]);
   });
 
   test("before kibi init it fails unless quiet", async () => {
     resolution = { status: "ok", context: context(cwd) };
     mkdirSync(path.join(cwd, ".kb"));
+    const noted = track(spyOn(telemetry, "noteCliErrorCategory"));
     expect(await hooksInstallCommand({}, {})).toStrictEqual({
       exitCode: 1,
       outcome: "not-initialized",
@@ -558,6 +561,10 @@ describe("hooksInstallCommand", () => {
       "Kibi is not initialized in this repository; run 'kibi init' first.",
     ]);
     expect(detects).toStrictEqual([]);
+    expect(noted.mock.calls).toStrictEqual([
+      ["KIBI_NOT_INITIALIZED"],
+      ["KIBI_NOT_INITIALIZED"],
+    ]);
   });
 
   test("leaves the hooks to a hook manager", async () => {

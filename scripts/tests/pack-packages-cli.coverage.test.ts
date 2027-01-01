@@ -308,53 +308,66 @@ describe("the build commit stamp", () => {
     chmodSync(path.join(bin, "git"), 0o755);
   }
 
+  const AGENT_CORE = "@getkibi/agent-core";
+
+  // agent-core and one package per dependency field that can name it; every
+  // other package of the slice lists none.
+  const DEPENDENTS = {
+    cli: "dependencies",
+    mcp: "devDependencies",
+    codex: "peerDependencies",
+    pi: "optionalDependencies",
+  } as const;
+
   function packedManifests(
     top: (repoRoot: string) => string,
     status = 0,
-    integrityChecked = false,
-  ): { packed: string; restored: boolean } {
+  ): { packed: string; stamped: string[]; restored: boolean } {
     const { bin, log } = fakeBin();
     const repoRoot = fakeRepo("default-install");
-    const firstDir = path.join(
-      repoRoot,
-      "packages",
-      String(dirsForSlice("default-install")[0]),
-    );
-    if (integrityChecked)
-      writeFileSync(path.join(firstDir, "integrity.json"), "{}\n");
-    const manifestPath = path.join(firstDir, "package.json");
-    const before = readFileSync(manifestPath, "utf8");
+    const manifestPath = (dir: string) =>
+      path.join(repoRoot, "packages", dir, "package.json");
+    for (const [dir, field] of Object.entries(DEPENDENTS)) {
+      const manifest = JSON.parse(readFileSync(manifestPath(dir), "utf8"));
+      manifest[field] = { ...manifest[field], [AGENT_CORE]: "^1.2.3" };
+      writeFileSync(manifestPath(dir), `${JSON.stringify(manifest)}\n`);
+    }
+    const dirs = dirsForSlice("default-install");
+    const before = dirs.map((dir) => readFileSync(manifestPath(dir), "utf8"));
     fakeGitAnswer(bin, top(repoRoot), status);
     packCatalogPackages({ slice: "default-install", repoRoot });
+    const packed = readFileSync(log, "utf8");
+    // Each npm call logs its command line, then the manifest it packed.
+    const stamped = packed
+      .split(/^(?=\/.* pack$)/m)
+      .filter((call) => call.includes(`"kibiBuildCommit": "${commit}"`))
+      .map((call) => path.basename(call.split(" pack")[0] ?? ""));
     return {
-      packed: readFileSync(log, "utf8"),
-      restored: readFileSync(manifestPath, "utf8") === before,
+      packed,
+      stamped,
+      restored: dirs.every(
+        (dir, i) => readFileSync(manifestPath(dir), "utf8") === before[i],
+      ),
     };
   }
 
-  test("goes into every packed manifest and comes out again", () => {
-    const { packed, restored } = packedManifests((repoRoot) => repoRoot);
-    expect(packed.split(`"kibiBuildCommit": "${commit}"`).length - 1).toBe(
-      dirsForSlice("default-install").length,
+  test("goes into agent-core and every package that lists it, and comes out again", () => {
+    const { stamped, restored } = packedManifests((repoRoot) => repoRoot);
+    expect(stamped.sort()).toStrictEqual(
+      ["agent-core", ...Object.keys(DEPENDENTS)].sort(),
     );
     expect(restored).toBe(true);
+  });
+
+  test("is left out of a package without agent-core, which sends no telemetry", () => {
+    const { stamped } = packedManifests((repoRoot) => repoRoot);
+    expect(stamped).not.toContain("core");
+    expect(stamped).not.toContain("plugin-builtin");
   });
 
   test("is left out when the repository sits inside another checkout", () => {
     const { packed } = packedManifests((repoRoot) => path.dirname(repoRoot));
     expect(packed).not.toContain("kibiBuildCommit");
-  });
-
-  test("is left out of a package whose integrity.json hashes its manifest", () => {
-    const { packed, restored } = packedManifests(
-      (repoRoot) => repoRoot,
-      0,
-      true,
-    );
-    expect(packed.split(`"kibiBuildCommit": "${commit}"`).length - 1).toBe(
-      dirsForSlice("default-install").length - 1,
-    );
-    expect(restored).toBe(true);
   });
 
   test("is left out when Git fails", () => {

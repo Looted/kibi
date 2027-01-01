@@ -78862,3 +78862,16 @@ symbols:
         target: TEST-mcp-search-discovery
       - type: implements
         target: REQ-kibi-discovery-inspection
+  - id: SYM-pack-packages-sends-telemetry
+    title: sendsTelemetry
+    sourceFile: scripts/pack-packages.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:03:59.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-build-commit
+      - type: implements
+        target: REQ-usage-telemetry-event-carry-build-commit

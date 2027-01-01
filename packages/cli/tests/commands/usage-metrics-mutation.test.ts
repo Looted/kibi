@@ -403,17 +403,23 @@ describe("usageMetricsCommand", () => {
 
   test.each(["0", "-2", "abc", "0x"])("rejects --limit %p", async (limit) => {
     writeLog([]);
+    const noted = spyOn(telemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     expect(await usageMetricsCommand({ limit })).toEqual({
       exitCode: 1,
     });
     expect(errors).toEqual(["Error: --limit must be a positive integer"]);
+    expect(noted.mock.calls).toEqual([["VALIDATION_FAILED"]]);
   });
 
   test("reports a missing usage log", async () => {
+    const noted = spyOn(telemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     expect(await usageMetricsCommand({})).toEqual({ exitCode: 1 });
     expect(errors).toEqual([
       `Error: usage log not found at ${path.join(root, ".kb", "usage.log")}`,
     ]);
+    expect(noted.mock.calls).toEqual([["MISSING_INPUT"]]);
   });
 
   test("applies the default limit of ten source files", async () => {

@@ -10,13 +10,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type PackageCatalogSlice, dirsForSlice } from "./package-catalog";
@@ -87,6 +81,26 @@ type PackageManifest = Record<string, unknown> & {
   name: string;
   version: string;
 };
+
+/**
+ * Whether a package sends usage telemetry, and so needs `kibiBuildCommit`:
+ * agent-core and every package built on it. The installed CLI and MCP server
+ * depend on it; a bundled hook runner reads the manifest of the plugin that
+ * carries it, which lists agent-core among its build dependencies. Other
+ * packages keep their manifests as authored, which their asset checks require.
+ */
+function sendsTelemetry(manifest: PackageManifest): boolean {
+  const agentCore = "@getkibi/agent-core";
+  return (
+    manifest.name === agentCore ||
+    [
+      manifest.dependencies,
+      manifest.devDependencies,
+      manifest.peerDependencies,
+      manifest.optionalDependencies,
+    ].some((deps) => Object.hasOwn(Object(deps), agentCore))
+  );
+}
 
 const DEPENDENCY_FIELDS = [
   "dependencies",
@@ -161,11 +175,7 @@ export function packCatalogPackages(
       const original = originals.get(dir);
       if (original !== undefined) {
         const manifest = JSON.parse(original) as PackageManifest;
-        // A package whose integrity.json hashes its package.json sends no
-        // telemetry and would fail its own asset check if stamped.
-        const commit = existsSync(join(cwd, "integrity.json"))
-          ? undefined
-          : buildCommit;
+        const commit = sendsTelemetry(manifest) ? buildCommit : undefined;
         const packed = {
           ...stampDevVersion(manifest, stamped),
           ...(commit === undefined ? {} : { kibiBuildCommit: commit }),

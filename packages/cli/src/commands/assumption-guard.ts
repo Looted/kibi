@@ -168,7 +168,8 @@ function currentSuccessorsInCommit(
     if (cached !== undefined) return cached;
     const text = reqDocs.get(id)?.text;
     const result =
-      text === undefined || isRetiredStatus(requirementStatusFromDocument(text));
+      text === undefined ||
+      isRetiredStatus(requirementStatusFromDocument(text));
     retired.set(id, result);
     return result;
   };

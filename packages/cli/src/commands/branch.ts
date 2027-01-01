@@ -513,9 +513,7 @@ export async function branchRecoverCommand(
     throw new OperationError(
       attachment.migrationRequired
         ? "LEGACY_BRANCH_STORAGE"
-        : attachment.kind === "detached_snapshot"
-          ? "DETACHED_HEAD"
-          : "BRANCH_UNRESOLVED",
+        : "BRANCH_UNRESOLVED",
       "branch recover requires an exact Git/KB attachment; migrate legacy storage before recovery.",
     );
   }
