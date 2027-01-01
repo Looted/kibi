@@ -1064,11 +1064,21 @@ change (`firm_edit_unreviewed`) until every edited symbol has a current
 The blocking finding prints the exact input to send, with the requirement,
 file and symbol filled and the note left empty.
 
-In JS and TS files, a change that only edits plain line comments (`//` followed
-by a space and prose, with no directive punctuation or tool keyword) needs no
-receipt. `kibi check` lists those files in a non-blocking note
-(`firm_edit_comment_only_skipped`). Block comments, documentation comments,
-decorators and comments before the file's first declaration still count as code.
+In the languages Kibi reads declarations from (JavaScript, TypeScript and the
+`kibi-lang-*` packs), a change that only edits plain comments needs no receipt.
+A comment is plain when it is a line comment, or a block comment that opens and
+closes on one line, whose marker (`//`, `#`, `--`, `%`, `/*`, `<#` or `--[[`) is
+followed by a space and prose with no directive punctuation or tool keyword.
+`kibi check` lists those files in a non-blocking note
+(`firm_edit_comment_only_skipped`). Documentation comments, multi-line block
+comments, decorators and comments before the file's first declaration still
+count as code. Comments a documentation tool reads count as documentation: in Go
+and Ruby a comment on or directly above a declaration outside a function body, in
+Terraform and HCL a comment directly above a top-level block, and a whole run of
+comment lines that holds a PowerShell help keyword (`# .SYNOPSIS`), an LDoc
+`---` or a shell `# @` line. A file whose comments Kibi cannot tell apart for certain (a shell
+or Ruby heredoc, an unclosed string, a `.pl` file that is not clearly Prolog) is
+compared as written, as are files Kibi reads whole (CSS, SQL, JSON).
 
 In JS and TS files, imports are judged by the code that uses them. A declaration
 that uses an imported name needs a review when a change binds that name to
