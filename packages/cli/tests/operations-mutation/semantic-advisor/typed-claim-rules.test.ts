@@ -1013,7 +1013,7 @@ describe("isScopedOrConditional", () => {
 
 describe("a hyphenated value without literal marks", () => {
   test.each([
-    "The release id must be req-001.",
+    "The release id must be REQ-001.",
     "The image tags must be build-7.",
   ])("is read for a naming noun: %s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).not.toBeNull();
@@ -1369,9 +1369,6 @@ describe("a value that describes a format states no literal", () => {
     "The signing key must be RSA-4096.",
     "The language tag must be BCP-47.",
     "The key must be FIPS-140-2.",
-    "The request ID must be UUID-4.",
-    "The command must be POSIX-2008.",
-    "The release id must be REQ-001.",
     "The language tag must be BCP47.",
     "The release tag must be X.Y.",
     "The release tag must be x.camelCase.",
@@ -1379,7 +1376,6 @@ describe("a value that describes a format states no literal", () => {
     "The release tag must be 1.X.",
     "The encoding name must be utf-8.",
     "The encoding name must be iso-8859.",
-    "The ID must be ULID-26.",
     "The release tag must default to vX.Y.Z.",
   ])("%s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
@@ -1483,5 +1479,40 @@ describe("a scope beside the subject", () => {
     "The nowhere count must be 5.",
   ])("keeps %s", (statement) => {
     expect(isScopedOrConditional(statement)).toBe(false);
+  });
+});
+
+describe("capitals followed by numbers", () => {
+  test.each(
+    "ISO IEC RFC AES SHA RSA BCP FIPS PEP HS ES PS TLS SSL UTF IEEE NIST OWASP PCI SOC X ECDSA ED".split(
+      " ",
+    ),
+  )("name a standard after %s", (prefix) => {
+    for (const value of [`${prefix}-256`, `${prefix}_1`]) {
+      expect(
+        detectTypedStrictSuggestion(payload, `The key must be ${value}.`),
+      ).toBeNull();
+    }
+  });
+
+  test("abstain for an algorithm under a name", () => {
+    expect(
+      detectTypedStrictSuggestion(payload, "The hash name must be SHA-256."),
+    ).toBeNull();
+  });
+
+  test.each([
+    "REQ-001",
+    "ADR-12",
+    "TEST-7",
+    "JIRA-4521",
+    "UUID-4",
+    "AAES-256",
+    "SHA-256-v2",
+    "my-SHA-256",
+  ])("are an id in %s", (value) => {
+    expect(claimOf(`The ticket id must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
   });
 });

@@ -170,8 +170,10 @@ const RESOURCE_CONNECTOR =
 
 // "snake_case", "camelCase": the name of a style, not of anything.
 const CASE_STYLE = /[_-][Cc][Aa][Ss][Ee]$|[a-z]Case$/;
-// "AES-256", "BCP-47": a standard or an algorithm.
-const STANDARD_NAME = /^[A-Z]{2,}(?:[-_]?\d)+$/;
+// "AES-256", "BCP-47": a standard or an algorithm. Other capitals followed by
+// numbers ("REQ-001") are ids.
+const STANDARD_NAME =
+  /^(?:ISO|IEC|RFC|AES|SHA|RSA|BCP|FIPS|PEP|HS|ES|PS|TLS|SSL|UTF|IEEE|NIST|OWASP|PCI|SOC|X|ECDSA|ED)(?:[-_]?\d)+$/;
 // The letter groups of "vX.Y.Z", "HH:MM" and "YYYY-MM-DD" stand for a value.
 const PLACEHOLDER =
   /^v?(?:x|y{1,4}|z|n|m{1,2}|d{1,2}|h{1,2}|s{1,3}|ddthh|major|minor|patch)$/i;
