@@ -264,7 +264,7 @@ describe("a choice that opens after the stop reminder", () => {
       (message) =>
         (message.source as { summary?: string }).summary ===
         "Kibi: a choice is waiting for you",
-    );
+    ) as { content: { text: string }[] } | undefined;
     expect(waiting?.content[0]?.text).toContain("Should totals round down?");
     expect((await host.preStep(agent, "carry on")).messages).toHaveLength(2);
   });
