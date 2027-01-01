@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "fileDeclarations",
   "verdict": "keeps",
-  "note": "The merged body still returns the file's linkable names and never resolves a file-only entry; it adds only behavioralCount so the candidate list ranks behavioral names first, and every declaration is still listed.",
+  "note": "It never resolves an entry that names only a file: it returns every name kb_upsert accepts for that file, declarations ranked behavioral first, or for a schema migration every object of its schema, and picks none.",
   "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
-  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
-  "startLine": 328,
-  "endLine": 374,
-  "recordedAt": "2026-12-31T09:39:22.536Z"
+  "codeHash": "sha256:96afe4466450909f8bc40f00a55f1defa504bdde6cdb6faf6b84b50602941a9c",
+  "startLine": 414,
+  "endLine": 473,
+  "recordedAt": "2026-12-31T20:55:46.832Z"
 }

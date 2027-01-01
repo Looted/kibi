@@ -113,6 +113,7 @@ function deps(
     reads?: CaptureReads;
     quantity?: string[];
     plugin?: PluginDeclarations;
+    schema?: Awaited<ReturnType<ImplementedByDeps["schemaObjects"]>>;
   } = {},
 ): ImplementedByDeps & { calls: Recorded } {
   const calls: Recorded = { executed: [], validated: [] };
@@ -158,6 +159,8 @@ function deps(
     quantityWarnings: () => options.quantity ?? [],
     pluginDeclarations: async () =>
       options.plugin ?? { candidates: [], aliases: new Map() },
+    schemaObjects: async (_root, file) =>
+      file.startsWith("db/") ? options.schema : undefined,
   };
 }
 
@@ -835,6 +838,28 @@ describe("executeUpsertRequest", () => {
       } as unknown as OperationContext),
     ).toEqual([]);
     expect(goals.some((goal) => goal.includes("symbol"))).toBe(true);
+  });
+
+  test("the default deps read the schema a migration belongs to", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-schema-deps-"));
+    try {
+      const schemas = [{ files: ["db/*.sql"], dialect: "postgresql" }];
+      writeFileSync(
+        join(root, "package.json"),
+        JSON.stringify({ kibi: { schemas } }),
+      );
+      mkdirSync(join(root, "db"));
+      writeFileSync(join(root, "db/001.sql"), "create table a (id int);\n");
+      // Without the plugin the schema is named as unread, not taken for code.
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "db/001.sql"),
+      ).toMatchObject({ ok: false });
+      expect(
+        await IMPLEMENTED_BY_DEPS.schemaObjects(root, "src/a.ts"),
+      ).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("mints ids from trimmed names and records no role it cannot infer", async () => {
@@ -3016,6 +3041,317 @@ describe("the warning about code older than a firm rule", () => {
     expect(quiet.length).toBe(texts.length - 1);
     expect(quiet.join("\n")).not.toContain("is firm, and");
     expect(quiet).not.toContain("");
+  });
+});
+
+describe("implementedBy names an object of a SQL schema", () => {
+  const object = (name: string, file = "db/002.sql") => ({
+    name,
+    definition: name,
+    file,
+  });
+  const schema = {
+    ok: true as const,
+    objects: [
+      object("table docs", "db/001.sql"),
+      object("column docs.tenant"),
+      object("constraint docs.tenant"),
+      object("policy docs.shared", "db/shared.sql"),
+    ],
+    files: new Set(["db/001.sql", "db/002.sql", "db/shared.sql"]),
+    shared: new Set(["db/shared.sql"]),
+    entry: "db",
+    held: (file: string) => file === "db/000.sql",
+  };
+  const entry = (symbol: string, extra: Record<string, unknown> = {}) =>
+    req([{ sourceFile: "db/001.sql", symbol, ...extra }]);
+  const SQL_CONTEXT = contextWith({ "db/001.sql": "", "q.sql": "" });
+  const link = async (input: UpsertInput, using: ReturnType<typeof deps>) =>
+    (await executeUpsertRequest(input, SQL_CONTEXT, using)).structuredContent
+      ?.implementedBy;
+
+  test("records the full name on the migration that last changed it", async () => {
+    const using = deps({ schema });
+    expect(await link(entry("column docs.tenant"), using)).toEqual([
+      {
+        sourceFile: "db/002.sql",
+        symbol: "column docs.tenant",
+        symbolId: "SYM-002-column-docs-tenant",
+        created: true,
+      },
+    ]);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "column docs.tenant",
+      sourceFile: "db/002.sql",
+      status: "active",
+    });
+    expect(using.calls.executed[1]?.relationships).toEqual([
+      {
+        type: "implements",
+        from: "SYM-002-column-docs-tenant",
+        to: "REQ-key-expiry",
+      },
+    ]);
+  });
+
+  test("links the tests that cover a schema object", async () => {
+    const using = deps({ schema });
+    await link(entry("table docs", { coveredBy: ["TEST-docs"] }), using);
+    expect(using.calls.executed[1]?.relationships?.[1]).toEqual({
+      type: "covered_by",
+      from: "SYM-001-table-docs",
+      to: "TEST-docs",
+    });
+  });
+
+  test("reads a name without its kind, and keeps the named file when another schema runs the last change", async () => {
+    const using = deps({ schema });
+    expect(await link(entry("docs.shared"), using)).toMatchObject([
+      { sourceFile: "db/001.sql", symbol: "policy docs.shared" },
+    ]);
+  });
+
+  test("finds the stored record under any migration and moves it to the one that last changed the object", async () => {
+    const stored = [
+      { id: "SYM-old", title: "table docs", sourceFile: "db/002.sql" },
+      { id: "SYM-other", title: "table docs", sourceFile: "other/001.sql" },
+    ];
+    const using = deps({ schema, stored });
+    expect(await link(entry("table docs"), using)).toEqual([
+      {
+        sourceFile: "db/001.sql",
+        symbol: "table docs",
+        symbolId: "SYM-old",
+        created: false,
+      },
+    ]);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "table docs",
+      sourceFile: "db/001.sql",
+    });
+  });
+
+  test("leaves the file of a record that is already on that migration, however it is written", async () => {
+    const stored = [
+      { id: "SYM-old", title: "table docs", sourceFile: "./db/001.sql" },
+    ];
+    const using = deps({ schema, stored });
+    await link(entry("table docs"), using);
+    expect(using.calls.executed[1]?.properties).toEqual({
+      title: "table docs",
+    });
+  });
+
+  test("moves the record of a gone migration only when this entry alone ran it", async () => {
+    const record = (sourceFile: string) =>
+      deps({
+        schema,
+        stored: [{ id: "SYM-old", title: "table docs", sourceFile }],
+      });
+    expect(await link(entry("table docs"), record("db/000.sql"))).toMatchObject(
+      [{ symbolId: "SYM-old", created: false }],
+    );
+    expect(
+      await link(entry("table docs"), record("lite/000.sql")),
+    ).toMatchObject([{ symbolId: "SYM-001-table-docs", created: true }]);
+  });
+
+  test("makes one record of two names for one object, with the tests of both", async () => {
+    const using = deps({ schema });
+    const both = req([
+      { sourceFile: "db/001.sql", symbol: "table docs", coveredBy: ["TEST-a"] },
+      { sourceFile: "db/002.sql", symbol: "docs.shared" },
+      {
+        sourceFile: "db/001.sql",
+        symbol: "docs",
+        coveredBy: ["TEST-a", "TEST-b"],
+      },
+    ]);
+    expect(await link(both, using)).toMatchObject([
+      { symbol: "table docs" },
+      { symbol: "policy docs.shared" },
+    ]);
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a", "TEST-b"]);
+  });
+
+  test("keeps only the first entry's tests when a code declaration is named twice", async () => {
+    const using = deps();
+    await executeUpsertRequest(
+      req([
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-a"],
+        },
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          coveredBy: ["TEST-b"],
+        },
+      ]),
+      CONTEXT,
+      using,
+    );
+    expect(
+      using.calls.executed[1]?.relationships?.map((row) => row.to),
+    ).toEqual(["REQ-key-expiry", "TEST-a"]);
+  });
+
+  test("keeps the same name in two schemas as two records", async () => {
+    const using: ImplementedByDeps & { calls: Recorded } = {
+      ...deps(),
+      schemaObjects: async (_root: string, file: string) => ({
+        ...schema,
+        entry: file,
+      }),
+    };
+    expect(
+      await link(
+        req([
+          { sourceFile: "db/001.sql", symbol: "table docs" },
+          { sourceFile: "db/002.sql", symbol: "table docs" },
+        ]),
+        using,
+      ),
+    ).toHaveLength(2);
+  });
+
+  test("offers a planned object's retry without planned, for a known name and an unknown one", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-planned-sql-"));
+    mkdirSync(path.join(root, "db"));
+    writeFileSync(path.join(root, "db/001.sql"), "");
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        kibi: { schemas: [{ files: ["db/*.sql"], dialect: "postgresql" }] },
+      }),
+    );
+    const context = { ...SQL_CONTEXT, workspaceRoot: root };
+    const using = deps({ schema });
+    const retried = async (symbol: string) => {
+      const input = entry(symbol, { planned: true, coveredBy: ["TEST-a"] });
+      const refused = await rejection(
+        executeUpsertRequest(
+          { ...input, dryRun: false } as UpsertInput,
+          context,
+          using,
+        ),
+      );
+      return (await upsertRetry(refused, input, context, using))?.input
+        .implementedBy;
+    };
+    expect(await retried("docs")).toStrictEqual([
+      { sourceFile: "db/001.sql", symbol: "docs", coveredBy: ["TEST-a"] },
+    ]);
+    expect(await retried("table dosc")).toStrictEqual([
+      {
+        sourceFile: "db/001.sql",
+        symbol: expect.stringContaining("one of table docs"),
+        coveredBy: ["TEST-a"],
+      },
+    ]);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("refuses an unknown name, a name of several objects and a planned object", async () => {
+    const message = async (input: UpsertInput) =>
+      (
+        await rejection(
+          executeUpsertRequest(input, SQL_CONTEXT, deps({ schema })),
+        )
+      ).message;
+    expect(await message(entry("table dosc"))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy symbol table dosc is not an object the migrations leave in the schema of db/001.sql. Nearest names: table docs, column docs.tenant, constraint docs.tenant, policy docs.shared.",
+    );
+    expect(await message(entry("docs.tenant"))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy symbol docs.tenant names 2 objects of the schema of db/001.sql; name one by its kind too: column docs.tenant, constraint docs.tenant.",
+    );
+    expect(await message(entry("table docs", { planned: true }))).toStartWith(
+      "Upsert of REQ-key-expiry rejected: implementedBy names db/001.sql, a migration of a configured SQL schema, and a schema object cannot be planned. Write the migration that creates table docs, then link it without planned.",
+    );
+  });
+
+  test("refuses with the reason when the schema cannot be read, and offers no retry", async () => {
+    const using = deps({ schema: { ok: false, reason: "no plugin" } });
+    const refused = await rejection(
+      executeUpsertRequest(entry("table docs"), SQL_CONTEXT, using),
+    );
+    expect(refused.message).toBe(
+      "Upsert of REQ-key-expiry rejected: implementedBy names db/001.sql, a migration of a configured SQL schema, and that schema cannot be read: no plugin",
+    );
+    expect(refused.code).toBe("VALIDATION_FAILED");
+    expect(refused.issues).toEqual([
+      { rule: "implemented_by_schema_unreadable", field: "implementedBy" },
+    ]);
+    expect(refused.retry).toBeUndefined();
+  });
+
+  test("offers the objects to a retry and to kb_record", async () => {
+    const using = deps({ schema });
+    const declared = await fileDeclarations(
+      "db/001.sql",
+      "REQ-x",
+      SQL_CONTEXT,
+      using,
+    );
+    expect(declared.file).toBe("db/001.sql");
+    expect(declared.names).toEqual([
+      "table docs",
+      "constraint docs.tenant",
+      "policy docs.shared",
+      "column docs.tenant",
+    ]);
+    expect(declared.resolves("docs.shared")).toBe(true);
+    expect(declared.resolves("docs.tenant")).toBe(false);
+    expect(declared.choices?.("docs.shared")).toEqual(["policy docs.shared"]);
+    expect(declared.choices?.("docs.tenant")).toEqual([
+      "column docs.tenant",
+      "constraint docs.tenant",
+    ]);
+    const refused = await rejection(
+      executeUpsertRequest(entry("docs.tenant"), SQL_CONTEXT, using),
+    );
+    const retry = await upsertRetry(
+      refused,
+      entry("docs.tenant"),
+      SQL_CONTEXT,
+      using,
+    );
+    expect(JSON.stringify(retry)).toContain(
+      "one of column docs.tenant, constraint docs.tenant",
+    );
+  });
+
+  test("a .sql file of no schema is read as before, saying how to link an object", async () => {
+    const refused = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "q.sql", symbol: "table docs" }]),
+        SQL_CONTEXT,
+        deps(),
+      ),
+    );
+    expect(refused.message).toContain("resolves to no declaration in q.sql");
+    expect(refused.message).toContain(
+      "list its migrations in an entry of package.json#kibi.schemas.",
+    );
+    const code = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "src/keys.ts", symbol: "nothing" }]),
+        CONTEXT,
+        deps(),
+      ),
+    );
+    expect(code.message).not.toContain("kibi.schemas");
+    const other = await rejection(
+      executeUpsertRequest(
+        req([{ sourceFile: "q.sqlite", symbol: "table docs" }]),
+        contextWith({ "q.sqlite": "" }),
+        deps(),
+      ),
+    );
+    expect(other.message).not.toContain("kibi.schemas");
   });
 });
 

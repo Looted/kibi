@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-targets",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "isMigrationFile",
+  "verdict": "not_applicable",
+  "note": "Tells whether a file is a migration for retries and coordinates; object names are judged elsewhere.",
+  "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
+  "codeHash": "sha256:c35c7b69d349296670ebb4fa9c41804627789c904c0183009b1ce28261f0092f",
+  "recordedAt": "2026-12-31T15:37:48.558Z"
+}

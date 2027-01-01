@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
   "symbol": "buildUpsertRetryForIssues",
   "verdict": "not_applicable",
-  "note": "It only routes each validation issue to a retry builder and governs no result paging, size budget, search text or input spelling.",
+  "note": "It routes each issue to a retry builder and drops planned from schema entries, and governs no result paging, size budget, search text or input spelling.",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:78a5f22199c3bfa43c1afccc4021caea2358a32f38949787e9086e9fbd59dccd",
-  "recordedAt": "2026-12-31T00:45:04.620Z"
+  "codeHash": "sha256:76d2b2fce60d48d9e32db491ecc65811708b858ca6e97f4b8731897f32dc954f",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }

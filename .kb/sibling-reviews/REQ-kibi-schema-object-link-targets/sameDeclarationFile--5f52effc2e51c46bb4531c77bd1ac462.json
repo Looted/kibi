@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-targets",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "sameDeclarationFile",
+  "verdict": "not_applicable",
+  "note": "Chooses which stored record a link reuses; it neither accepts nor refuses an object name.",
+  "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
+  "codeHash": "sha256:668b948fd70da941b12dcb65f62fe137ede21e39f610949d1418451d4cae6a71",
+  "recordedAt": "2026-12-31T15:37:48.558Z"
+}
