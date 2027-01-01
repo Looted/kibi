@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Statement approved as written on 2027-01-01: "New rules are ok".'
+  approved_by: maintainer
   recorded_at: '2026-12-31T23:13:33.165Z'
 rationale: Maintainers need to tell which build of Kibi an event came from, since a version number does not name the exact source; a build commit names Kibi only, so events stay anonymous.
 semantic_text: A usage telemetry event must carry build_commit, the commit of the Kibi source the sending package was packed from, or null when the package was not packed from a Git checkout, and Kibi must not read the workspace repository for it.

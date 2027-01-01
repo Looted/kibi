@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Statement approved as written on 2027-01-01: "New rules are ok".'
+  approved_by: maintainer
   recorded_at: '2026-12-31T23:14:23.690Z'
 rationale: An unusable key is bad input the caller can fix; reported as an uncoded failure it looks like a Kibi fault.
 semantic_text: Kibi must answer a semantic claim whose subject or property key normalizes to nothing with VALIDATION_FAILED.
