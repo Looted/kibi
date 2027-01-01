@@ -671,3 +671,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-54d541e25dfb
+  - type: implements
+    from: SYM-discovery-executors-execute-decision-search
+    to: REQ-abstained-kb-search-not-ask-person
+    created_at: 2027-01-01T11:22:41.154Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e29ca119953
+  - type: covered_by
+    from: SYM-discovery-executors-execute-decision-search
+    to: TEST-search-abstention-hints
+    created_at: 2027-01-01T11:25:17.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecea8162c4c1
+  - type: covered_by
+    from: SYM-discovery-executors-execute-decision-search
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2027-01-01T11:25:17.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a39a93c152d8
+  - type: covered_by
+    from: SYM-discovery-executors-execute-decision-search
+    to: TEST-kibi-search-next-steps
+    created_at: 2027-01-01T11:25:17.242Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73e4d4ea5ae9

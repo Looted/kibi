@@ -545,13 +545,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d941e99fb6c8
-  - type: implements
-    from: SYM-cli-other-rules
-    to: REQ-firm-requirement-other-rules-on-code-path
-    created_at: 2026-12-10T16:29:07.699Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5e18e0746b64
   - type: covered_by
     from: SYM-cli-other-rules
     to: TEST-firm-requirement-other-rules
@@ -715,8 +708,29 @@ relationships:
     id: rel-a9db7ee1cffc
   - type: implements
     from: SYM-policy-leading
-    to: REQ-bundled-search-reranker-model-score-only
-    created_at: 2026-12-30T18:11:08.275Z
+    to: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
+    created_at: 2027-01-01T10:25:23.239Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-f83381812f95
+    id: rel-2f85d65a74b9
+  - type: verified_by
+    from: SCEN-search-meaning-window
+    to: TEST-search-meaning-window
+    created_at: 2027-01-01T10:53:27.546Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46e0716530b7
+  - type: assumes
+    from: SCEN-search-meaning-window
+    to: FACT-search-meaning-window-places
+    created_at: 2027-01-01T10:53:27.607Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7a4bc5c91f3
+  - type: implements
+    from: SYM-cli-other-rules
+    to: REQ-firm-requirement-other-rules-unless-abstained
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2c207e5ac1f

@@ -481,8 +481,8 @@ relationships:
     id: rel-d5cf491e57d9
   - type: assumes
     from: SCEN-search-rerank-leading
-    to: FACT-search-rerank-leading
-    created_at: 2026-12-30T18:18:34.888Z
+    to: FACT-search-rerank-leading-disputed
+    created_at: 2027-01-01T10:52:57.372Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-680e39a32ed1
+    id: rel-b2030b35793b

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-weak-names-code-file",
+  "sourceFile": "packages/cli/src/public/operations/discovery-executors.ts",
+  "symbol": "executeDecisionSearch",
+  "verdict": "holds",
+  "testId": "TEST-kb-search-anchors-on-named-code",
+  "note": "An abstention with hint cards still lists the named code query before the titles and carries the code-aware abstention note.",
+  "statementHash": "sha256:da099b7771aae57b995bcdb5812029ae592ba983c4bf5e33d87eb9332c2ddb14",
+  "codeHash": "sha256:a932c4e27bd9c84bc6e0b0d2d123f2b8e25f71f843ea82c3ed7e5f1987aecc07",
+  "recordedAt": "2027-01-01T13:08:07.908Z"
+}

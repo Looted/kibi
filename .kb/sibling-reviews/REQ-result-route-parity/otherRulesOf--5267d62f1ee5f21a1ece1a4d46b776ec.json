@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It has no route-specific branch; each route calls it the same way.",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T16:16:36.206Z"
+}

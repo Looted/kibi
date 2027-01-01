@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It cuts no row to the size budget; statements arrive already shortened.",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T16:16:36.206Z"
+}

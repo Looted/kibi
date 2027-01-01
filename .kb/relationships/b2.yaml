@@ -720,13 +720,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a55329325dc5
-  - type: implements
-    from: SYM-policy-is-clear
-    to: REQ-bundled-search-reranker-model-score-only
-    created_at: 2026-12-30T18:11:11.601Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-347b0eaf22e7
   - type: assumes
     from: SCEN-search-rerank-scorer-held
     to: FACT-search-rerank-scorer-same-answer
@@ -748,3 +741,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d55920fc67d0
+  - type: implements
+    from: SYM-policy-is-clear
+    to: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
+    created_at: 2027-01-01T10:25:23.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d498a2b0652a

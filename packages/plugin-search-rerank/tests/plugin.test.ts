@@ -379,6 +379,15 @@ describe("reranking", () => {
     expect(scored).toEqual([]);
   });
 
+  test("reads a clear first stage again when meaning disputes it", async () => {
+    const { plugin, scored } = setup();
+    expect(await plugin.rerank({ ...clear, contested: true })).toMatchObject({
+      state: "reranked",
+      order: ["b", "a"],
+    });
+    expect(scored).toEqual([["a", "b"]]);
+  });
+
   test("labels from the prior at once and from the knowledge base later", async () => {
     // Only how far the best score stands above the null scores counts.
     const bands: BandParams = {
@@ -606,6 +615,40 @@ describe("the code anchor of an answer", () => {
     expect(
       await plugin.rerank({ ...linked("a", "src/a.ts"), contextPaths: [""] }),
     ).toMatchObject({ confidence: "low confidence" });
+  });
+
+  test("anchors on edited files beside the named ones, only raising", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    const edited = (named: string[] | undefined, ...files: string[]) => {
+      const { contextPaths: _, ...base } = linked("a", "src/a.ts");
+      return plugin.rerank({
+        ...base,
+        ...(named ? { contextPaths: named } : {}),
+        editedPaths: async () => files,
+      });
+    };
+    expect(await edited(undefined, "src/a.ts")).toMatchObject({
+      confidence: "weak",
+    });
+    expect(await edited(["src/other.ts"], "src/a.ts")).toMatchObject({
+      confidence: "weak",
+    });
+    expect(await edited(["src/a.ts"], "src/other.ts")).toMatchObject({
+      confidence: "weak",
+    });
+    for (const files of [[], ["src/other.ts"], ["a.ts"]])
+      expect(await edited(undefined, ...files)).toMatchObject({
+        confidence: "low confidence",
+      });
+  });
+
+  test("labels without edited files a host cannot list", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    const answer = await plugin.rerank({
+      ...input(),
+      editedPaths: () => Promise.reject(new Error("no git")),
+    });
+    expect(answer).toMatchObject({ confidence: "low confidence" });
   });
 
   test("reads no requirements when the search names no file", async () => {

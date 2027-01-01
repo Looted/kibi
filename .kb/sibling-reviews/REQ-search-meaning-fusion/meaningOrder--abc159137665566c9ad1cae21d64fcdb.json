@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/cli/src/decision-slotting.ts",
+  "symbol": "meaningOrder",
+  "verdict": "holds",
+  "testId": "TEST-search-meaning-window",
+  "note": "meaningOrder only reads scores a provider gave and adds an order beside the fused ranking, which stays.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:46e473a3e4717287b523cb1915c10fc6e4caf5e48e9fbf0d2ec52e06a0943f05",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

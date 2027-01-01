@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-answered-results-identity-only",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It lists other requirements beside the results and does not shape any result row.",
+  "statementHash": "sha256:46ba36332b8bc7b7d971ce91dd59b5470a60f463f6373e7ad21cd0b045822a07",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T16:16:36.206Z"
+}

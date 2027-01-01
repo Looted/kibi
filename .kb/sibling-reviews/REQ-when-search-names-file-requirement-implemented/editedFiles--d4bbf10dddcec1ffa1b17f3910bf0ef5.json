@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/cli/src/edited-files.ts",
+  "symbol": "editedFiles",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-anchor",
+  "note": "Edited files are added beside the named ones, so named files raise as before and the anchor still never lowers a label.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:38d6809db7a08e870357244009dc4ef36338bd6c4ce31e4c107b8a521b1c7715",
+  "recordedAt": "2027-01-01T11:25:18.426Z"
+}

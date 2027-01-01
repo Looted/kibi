@@ -2120,13 +2120,17 @@ function decisionSearchText(options: {
 }): string {
   const { found, answer, query } = options;
   const lines = found.cards.map((card) => formatCardLine(card));
+  // With a meaning ranking, cards can be listed though none shares a word.
+  const abstained = found.retrieval.cards.every((card) => card.coverage === 0);
   if (lines.length === 0 && found.retrieval.ranking.length > 0)
     return emptyPageNote(found.retrieval.ranking.length, options.offset);
   if (lines.length === 0)
     return `No decision in this workspace's scope shares the words of '${query}'${found.retrieval.uncoveredTerms.length > 0 ? ` (no decision contains: ${found.retrieval.uncoveredTerms.join(", ")})` : ""}. That is not evidence that nothing governs it: ask again in the KB's words.`;
-  const head = found.weak
-    ? `No strong match for '${query}' in this workspace's scope; the nearest decisions are:`
-    : `Decisions for '${query}'${options.offset > 0 ? ` (from rank ${options.offset + 1})` : ""}:`;
+  const head = abstained
+    ? `No decision in this workspace's scope shares the words of '${query}'. That is not evidence that nothing governs it. Close in meaning, as hints only:`
+    : found.weak
+      ? `No strong match for '${query}' in this workspace's scope; the nearest decisions are:`
+      : `Decisions for '${query}'${options.offset > 0 ? ` (from rank ${options.offset + 1})` : ""}:`;
   const tail: string[] = [];
   if (answer)
     tail.push(
@@ -2345,9 +2349,13 @@ async function executeDecisionSearch(
   const doubts = contradictedCards(context.workspaceRoot, found.cards);
   // When the first result is a firm requirement, the others on its code path
   // follow it, so the change is not weighed against that one rule alone.
+  // An abstained search's cards are hints, so nothing is asked about them.
   const first = found.cards[0];
   const others =
     offset === 0 &&
+    !abstained &&
+    // A search that did not abstain lists at least one card on its first page.
+    // Stryker disable next-line ConditionalExpression
     first !== undefined &&
     first.type === "req" &&
     first.firm &&
@@ -2465,7 +2473,7 @@ async function executeDecisionSearch(
       ? [EMPTY_KB_DECISION_NOTE]
       : found.cards.length === 0 && found.retrieval.ranking.length > 0
         ? [emptyPageNote(found.retrieval.ranking.length, offset)]
-        : found.cards.length === 0
+        : abstained
           ? [abstentionNote(namesCode)]
           : found.weak
             ? [weakDecisionNote(namesCode)]

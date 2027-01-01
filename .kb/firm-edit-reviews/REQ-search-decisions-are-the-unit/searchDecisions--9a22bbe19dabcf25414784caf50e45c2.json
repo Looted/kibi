@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Cards are still requirements and ADRs credited with fact and symbol words, other types only when filtered, with rank scores, evidence, sources and the weak state; the reranker only reorders, and weak or low confidence answers additionally name card subject keys.",
+  "note": "Only decisions are ranked and placed by meaning; crediting, type rows, scores, evidence and deterministic order are unchanged, and a card placed without a matching word stays marked weak.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:869cc5d51a55dda65fcb976cb27ab81de9bc2a4a6dc73fa851f28e05eed28d7c",
-  "importsHash": "sha256:4909ba32a0a9b05dac8606ff01c57b5d61816935a93fd5abc60f3fabb412bdc9",
-  "startLine": 464,
-  "endLine": 664,
-  "codeLines": 187,
-  "recordedAt": "2027-01-01T18:28:17.408Z"
+  "codeHash": "sha256:acb9b9976d15574bfe947b97bad603322267be837e252686f8707ab29f4657dc",
+  "importsHash": "sha256:e9facf33c3f9ef6c6582ccab2f30c6c11b6ad5378b4ef9decda8e78b594fbb96",
+  "startLine": 466,
+  "endLine": 687,
+  "codeLines": 207,
+  "recordedAt": "2027-01-01T18:55:14.224Z"
 }

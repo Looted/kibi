@@ -1,6 +1,6 @@
 ---
 title: The bundled search reranker must reorder by model score only the leading cards of an unclear first stage
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent
@@ -29,6 +29,8 @@ type: req
 approved_by: maintainer
 approval_ref: 'Maintainer decision, 2026-12-30, on the card "Should the confidence label still score clear searches, or should the rule win?": "Reword the rule".'
 required_evidence: tested
+tags:
+  - historical-status:superseded
 ---
 The bundled search reranker must reorder by model score only the leading cards of an unclear first stage.
 

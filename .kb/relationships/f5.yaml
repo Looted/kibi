@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1e6d72fbbb0d
+  - type: implements
+    from: SYM-retrieval-is-non-governing
+    to: REQ-when-meaning-ranking-fused-kb-search
+    created_at: 2027-01-01T10:22:19.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7542206519e8
+  - type: covered_by
+    from: SYM-retrieval-is-non-governing
+    to: TEST-search-meaning-window
+    created_at: 2027-01-01T10:22:19.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-617918442dcd

@@ -42,6 +42,8 @@ import {
   type CorpusEntity,
   loadDecisionCorpus,
 } from "./decision-corpus.js";
+import { WINDOW, meaningOrder, slot } from "./decision-slotting.js";
+import { editedFiles } from "./edited-files.js";
 import { tokenSourceHash } from "./search-token-cache.js";
 
 /**
@@ -58,9 +60,9 @@ export const DECISION_CARD_LIMIT = 5;
 /** Decisions shown as related by meaning beside the cards, at most. */
 export const MEANING_LIST_LIMIT = 7;
 /**
- * Minimum similarity a meaning hit needs to enter the fused ranking, and so to
- * produce meaning-only cards. Keeps stop-word and punctuation queries from
- * filling the cards with unrelated decisions.
+ * Minimum similarity a meaning hit needs to enter the fused ranking. Keeps
+ * stop-word and punctuation queries from filling the cards with unrelated
+ * decisions; the window's few places for meaning have no floor.
  */
 export const MIN_MEANING_SCORE = 0.22;
 /**
@@ -494,8 +496,7 @@ export async function searchDecisions(
   // score the meaning list orders by: a decision's scenarios, tests and facts
   // carry the user's wording more often than its own text, so a decision is
   // not outranked by a neighbour whose own text only happens to sound closer.
-  // Scores below MIN_MEANING_SCORE are dropped so unrelated queries never
-  // manufacture meaning-only cards.
+  // Scores below MIN_MEANING_SCORE are dropped from the fused ranking.
   const asked = (
     query: string,
     scores: readonly number[] | undefined,
@@ -521,6 +522,25 @@ export async function searchDecisions(
   // At least one ranked card is read even for an empty page (limit 0), so
   // whether the question matched is judged on the ranking, not the page.
   const page = offset + Math.max(limit, 1);
+  // With a meaning ranking, the decisions closest in meaning get the last
+  // places of the leading window, whether or not a reranker reads them.
+  const hits = meaningScores
+    ? meaningOrder(index.cards, meaningScores, input.types)
+    : [];
+  const slotting = meaningScores
+    ? slot(retrieve(index, { ...query, limit: WINDOW }).cards, hits)
+    : undefined;
+  const slotted: RetrievalContext = slotting
+    ? { ...query, include: [...slotting.injected], order: slotting.order }
+    : query;
+  const hitOf = new Map(hits.map((hit) => [hit.id, hit]));
+  const vectorFields = (id: string) => {
+    const hit = hitOf.get(id);
+    return {
+      ...(slotting?.injected.has(id) ? { injected: true } : {}),
+      ...(hit ? { vector: { rank: hit.rank, factor: hit.factor } } : {}),
+    };
+  };
   const candidatesOf = (ctx: RetrievalContext): SearchRerankCandidate[] =>
     retrieve(index, {
       ...ctx,
@@ -539,13 +559,15 @@ export async function searchDecisions(
       nearFile: false,
       superseded: false,
       folded: card.folded,
+      ...vectorFields(card.id),
     }));
   // Without a meaning ranking the search ranks by words alone, and nothing
   // reorders it.
   const reranker = meaningScores ? input.reranker : undefined;
   const decision = await reranker?.rerank({
     query: input.query,
-    candidates: candidatesOf(query),
+    candidates: candidatesOf(slotted),
+    ...(slotting?.contested ? { contested: true } : {}),
     corpusFingerprint: rerankFingerprint(),
     // Read from the whole knowledge base, whatever narrowed this search.
     requirements,
@@ -553,9 +575,10 @@ export async function searchDecisions(
     ...(input.paths && input.paths.length > 0
       ? { contextPaths: input.paths }
       : {}),
+    editedPaths: once(() => editedFiles(path.resolve(workspaceRoot))),
   });
   const retrieval = retrieve(index, {
-    ...query,
+    ...slotted,
     limit: page,
     ...(decision ? { order: decision.order } : {}),
   });

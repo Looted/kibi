@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/cli/src/edited-files.ts",
+  "symbol": "editedFiles",
+  "verdict": "not_applicable",
+  "note": "editedFiles lists uncommitted files from Git and reads no null scores.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:38d6809db7a08e870357244009dc4ef36338bd6c4ce31e4c107b8a521b1c7715",
+  "recordedAt": "2027-01-01T11:25:18.426Z"
+}

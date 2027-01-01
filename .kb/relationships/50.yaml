@@ -601,3 +601,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eea3950fc9ba
+  - type: executable_for
+    from: SYM-test-search-meaning-window
+    to: TEST-search-meaning-window
+    created_at: 2027-01-01T10:18:55.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be466987672c

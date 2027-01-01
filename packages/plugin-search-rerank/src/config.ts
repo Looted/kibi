@@ -164,5 +164,8 @@ export const FUSION_WEIGHTS: readonly number[] = [
   0.70858, 0.39215, 0.07187, -0.78431, -0.98039, 0.77929, 0.053, 0.76365,
 ];
 
+/** The rank constant the first stage fuses its rankings with. */
+export const RRF_K = 60;
+
 /** The first-stage candidates whose model scores the confidence label reads. */
 export const BAND_CANDIDATES = 15;

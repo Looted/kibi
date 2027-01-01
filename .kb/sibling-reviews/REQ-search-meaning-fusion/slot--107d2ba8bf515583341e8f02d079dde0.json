@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/cli/src/decision-slotting.ts",
+  "symbol": "slot",
+  "verdict": "holds",
+  "testId": "TEST-search-meaning-window",
+  "note": "slot runs only when a meaning ranking was fused and keeps the fused ranking's first seven cards, so words alone still rank without a provider.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:c74d3b398968d05fce988dd73fb4f4ea24c1f6dda8b58a752521e06855cbea7b",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-ungrounded-claim",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It grounds no claim and builds no retry input with planned facts.",
+  "statementHash": "sha256:f69eb0f0698531fa617ac0861be375edfe3e005dc464a5100de87c59e06e1521",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T18:54:52.869Z"
+}

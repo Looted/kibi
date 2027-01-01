@@ -18,8 +18,9 @@
 
 /**
  * The code anchor of a confidence band: a leading card whose requirement is
- * implemented in a file the search names is evidence that a rule applies. The
- * lack of such a link is evidence of nothing, so it never lowers a band.
+ * implemented in a file the search names, or one with uncommitted edits, is
+ * evidence that a rule applies. The lack of such a link is evidence of nothing,
+ * so it never lowers a band.
  */
 
 import { realpathSync } from "node:fs";

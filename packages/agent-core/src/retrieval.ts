@@ -464,6 +464,12 @@ export type RetrievalContext = Readonly<{
    * behind them.
    */
   order?: readonly string[];
+  /**
+   * Decision ids that must have a card of their own, even when they match
+   * nothing or would be folded into another card. Ids the index does not hold
+   * are ignored.
+   */
+  include?: readonly string[];
 }>;
 
 export type DecisionCard = Readonly<{
@@ -831,6 +837,25 @@ export function retrieve(
     row?.folded.push(id);
   }
 
+  // rationale: an id the index does not hold is skipped, whatever it is.
+  // Stryker disable next-line ArrayDeclaration
+  for (const id of context.include ?? []) {
+    const position = index.cards.findIndex((card) => card.id === id);
+    if (position < 0 || shownById.has(id)) continue;
+    for (const row of shown)
+      row.folded = row.folded.filter((folded) => folded !== id);
+    const entry = scored.find((row) => row.card === position) ?? {
+      card: position,
+      score: 0,
+      evidence: ["close in meaning"],
+    };
+    // rationale: only the folding above reads a row's tokens.
+    // Stryker disable next-line ArrayDeclaration
+    const row = { ...entry, folded: [], tokens: [] };
+    shown.push(row);
+    shownById.set(id, row);
+  }
+
   if (context.order) {
     const place = new Map(context.order.map((id, at) => [id, at]));
     const placeOf = (entry: (typeof shown)[number]) =>
@@ -899,6 +924,30 @@ export function retrieve(
     uncoveredTerms: questionTokens.filter((token) => !covered.has(token)),
     coverage: bestCovered,
   };
+}
+
+/** Whether a decision of this status no longer governs. */
+export function isNonGoverning(status: string): boolean {
+  return NON_GOVERNING.has(status);
+}
+
+/** The share of its score a decision keeps for its scope and status. */
+export function scopeStatusFactor(
+  card: Readonly<{
+    scope: RetrievalScope;
+    status: string;
+    supersededBy?: string | undefined;
+  }>,
+): number {
+  const scope =
+    card.scope === "unscoped"
+      ? UNSCOPED_FACTOR
+      : card.scope === "distant"
+        ? DISTANT_FACTOR
+        : 1;
+  if (isNonGoverning(card.status) || card.supersededBy)
+    return scope * NON_GOVERNING_FACTOR;
+  return card.status === "closed" ? scope * CLOSED_FACTOR : scope;
 }
 
 /**

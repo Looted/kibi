@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/agent-core/src/retrieval.ts",
+  "symbol": "scopeStatusFactor",
+  "verdict": "not_applicable",
+  "note": "scopeStatusFactor only returns the share a scope and status keep; it fuses no ranking and calls no provider.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:37c33bf5c20fa09e59517caae07a7afaccb2638f23abcd3636484b7ae9cf989f",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

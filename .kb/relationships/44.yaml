@@ -594,13 +594,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-329183750735
-  - type: implements
-    from: SYM-read-context-other-rule-line
-    to: REQ-firm-requirement-other-rules-on-code-path
-    created_at: 2026-12-10T16:28:39.230Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e6a60c0f08ab
   - type: covered_by
     from: SYM-read-context-other-rule-line
     to: TEST-firm-requirement-other-rules
@@ -860,3 +853,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be63e28284ec
+  - type: implements
+    from: SYM-decision-slotting-slot
+    to: REQ-when-meaning-ranking-fused-kb-search
+    created_at: 2027-01-01T10:19:04.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9cf8bdb158f
+  - type: covered_by
+    from: SYM-decision-slotting-slot
+    to: TEST-search-meaning-window
+    created_at: 2027-01-01T10:19:04.154Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-678cc8ea0bc7
+  - type: implements
+    from: SYM-read-context-other-rule-line
+    to: REQ-firm-requirement-other-rules-unless-abstained
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5fc335469720

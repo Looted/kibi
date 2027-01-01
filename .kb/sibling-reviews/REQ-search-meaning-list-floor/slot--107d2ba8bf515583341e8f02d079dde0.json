@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-list-floor",
+  "sourceFile": "packages/cli/src/decision-slotting.ts",
+  "symbol": "slot",
+  "verdict": "not_applicable",
+  "note": "The floor governs the meaning list, which slot does not build.",
+  "statementHash": "sha256:d01c1034960b431a2b9822568e4ec8f9fc213c17d9814f07fc61cc311d67c184",
+  "codeHash": "sha256:c74d3b398968d05fce988dd73fb4f4ea24c1f6dda8b58a752521e06855cbea7b",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

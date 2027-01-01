@@ -1,13 +1,14 @@
 ---
 title: A result that shows a firm requirement lists the other requirements on its code path
-status: open
+status: closed
 priority: should
 required_evidence: tested
 firmness: default
 tags:
   - firmness
-  - search
+  - historical-status:superseded
   - hooks
+  - search
 semantic_text: When kb_query, kb_review_firm_edit or the first kb_search result shows a firm requirement, the result must also list the other current requirements linked to the same code path, each with its reason, and ask that a question to the person name every one the change touches.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
