@@ -70,15 +70,12 @@ describe("MCP canonical input validation", () => {
             ],
           },
         })) as ToolResult;
-        expect(result.structuredContent?.nextActions).toMatchObject([
-          {
-            input: {
-              reviews: [
-                { verdict: "<one of sibling_holds, sibling_not_applicable>" },
-              ],
-            },
-          },
-        ]);
+        // No such file, so nothing is taken: the refusal says so and why.
+        expect(result.structuredContent?.nextActions).toEqual([]);
+        expect(JSON.stringify(result)).toContain(
+          "there is nothing to send now",
+        );
+        expect(JSON.stringify(result)).toContain("src/a.ts cannot be read");
       });
     } finally {
       if (before === undefined)

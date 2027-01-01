@@ -5,8 +5,8 @@
   "symbol": "acceptedVerdicts",
   "verdict": "holds",
   "testId": "TEST-firm-edit-verdicts-named",
-  "note": "It takes the verdicts of a firm symbol from firmVerdictGuidance, which leaves keeps out while an open contradiction is recorded.",
+  "note": "It puts keeps to the same check a sent review gets, which refuses it while an open contradiction of the requirement is recorded, and offers contradicted where that check takes it.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:45b0473bbbc3ba9e1f4846832877018ddcce15fbb9f2085bd3c1d8ce3d4ebb52",
-  "recordedAt": "2027-01-01T01:12:01.410Z"
+  "codeHash": "sha256:cef1fad2d3f6f5ca8cabac0c749f173a734136db4ef58ee5657fb1bfa2bfb774",
+  "recordedAt": "2027-01-01T13:19:40.352Z"
 }

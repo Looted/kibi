@@ -391,7 +391,8 @@ describe("a refusal carries the review to send", () => {
       "A holds with nothing to confirm asks here for the verdict",
     );
     expect(refused.retry?.input.reviews[0]).toMatchObject({
-      verdict: "<keeps | changes | contradicted | assumption>",
+      // Not contradicted: the call keeps the requirement beside it.
+      verdict: "<keeps | changes | assumption>",
       statementVersion: version,
     });
   });
@@ -415,6 +416,9 @@ describe("a refusal carries the review to send", () => {
 
     const kept = await refusal(preview(entry(OLD, "serveDocument", "keeps")));
     expect(kept.retry?.input.reviews[0]?.verdict).toBe("assumption");
+    expect(kept.message).toContain('verdict "assumption"');
+    expect(open?.why).toContain("can say which holds. holds needs");
+    expect(open?.why).not.toContain("until the contradicted code");
 
     const asked = await refusal(
       preview(
@@ -567,7 +571,7 @@ describe("a placeholder Kibi offered is not a value", () => {
   test("each unfilled field is named and the call records nothing", async () => {
     const refused = await refusal(
       preview(
-        entry(OLD, "serveDocument", "holds", {
+        entry(OLD, "serveDocument", "changes", {
           requestQuote: offered[3],
           conflictQuestion: "<the question the person has to answer>",
         }),
@@ -575,7 +579,7 @@ describe("a placeholder Kibi offered is not a value", () => {
           requirementId: OLD,
           sourceFile: FILE,
           symbol: "serveImage",
-          verdict: "keeps",
+          verdict: "contradicted",
           note: "<why it holds, in your words>",
         },
       ),
@@ -590,7 +594,7 @@ describe("a placeholder Kibi offered is not a value", () => {
     expect(refused.message).toContain("Review 2:");
     // Only the caller can fill them, so each is offered again as it was sent.
     expect(refused.retry?.input.reviews).toEqual([
-      entry(OLD, "serveDocument", "holds", {
+      entry(OLD, "serveDocument", "changes", {
         requestQuote: offered[3] as string,
         conflictQuestion: "<the question the person has to answer>",
       }),
@@ -598,7 +602,7 @@ describe("a placeholder Kibi offered is not a value", () => {
         requirementId: OLD,
         sourceFile: FILE,
         symbol: "serveImage",
-        verdict: "keeps",
+        verdict: "contradicted",
         note: "<why it holds, in your words>",
       },
     ]);
@@ -817,8 +821,9 @@ describe("a retry asks only for verdicts Kibi takes", () => {
       root,
       { requirementId: OLD, sourceFile: FILE, ...review },
       false,
+      [],
       deps,
-    );
+    ).then((offered) => offered?.verdicts);
 
   test("read for a verdict that is none of Kibi's", async () => {
     expect(
@@ -832,14 +837,27 @@ describe("a retry asks only for verdicts Kibi takes", () => {
     ).toEqual(["assumption", "contradicted", "changes"]);
   });
 
-  test("of a sibling rule where the symbol does not implement the requirement", async () => {
-    const sibling = ["sibling_holds", "sibling_not_applicable"];
-    expect(await accepted({ symbol: "showName", verdict: "keep" })).toEqual(
-      sibling,
-    );
-    expect(
-      await accepted({ symbol: "serveDocument", sourceFile: "../out.ts" }),
-    ).toEqual(sibling);
+  test("none where the symbol does not implement the requirement", async () => {
+    for (const review of [
+      { symbol: "showName", verdict: "keep" },
+      { symbol: "serveDocumnet" },
+      { symbol: "serveDocument", sourceFile: "../out.ts" },
+      { symbol: "serveDocument", sourceFile: "src/absent.ts" },
+      { symbol: "serveDocument", requirementId: "REQ-absent" },
+    ]) {
+      const offered = await acceptedVerdicts(
+        root,
+        { requirementId: OLD, sourceFile: FILE, ...review },
+        false,
+        [],
+        deps,
+      );
+      // The refusal is of what is wrong, not of a verdict.
+      expect(offered?.verdicts).toEqual([]);
+      expect(offered?.refusal).toMatch(
+        /does not implement|implements no|outside|cannot be read|not a requirement|is not/iu,
+      );
+    }
   });
 
   test("and not read where the review names a verdict or too little", async () => {
@@ -857,9 +875,7 @@ describe("a retry asks only for verdicts Kibi takes", () => {
     expect(
       await accepted({ symbol: "serveDocument", requirementId: [OLD] }),
     ).toBeUndefined();
-    expect(
-      await accepted({ symbol: "serveDocument", requirementId: "REQ-absent" }),
-    ).toBeUndefined();
+    expect(await accepted({ symbol: "<the symbol>" })).toBeUndefined();
   });
 
   test("and passes on a failure that is no refusal", async () => {
@@ -868,6 +884,7 @@ describe("a retry asks only for verdicts Kibi takes", () => {
         root,
         { requirementId: OLD, sourceFile: FILE, symbol: "serveDocument" },
         true,
+        [],
         {
           ...deps,
           readStaged: () => {
@@ -912,7 +929,8 @@ describe("a retry asks only for verdicts Kibi takes", () => {
           verdict: "<one of assumption, contradicted, changes>",
         },
         reviews[1],
-        { ...reviews[2], verdict: "<one of keeps, changes, contradicted>" },
+        // Not contradicted: the call keeps the requirement beside it.
+        { ...reviews[2], verdict: "<one of keeps, changes>" },
       ],
     });
     expect(recovery.noRetry).toBeUndefined();
@@ -944,8 +962,8 @@ describe("a retry asks only for verdicts Kibi takes", () => {
       { reviews },
       reviews.map((_, index) => verdictError(index)),
     ) as { lines: string[] };
-    expect(lines[0]).toBe(
-      "reviews[0]: Kibi takes no verdict for this symbol now, so the retry leaves it out.",
+    expect(lines[0]).toStartWith(
+      `reviews[0]: there is nothing to send now, so the retry leaves it out. ${FILE} is binary or not UTF-8 text`,
     );
     const calls = listedCalls(lines.join("\n"));
     expect(calls.map((call) => call.reviews[0].note)).toEqual([note, "m"]);
@@ -1043,6 +1061,7 @@ describe("the words and shape of a refusal", () => {
     expect(inDoubtMessage(root, MANY, [])).not.toContain(
       "Nothing sets it against the code",
     );
+    expect(inDoubtMessage(root, MANY, [])).toContain('verdict "assumption"');
   });
 
   test("quotes the statement of a side it cannot take on one line", async () => {
@@ -1078,7 +1097,7 @@ describe("code contradicted before it is committed", () => {
       `${manifest}${record("freshName", "src/fresh.ts", NEW)}`,
     );
     try {
-      await run({
+      const recorded = await run({
         reviews: [
           entry(
             NEW,
@@ -1089,12 +1108,33 @@ describe("code contradicted before it is committed", () => {
           ),
         ],
       });
+      expect(recorded).toContain("is in no commit yet: commit it before");
       const kept = await refusal(
         preview(entry(NEW, "freshName", "keeps", {}, "src/fresh.ts")),
       );
       expect(kept.message).toContain("is in doubt");
       expect(kept.message).not.toContain("Nothing sets it against the code");
       expect(kept.retry).toBeUndefined();
+      expect(kept.message).toContain("commit it first, then record verdict");
+      expect(kept.message).toContain("There is nothing to send until then");
+      const assumed = await refusal(
+        preview(
+          entry(
+            NEW,
+            "freshName",
+            "assumption",
+            { side: "keep_code", conflictQuestion: "Which?" },
+            "src/fresh.ts",
+          ),
+        ),
+      );
+      expect(assumed.retry).toBeUndefined();
+      expect(assumed.message).toContain(
+        "Commit it, then record the assumption: there is nothing to send until then.",
+      );
+      expect((await guidance(NEW, "freshName", "src/fresh.ts"))?.why).toContain(
+        "assumption is refused until the contradicted code is committed",
+      );
     } finally {
       write(".kb/symbols.yaml", manifest);
       rmSync(path.join(root, "src/fresh.ts"));
@@ -1104,4 +1144,515 @@ describe("code contradicted before it is committed", () => {
       });
     }
   });
+});
+
+/**
+ * Whatever Kibi offers as a verdict, a caller can send: each refusal's retry
+ * is filled with every offered verdict and sent as it then stands.
+ */
+describe("every offered verdict is one Kibi takes", () => {
+  const version = firmEditStatementVersion(NEW_STATEMENT);
+  const contradicted = () =>
+    run({
+      reviews: [
+        entry(OLD, "serveDocument", "contradicted", {
+          statementVersion: firmEditStatementVersion(OLD_STATEMENT),
+        }),
+      ],
+    });
+  const name = (symbol: string, verdict: string, rest = {}) =>
+    entry(NEW, symbol, verdict, rest, "src/name.ts");
+  const part = (symbol: string, verdict: string, rest = {}) =>
+    entry(MANY, symbol, verdict, rest, "src/many.ts");
+
+  /** The refused calls, each with the state it is refused in. */
+  const fixtures: readonly Readonly<{
+    title: string;
+    setup?: () => Promise<unknown>;
+    reviews: () => unknown[];
+  }>[] = [
+    {
+      title: "holds with nothing to confirm on older code",
+      reviews: () => [
+        entry(OLD, "serveDocument", "holds", { requestQuote: "Yes." }),
+      ],
+    },
+    {
+      title: "holds with nothing to confirm where keeps is taken",
+      reviews: () => [name("showName", "holds", { requestQuote: "Yes." })],
+    },
+    {
+      title: "holds beside a keeps of the requirement",
+      reviews: () => [
+        part("part0", "holds", { requestQuote: "Yes." }),
+        part("part1", "keeps", { statementVersion: version }),
+      ],
+    },
+    {
+      title: "holds beside a contradiction of the requirement",
+      reviews: () => [
+        part("part0", "contradicted", { statementVersion: version }),
+        part("part1", "holds", { requestQuote: "Yes." }),
+      ],
+    },
+    {
+      title: "two holds of one requirement",
+      reviews: () => [
+        part("part0", "holds", { requestQuote: "Yes." }),
+        part("part1", "holds", { requestQuote: "Yes." }),
+      ],
+    },
+    {
+      title: "keeps of code older than the rule",
+      reviews: () => [entry(OLD, "serveDocument", "keeps")],
+    },
+    {
+      title: "a rule change that kept the code",
+      reviews: () => [
+        entry(OLD, "serveDocument", "changes", {
+          side: "keep_code",
+          conflictQuestion: "Which?",
+        }),
+      ],
+    },
+    {
+      title: "an assumption without its side",
+      reviews: () => [entry(OLD, "serveDocument", "assumption")],
+    },
+    {
+      title: "an assumption nothing calls for, the change made",
+      reviews: () => [
+        name("showName", "assumption", {
+          side: "make_change",
+          conflictQuestion: "Which?",
+        }),
+      ],
+    },
+    {
+      title: "an assumption nothing calls for, beside a contradiction",
+      reviews: () => [
+        part("part0", "contradicted", { statementVersion: version }),
+        part("part1", "assumption", {
+          side: "keep_code",
+          conflictQuestion: "Which?",
+        }),
+      ],
+    },
+    {
+      title: "keeps of code recorded as contradicting",
+      setup: contradicted,
+      reviews: () => [entry(OLD, "serveDocument", "keeps")],
+    },
+    {
+      title: "holds without the person's words",
+      setup: contradicted,
+      reviews: () => [entry(OLD, "serveDocument", "holds")],
+    },
+    {
+      title: "one call that contradicts and keeps",
+      reviews: () => [
+        name("showName", "keeps", { statementVersion: version }),
+        name("showName", "contradicted", { statementVersion: version }),
+      ],
+    },
+  ];
+
+  const answers: Readonly<Record<string, string>> = {
+    note: "the code says so in every branch it has today",
+    requestQuote: "Yes.",
+    side: "keep_code",
+  };
+
+  /** Each offered verdict of each review, in every combination. */
+  const filled = (
+    reviews: readonly Record<string, string>[],
+  ): Record<string, string>[][] =>
+    reviews.reduce<Record<string, string>[][]>(
+      (calls, review) => {
+        const offered = /^<(.* \| .*|[a-z_]+)>$/u.exec(review.verdict ?? "");
+        const choices =
+          offered === null
+            ? [review.verdict as string]
+            : (offered[1] as string).split(" | ");
+        return calls.flatMap((call) =>
+          choices.map((verdict) => {
+            const next: Record<string, string> = { ...review, verdict };
+            for (const [field, value] of Object.entries(next))
+              if (value.startsWith("<"))
+                next[field] =
+                  field === "conflictQuestion"
+                    ? `Should ${behaviour} stand?`
+                    : (answers[field] as string);
+            if (verdict === "assumption") {
+              next.side ??= "keep_code";
+              next.conflictQuestion ??= `Should ${behaviour} stand?`;
+            }
+            if (verdict === "holds") {
+              next.requestQuote ??= "Yes.";
+              next.conflictQuestion ??= `Should ${behaviour} stand?`;
+            }
+            return [...call, next];
+          }),
+        );
+      },
+      [[]],
+    );
+
+  for (const fixture of fixtures)
+    test(fixture.title, async () => {
+      try {
+        await fixture.setup?.();
+        const refused = await refusal(preview(...fixture.reviews()));
+        if (refused.retry === undefined) {
+          expect(refused.message).toMatch(/nothing to send|send no review/iu);
+          return;
+        }
+        for (const reviews of filled(refused.retry.input.reviews)) {
+          const sent = await run({ ...refused.retry.input, reviews }).then(
+            () => "taken",
+            (error: Error) => error.message,
+          );
+          expect({ reviews, sent }).toEqual({ reviews, sent: "taken" });
+        }
+      } finally {
+        rmSync(path.join(root, ".kb/code-contradictions"), {
+          recursive: true,
+          force: true,
+        });
+      }
+    }, 120_000);
+
+  /** Kibi offers a verdict exactly where it takes it. */
+  const offeredIsTaken = async (
+    requirementId: string,
+    symbol: string,
+    sourceFile: string,
+  ) => {
+    const review = { requirementId, sourceFile, symbol };
+    const listed = (await guidance(requirementId, symbol, sourceFile))
+      ?.allowedVerdicts as readonly string[];
+    const read = await acceptedVerdicts(root, review, false, [], deps);
+    const taken: string[] = [];
+    for (const verdict of [
+      "keeps",
+      "changes",
+      "contradicted",
+      "assumption",
+      "holds",
+    ]) {
+      const call = filled([
+        {
+          ...review,
+          verdict,
+          note: answers.note as string,
+          statementVersion: firmEditStatementVersion(
+            requirementId === OLD ? OLD_STATEMENT : NEW_STATEMENT,
+          ),
+        },
+      ])[0];
+      await run(preview(...(call as unknown[]))).then(
+        () => taken.push(verdict),
+        () => undefined,
+      );
+    }
+    expect([...listed].sort()).toEqual(taken.sort());
+    expect([...(read?.verdicts ?? [])].sort()).toEqual(taken);
+  };
+
+  test("as kb_check and a schema refusal list them", async () => {
+    await offeredIsTaken(OLD, "serveDocument", FILE);
+    await offeredIsTaken(NEW, "showName", "src/name.ts");
+    await contradicted();
+    try {
+      await offeredIsTaken(OLD, "serveDocument", FILE);
+      await offeredIsTaken(OLD, "serveImage", FILE);
+    } finally {
+      rmSync(path.join(root, ".kb/code-contradictions"), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }, 120_000);
+
+  test("in the retry of a sibling verdict for a rule that is no sibling", async () => {
+    for (const [symbol, sourceFile, requirementId] of [
+      ["serveImage", FILE, OLD],
+      ["showName", "src/name.ts", NEW],
+    ] as const) {
+      const review = {
+        requirementId,
+        sourceFile,
+        symbol,
+        note: "the sibling rule does not reach this code at all today",
+      };
+      const refused = await refusal(
+        preview({ ...review, verdict: "sibling_not_applicable" }),
+      );
+      expect(refused.message).toContain("use a verdict Kibi offers for it");
+      const [offered] = refused.retry?.input.reviews ?? [];
+      const verdicts = String(offered?.verdict).slice(1, -1).split(" | ");
+      expect(verdicts.includes("keeps")).toBe(requirementId === NEW);
+      for (const verdict of verdicts)
+        await run(
+          preview(
+            ...(filled([
+              {
+                ...review,
+                verdict,
+                statementVersion: firmEditStatementVersion(
+                  requirementId === OLD ? OLD_STATEMENT : NEW_STATEMENT,
+                ),
+              },
+            ])[0] as unknown[]),
+          ),
+        );
+    }
+  }, 120_000);
+
+  test("and no sibling retry where none would be taken", async () => {
+    write(FILE, "\0");
+    try {
+      const refused = await refusal(
+        preview({
+          requirementId: OLD,
+          sourceFile: FILE,
+          symbol: "serveImage",
+          verdict: "sibling_not_applicable",
+          note: "the sibling rule does not reach this code at all today",
+        }),
+      );
+      expect(refused.retry).toBeUndefined();
+    } finally {
+      write(FILE, SERVE("inline"));
+    }
+  });
+
+  const offeredFor = async (review: Record<string, unknown>) =>
+    (
+      await acceptedVerdicts(
+        root,
+        { ...name("showName", "keep"), ...review },
+        false,
+        [],
+        deps,
+      )
+    )?.verdicts;
+
+  test("not contradicted beside a keeps whose id carries spaces", async () => {
+    expect(
+      (
+        await acceptedVerdicts(
+          root,
+          name("showName", "keep"),
+          false,
+          [{ ...name("showName", "keeps"), requirementId: ` ${NEW} ` }],
+          deps,
+        )
+      )?.verdicts,
+    ).toEqual(["keeps", "changes"]);
+    const refused = await refusal(
+      preview(part("part0", "holds", { requestQuote: "Yes." }), {
+        ...part("part1", "holds", { requestQuote: "Yes." }),
+        requirementId: ` ${MANY} `,
+      }),
+    );
+    expect(refused.retry?.input.reviews.map((each) => each.verdict)).toEqual([
+      "<keeps | changes>",
+      "<keeps | changes>",
+    ]);
+  });
+
+  test("checks a review beside one the call has dropped", async () => {
+    const refused = await refusal(
+      preview(
+        part("part0", "keeps", { note: "<note>" }),
+        entry(OLD, "absentOne", "keeps", {}, "src/absent.ts"),
+      ),
+    );
+    expect(refused.retry?.input.reviews.map((each) => each.symbol)).toEqual([
+      "part0",
+    ]);
+  });
+
+  test("changes only where the side sent does not say the code was kept", async () => {
+    expect(await offeredFor({ side: "make_change" })).toContain("changes");
+    expect(await offeredFor({ side: "keep_code" })).not.toContain("changes");
+  });
+
+  test("judged for a name that only holds angle brackets", async () => {
+    expect(await offeredFor({ symbol: "list <T>" })).toEqual([]);
+    expect(await offeredFor({ symbol: "<T> list" })).toEqual([]);
+  });
+
+  test("beside a review in the schema refusal whose verdict is known", async () => {
+    const informed = reviewFirmEditSpec.inputRecovery.informed as NonNullable<
+      typeof reviewFirmEditSpec.inputRecovery.informed
+    >;
+    const recovery = await informed(
+      { reviews: [name("showName", "keeps"), name("showName", "keep")] },
+      root,
+    );
+    expect(
+      recovery.refineRetry?.({
+        reviews: [
+          name("showName", "keeps"),
+          name("showName", "<one of keeps>"),
+        ],
+      }),
+    ).toMatchObject({
+      reviews: [{ verdict: "keeps" }, { verdict: "<one of keeps, changes>" }],
+    });
+  });
+
+  test("left out with the reason where the sent verdict is not taken", async () => {
+    const unfilled = entry(OLD, "serveDocument", "holds", {
+      note: "<why it holds, in your words>",
+    });
+    const alone = await refusal(preview(unfilled));
+    expect(alone.retry).toBeUndefined();
+    expect(alone.message).toContain(
+      `Review 1: ${OLD} has nothing for holds to confirm for serveDocument: no contradiction or assumption of it is open.`,
+    );
+    expect(alone.message).toContain(
+      "There is nothing to send now: do what the reason above says first.",
+    );
+    const beside = await refusal(
+      preview(unfilled, name("showName", "keeps", { note: "<note>" })),
+    );
+    expect(beside.retry?.input.reviews.map((each) => each.symbol)).toEqual([
+      "showName",
+    ]);
+    expect(beside.message).not.toContain("There is nothing to send now");
+  });
+
+  test("checked against the index for a staged call", async () => {
+    git("add", "src/name.ts");
+    const file = path.join(root, "src/name.ts");
+    const kept = readFileSync(file, "utf8");
+    rmSync(file);
+    try {
+      const refused = await refusal({
+        dryRun: true,
+        staged: true,
+        reviews: [name("showName", "keeps", { note: "<note>" })],
+      });
+      expect(refused.retry?.input.reviews).toHaveLength(1);
+    } finally {
+      write("src/name.ts", kept);
+    }
+  });
+
+  test("apart only for reviews of one requirement", async () => {
+    const refused = await refusal(
+      preview(
+        part("part0", "holds", { requestQuote: "Yes." }),
+        name("showName", "holds", { requestQuote: "Yes." }),
+      ),
+    );
+    expect(refused.retry?.input.reviews.map((each) => each.verdict)).toEqual([
+      "<keeps | changes | contradicted>",
+      "<keeps | changes | contradicted>",
+    ]);
+    const same = await refusal(
+      preview(
+        part("part0", "holds", { requestQuote: "Yes." }),
+        part("part1", "holds", { requestQuote: "Yes." }),
+      ),
+    );
+    expect(same.retry?.input.reviews.map((each) => each.verdict)).toEqual([
+      "<keeps | changes>",
+      "<keeps | changes>",
+    ]);
+  });
+
+  test("none for a superseded requirement, which is named", async () => {
+    const file = ".kb/requirements/REQ-next.md";
+    write(
+      file,
+      requirement("REQ-next", NEW_STATEMENT).replace(
+        "firmness: firm",
+        `firmness: firm\nlinks:\n  - type: supersedes\n    target: ${NEW}`,
+      ),
+    );
+    try {
+      const offered = await acceptedVerdicts(
+        root,
+        {
+          requirementId: NEW,
+          sourceFile: "src/name.ts",
+          symbol: "showName",
+          verdict: "keep",
+        },
+        false,
+        [],
+        deps,
+      );
+      expect(offered?.verdicts).toEqual([]);
+      expect(offered?.refusal).toContain("is superseded by REQ-next");
+    } finally {
+      rmSync(path.join(root, file));
+    }
+  });
+
+  test("and not contradicted beside a review that keeps", async () => {
+    const offered = async (others: Record<string, unknown>[]) =>
+      (
+        await acceptedVerdicts(
+          root,
+          name("showName", "keep"),
+          false,
+          others,
+          deps,
+        )
+      )?.verdicts;
+    expect(await offered([name("showName", "keeps")])).toEqual([
+      "keeps",
+      "changes",
+    ]);
+    expect(await offered([name("showName", "contradicted")])).toEqual([
+      "contradicted",
+      "changes",
+    ]);
+    // A review of another requirement holds nothing back.
+    expect(await offered([part("part0", "keeps")])).toContain("contradicted");
+  });
+
+  test("a keeps without its version is left out with the contradiction as the reason", async () => {
+    const refused = await refusal(
+      preview(
+        part("part0", "contradicted", { note: " " }),
+        part("part1", "keeps"),
+      ),
+    );
+    expect(refused.message).toContain(
+      `Review 2: One call cannot record both "contradicted" and "keeps" for ${MANY}:`,
+    );
+    expect(refused.message.match(/One call cannot record both/gu)).toHaveLength(
+      1,
+    );
+  });
+
+  test("lists only the fields a review by itself does not carry as sent", async () => {
+    const note = "the header keeps its filename and its disposition. ".repeat(
+      8,
+    );
+    const refused = await refusal({
+      dryRun: true,
+      reviews: Array.from({ length: 10 }, (_, index) =>
+        part(`part${index}`, "keeps", {
+          note,
+          ...(index === 0
+            ? { verdict: "holds", requestQuote: "Only these words." }
+            : {}),
+        }),
+      ),
+    });
+    const said = refused.message
+      .split("\n")
+      .find((line) => line.includes("does not take these as sent")) as string;
+    expect(said).toContain('reviews[0].verdict = "holds"');
+    expect(said).not.toContain("reviews[0].note");
+    expect(said).not.toContain("reviews[0].symbol");
+    expect(said).not.toContain("reviews[0].requestQuote");
+  }, 60_000);
 });

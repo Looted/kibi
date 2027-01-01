@@ -1128,7 +1128,26 @@ describe("what the guidance says of a requirement and its code", () => {
       ["assumptions", assumption],
     ] as const) {
       const { root } = workspace("none");
-      record(root, folder, base);
+      if (folder === "assumptions") record(root, folder, base);
+      // A holds confirms the record at the path Kibi writes it to.
+      else
+        write(
+          root,
+          codeContradictionPath(
+            "REQ-key-expiry",
+            "src/keys.ts",
+            "expireKey",
+          ) as string,
+          JSON.stringify({
+            version: 1,
+            requirementId: "REQ-key-expiry",
+            sourceFile: "src/keys.ts",
+            symbol: "expireKey",
+            statementHash: firmEditStatementHash(STATEMENT),
+            recordedAt: "2026-11-16T10:00:00.000Z",
+            ...base,
+          }),
+        );
       expect((await guidance(root))?.allowedVerdicts).toContain("holds");
     }
   });

@@ -643,7 +643,7 @@ export function addTool<TProlog>(
       if (businessInputSchema !== undefined) {
         businessArgs = withInputAliases(businessArgs, businessInputSchema);
       }
-      let inputError =
+      const inputError =
         businessInputSchema === undefined
           ? undefined
           : canonicalInputError(
@@ -653,23 +653,25 @@ export function addTool<TProlog>(
               inputRecovery,
             );
       // A refusal is worded again with what the workspace says about it.
-      // rationale: a valid call worded again is still valid, so asking the
-      // workspace for it would only cost the reads.
-      // Stryker disable next-line ConditionalExpression
-      if (inputError !== undefined && inputRecovery?.informed !== undefined)
-        inputError = canonicalInputError(
-          businessArgs,
-          businessInputSchema as object,
-          name,
-          await inputRecovery.informed(businessArgs, resolveWorkspaceRoot()),
-        );
+      const informed = inputRecovery?.informed;
       const handlerPromise =
         inputError === undefined
           ? executeOperation(observed.runtime, operationSpec, businessArgs, {
               signal: controller.signal,
               ...(onProgress ? { onProgress } : {}),
             })
-          : Promise.reject(inputError);
+          : informed === undefined
+            ? Promise.reject(inputError)
+            : informed(businessArgs, resolveWorkspaceRoot()).then((recovery) =>
+                Promise.reject(
+                  canonicalInputError(
+                    businessArgs,
+                    businessInputSchema as object,
+                    name,
+                    recovery,
+                  ),
+                ),
+              );
       trackedRequests.set(requestId, handlerPromise);
       let resetAttempted = false;
       let resetSucceeded = false;

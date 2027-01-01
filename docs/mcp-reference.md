@@ -1200,8 +1200,13 @@ of the current statement's hash, up to the full hash, is accepted too. A
 `holds` review with no open contradiction is refused with the `contradicted`
 call to send first and the `holds` call to send after it. A review refused over
 its verdict or a missing `conflictQuestion` carries the review to send instead,
-with a `<placeholder>` for each value only the caller can supply; where Kibi has
-none to send, the refusal says so and leaves it out. It is the retry input, or,
+with a `<placeholder>` for each value only the caller can supply. Every verdict
+it offers, and every verdict `kb_check` or the commit gate names, is one Kibi
+would take in that call: each is put to the check a sent review gets. Where Kibi
+has none to send, the refusal leaves the review out and says what to do first:
+code recorded as `contradicted` that is in no commit yet must be committed
+before an `assumption` can name it, and nothing is sent until then. It is the
+retry input, or,
 when the retry of the whole call would be over 2000 characters, one call listed
 beside each refused review. A field that still holds one of Kibi's placeholders
 is refused and records nothing. Where no symbol of the file implements the requirement,

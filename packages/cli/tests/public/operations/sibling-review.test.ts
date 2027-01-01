@@ -26,6 +26,7 @@ import {
   type FirmEditReviewEntry,
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
+  acceptedVerdicts,
   executeReviewFirmEdit,
 } from "../../../src/public/operations/firm-edit-review.js";
 import {
@@ -1144,6 +1145,11 @@ describe("the retry of a refused sibling review", () => {
 
   test("asks for a firm-edit review where the symbol has no sibling rules", async () => {
     const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-new.md",
+      requirement("REQ-new", "firmness: firm\n"),
+    );
     known = knowledge().map((result) =>
       result.entity.id === "REQ-evidence"
         ? { entity: entity("REQ-evidence", "req"), relationships: [] }
@@ -1152,7 +1158,11 @@ describe("the retry of a refused sibling review", () => {
     const rejection = await executeReviewFirmEdit(
       { reviews: [holds()] },
       context(root),
-      deps,
+      // The firm review the retry offers needs the symbol to implement it.
+      {
+        ...deps,
+        symbolsOf: async () => [{ ...BULK_SYMBOL, reqLinks: ["REQ-new"] }],
+      },
     ).then(
       () => undefined,
       (error: unknown) => error as KbRejection,
@@ -1219,5 +1229,124 @@ describe("the retry of a refused sibling review", () => {
         }),
       ],
     });
+  });
+});
+
+describe("the sibling verdicts Kibi offers", () => {
+  const offered = async (
+    review: Record<string, unknown>,
+    results: ExtractionResult[] = knowledge(),
+  ) => {
+    const root = workspace();
+    known = results;
+    return (
+      await acceptedVerdicts(
+        root,
+        {
+          requirementId: "REQ-evidence",
+          sourceFile: "src/bulk.ts",
+          symbol: "bulk",
+          ...review,
+        },
+        false,
+        [],
+        deps,
+      )
+    )?.verdicts;
+  };
+
+  test("are those the sibling check would take", async () => {
+    expect(await offered({})).toEqual([
+      "sibling_holds",
+      "sibling_not_applicable",
+    ]);
+  });
+
+  test("leave sibling_holds out where no test covers the symbol", async () => {
+    expect(
+      await offered(
+        {},
+        knowledge().map((result) =>
+          result.entity.id === "SYM-bulk"
+            ? bulk([{ type: "implements", to: "REQ-new" }])
+            : result,
+        ),
+      ),
+    ).toEqual(["sibling_not_applicable"]);
+  });
+
+  test("and where what covers it is no test in the knowledge base", async () => {
+    expect(
+      await offered(
+        {},
+        knowledge().filter((result) => result.entity.id !== "TEST-a"),
+      ),
+    ).toEqual(["sibling_not_applicable"]);
+  });
+
+  test("take a test id with spaces around it", async () => {
+    const root = workspace();
+    known = knowledge();
+    const done = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [holds({ testId: " TEST-a " })] },
+      context(root),
+      deps,
+    );
+    expect(done).toBeDefined();
+  });
+
+  /** A refused sibling call for a rule that is no sibling of bulk. */
+  const refused = async (implemented: string[]) => {
+    const root = workspace();
+    for (const id of implemented.filter((each) => each !== "REQ-gone"))
+      write(
+        root,
+        `.kb/requirements/${id}.md`,
+        requirement(id, "firmness: firm\n"),
+      );
+    // No requirement shares a subject, so there is no sibling to name.
+    known = knowledge().flatMap((result) => {
+      if (result.entity.id === "REQ-evidence")
+        return [{ entity: entity("REQ-evidence", "req"), relationships: [] }];
+      if (result.entity.id !== "SYM-bulk") return [result];
+      return [
+        bulk([
+          ...implemented.map((to) => ({ type: "implements", to })),
+          { type: "covered_by", to: "TEST-a" },
+        ]),
+      ];
+    });
+    return executeReviewFirmEdit({ reviews: [holds()] }, context(root), {
+      ...deps,
+      symbolsOf: async () => [{ ...BULK_SYMBOL, reqLinks: implemented }],
+    }).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+  };
+
+  test("with the firm verdicts taken for every requirement to choose", async () => {
+    const both = await refused(["REQ-new", "REQ-other"]);
+    expect(both?.message).toContain(
+      "shares a subject with REQ-new, REQ-other.",
+    );
+    expect(both?.message).toContain(
+      "(for a firm-edit review, use a verdict Kibi offers for it)",
+    );
+    expect(both?.message).not.toContain("nothing to send");
+    expect(both?.retry?.input.reviews).toMatchObject([
+      {
+        requirementId: "<one of REQ-new, REQ-other>",
+        verdict: "<keeps | changes | contradicted>",
+      },
+    ]);
+  });
+
+  test("and none where one of them takes none", async () => {
+    const one = await refused(["REQ-new", "REQ-gone"]);
+    expect(one?.retry).toBeUndefined();
+    expect(one?.message).toContain(
+      "REQ-gone is not a requirement in .kb/requirements. There is nothing to send now: do what the reason above says first.",
+    );
   });
 });

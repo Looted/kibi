@@ -272,6 +272,11 @@ export async function planSiblingReview(
   deps: SiblingReviewDeps,
   recordedAt: string,
   staged: boolean,
+  /**
+   * Given when judging a verdict Kibi may offer: the test a sibling_holds
+   * names is the caller's, so any that covers the symbol stands for it.
+   */
+  probing = false,
 ): Promise<PlannedSiblingReview> {
   const requirementId = entry.requirementId.trim();
   const name = entry.symbol.trim();
@@ -346,7 +351,7 @@ export async function planSiblingReview(
     const siblingIds = siblings.map((sibling) => sibling.id);
     const message = `${requirementId} is not a sibling rule of ${name}: ${
       siblingIds.length === 0
-        ? `no other current requirement shares a subject with ${implemented.join(", ")}. sibling_holds and sibling_not_applicable apply only to sibling-rule findings (requirements sharing a subject fact with what ${name} implements); send no sibling review for ${name} (for a firm-edit review, use keeps, changes, or contradicted).`
+        ? `no other current requirement shares a subject with ${implemented.join(", ")}. sibling_holds and sibling_not_applicable apply only to sibling-rule findings (requirements sharing a subject fact with what ${name} implements); send no sibling review for ${name} (for a firm-edit review, use a verdict Kibi offers for it).`
         : `the siblings are ${siblingIds.join(", ")}.`
     }`;
     // With no sibling to choose, the review left to send is a firm edit's.
@@ -358,7 +363,11 @@ export async function planSiblingReview(
         : { verdict: placeholder("keeps | changes | contradicted") }),
     });
   }
-  const testId = entry.testId?.trim();
+  const testId = probing
+    ? record.relationships.find(
+        (relationship) => relationship.type === "covered_by",
+      )?.to
+    : entry.testId?.trim();
   if (entry.verdict === "sibling_holds") {
     if (!testId)
       refuse(

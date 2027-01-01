@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "The retry still carries every review Kibi can send, with each fix applied and a placeholder for each value only the caller gives; it is left out only when nothing is left to send. The removed identity check was always true once a review was refused.",
+  "note": "The retry still carries every review Kibi would take, with each fix applied and a placeholder for each value only the caller gives; it is left out only when none would be accepted, and the refusal says so.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:8efd33c783e333cad643e667c6669cfbc838ec35ecf1898ca413b57ad3cbfd80",
-  "startLine": 1932,
-  "endLine": 1967,
+  "codeHash": "sha256:fb0d09b09c60df4ce2c1b2eac29de24c5afc1f7d7585325be7da1ba0fbfcc4f8",
+  "importsHash": "sha256:b391c5c878fe79dca77c4b13fdc275aa766d5a9c73a68b992eb0f5dbc1407a09",
+  "startLine": 2077,
+  "endLine": 2112,
   "codeLines": 33,
-  "recordedAt": "2027-01-01T01:01:42.577Z"
+  "recordedAt": "2027-01-01T13:15:36.325Z"
 }

@@ -55,13 +55,13 @@ function explainReviews(
     schema,
   );
   const taken = refused.flatMap((index) => {
-    const verdicts = accepted.get(index);
-    return verdicts === undefined
+    const offered = accepted.get(index);
+    return offered === undefined
       ? []
       : [
-          verdicts.length === 0
-            ? `reviews[${index}]: Kibi takes no verdict for this symbol now, so the retry leaves it out.`
-            : `reviews[${index}].verdict: Kibi takes ${verdicts.join(", ")} for this review.`,
+          offered.verdicts.length === 0
+            ? `reviews[${index}]: there is nothing to send now, so the retry leaves it out. ${offered.refusal}`
+            : `reviews[${index}].verdict: Kibi takes ${offered.verdicts.join(", ")} for this review.`,
         ];
   });
   const tooLarge =
@@ -84,8 +84,13 @@ function explainReviews(
   };
 }
 
+/** The verdicts Kibi would take for one review. */
+type OfferedVerdicts = NonNullable<
+  Awaited<ReturnType<typeof acceptedVerdicts>>
+>;
+
 /** The verdicts taken for each review whose verdict the schema refused. */
-type Accepted = ReadonlyMap<number, readonly string[]>;
+type Accepted = ReadonlyMap<number, OfferedVerdicts>;
 
 /** A verdict Kibi asks for: missing, or not one of the schema's. */
 const ASKS_VERDICT = /^<(?:one of [^<>]*|verdict)>$/u;
@@ -96,9 +101,10 @@ const ASKS_VERDICT = /^<(?:one of [^<>]*|verdict)>$/u;
  */
 function narrowed(
   review: unknown,
-  verdicts: readonly string[] | undefined,
+  offered: OfferedVerdicts | undefined,
 ): unknown {
-  if (verdicts === undefined) return review;
+  if (offered === undefined) return review;
+  const { verdicts } = offered;
   return verdicts.length === 0
     ? undefined
     : { ...(review as object), verdict: `<one of ${verdicts.join(", ")}>` };
@@ -128,7 +134,7 @@ function reviewRecovery(accepted: Accepted): InputRecovery {
     refineRetry: (retry) => withAccepted(retry, accepted),
     // With every review left out there is nothing to send.
     ...(accepted.size > 0 &&
-    [...accepted.values()].every((verdicts) => verdicts.length === 0)
+    [...accepted.values()].every(({ verdicts }) => verdicts.length === 0)
       ? { noRetry: true }
       : {}),
   };
@@ -141,16 +147,17 @@ async function informedRecovery(
 ): Promise<InputRecovery> {
   const sent = normalizeReviewInput({ ...input }).input;
   const reviews = Array.isArray(sent.reviews) ? sent.reviews : [];
-  const accepted = new Map<number, readonly string[]>();
+  const accepted = new Map<number, OfferedVerdicts>();
   for (const [index, review] of reviews.entries()) {
     const entry = Object(review) as Record<string, unknown>;
     // Where the workspace cannot be read, the refusal stands as it was.
-    const verdicts = await acceptedVerdicts(
+    const offered = await acceptedVerdicts(
       workspaceRoot,
       entry,
       sent.staged === true,
+      reviews.map(Object),
     ).catch(() => undefined);
-    if (verdicts !== undefined) accepted.set(index, verdicts);
+    if (offered !== undefined) accepted.set(index, offered);
   }
   return reviewRecovery(accepted);
 }
