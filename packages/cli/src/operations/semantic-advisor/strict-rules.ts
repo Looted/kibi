@@ -285,6 +285,21 @@ export function detectSourceShape(
 const UNSTATED_EXPIRY =
   /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would|will|must|shall|should)\b|n['’]t\b/i;
 
+/**
+ * A modifier whose negation or modal does not govern `expire`: `with no
+ * activity`, `that can be refreshed`.
+ */
+const SUBJECT_MODIFIER =
+  /\bwith\s+no\s+[\w-]+|\b(?:that|which|who)\s+(?:can|cannot|could|may|might|must|shall|should|will|would)\s+(?:not\s+)?be\s+[\w-]+(?:ed|en)\b/i;
+
+/**
+ * A subject that holds another clause: a second `expire`, a clause
+ * connective, or `and`/`or` with words before it that can hold a verb.
+ * `Sessions and tokens` stays one phrase.
+ */
+const COMPOUND_EXPIRY_SUBJECT =
+  /;|[.!?]\s|\b(?:but|whereas|yet|because|then|expires?)\b|\swhile\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
+
 export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
@@ -293,7 +308,13 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
   );
-  if (expiry && !UNSTATED_EXPIRY.test(expiry.subject)) {
+  if (
+    expiry &&
+    !COMPOUND_EXPIRY_SUBJECT.test(expiry.subject) &&
+    !expiry.subject
+      .split(SUBJECT_MODIFIER)
+      .some((part) => UNSTATED_EXPIRY.test(part))
+  ) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
