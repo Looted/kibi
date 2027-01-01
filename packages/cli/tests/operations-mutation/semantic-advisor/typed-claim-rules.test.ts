@@ -1484,7 +1484,7 @@ describe("a scope beside the subject", () => {
 
 describe("capitals followed by numbers", () => {
   test.each(
-    "ISO IEC RFC AES SHA RSA BCP FIPS PEP HS ES PS TLS SSL UTF IEEE NIST OWASP PCI SOC X ECDSA ED".split(
+    "ISO IEC RFC AES SHA RSA BCP FIPS PEP HS ES PS TLS SSL UTF IEEE NIST OWASP PCI SOC X ECDSA ED UUID ULID GUID POSIX".split(
       " ",
     ),
   )("name a standard after %s", (prefix) => {
@@ -1506,7 +1506,6 @@ describe("capitals followed by numbers", () => {
     "ADR-12",
     "TEST-7",
     "JIRA-4521",
-    "UUID-4",
     "AAES-256",
     "SHA-256-v2",
     "my-SHA-256",
