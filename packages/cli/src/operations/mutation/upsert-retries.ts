@@ -23,6 +23,7 @@ import {
   withReasonFieldsMoved,
 } from "./reason-placement.js";
 import { RELATIONSHIP_SOURCE_MISMATCH_ISSUE } from "./relationships.js";
+import { retrySymbol, withoutSchemaPlanned } from "./schema-links.js";
 import { storedEntityLookup } from "./stored-entity.js";
 import {
   factKindShapeHints,
@@ -67,6 +68,8 @@ type UpsertRetryContext = Readonly<{
         behavioralCount?: number;
         resolves: (symbol: string) => boolean;
         unplannable?: true;
+        /** A schema's offered names, nearest first, never reordered. */
+        choices?: (symbol: string) => readonly string[];
       }>
     | undefined
   >;
@@ -648,6 +651,7 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
   },
   implemented_by_unresolved: async ({
     input,
+    context,
     resolveFileDeclarations,
     symbolChoice,
   }) => {
@@ -677,17 +681,19 @@ export const UPSERT_RETRY_HANDLERS: Readonly<
                 ),
               }
             : {}),
-          symbol: symbolChoice(
-            declared.names,
-            entry.symbol,
-            declared.behavioralCount,
-          ),
+          symbol: retrySymbol(declared, entry.symbol, symbolChoice),
         };
       }),
     );
-    if (!fixed.some((entry, index) => entry !== wanted[index]))
+    // A refusal that no symbol explains (the wrong entity type) has no fix.
+    // A planned schema object whose name is known only needs "planned" gone.
+    const retry = { ...input, implementedBy: fixed };
+    if (
+      !fixed.some((entry, index) => entry !== wanted[index]) &&
+      withoutSchemaPlanned(retry, context.workspaceRoot) === retry
+    )
       return undefined;
-    return { retry: { ...input, implementedBy: fixed } };
+    return { retry };
   },
   [SYMBOL_BATCH_ISSUE.rule]: async ({ input }) => {
     const {
@@ -879,7 +885,8 @@ export async function buildUpsertRetryForIssues(
     if (built !== undefined) {
       return retryAction(
         "kb_upsert",
-        built.retry,
+        // No offered retry keeps "planned" on an entry of a schema.
+        withoutSchemaPlanned(built.retry, ctx.context.workspaceRoot),
         built.reason ?? RETRY_REASON,
       );
     }

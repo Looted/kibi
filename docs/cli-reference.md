@@ -1074,6 +1074,16 @@ comment lines that holds a PowerShell help keyword (`# .SYNOPSIS`), an LDoc
 or Ruby heredoc, an unclosed string, a `.pl` file that is not clearly Prolog) is
 compared as written, as are files Kibi reads whole (CSS, SQL, JSON).
 
+In JS and TS files, imports are judged by the code that uses them. A declaration
+that uses an imported name needs a review when a change binds that name to
+another module or export, and its receipt records what its imported names stand
+for. Top-level variables that take a module or one of its exports by name from
+`require` or `await import` count as imports here. A name
+the file declared itself and now imports counts as a move, not a swap. A record
+that stands for a whole file needs none when the change only
+reorders imports or adds or removes imports nothing uses; `kibi check` notes it
+(`firm_edit_import_only_skipped`).
+
 **Syntax:**
 ```bash
 kibi review-firm-edit --input <path|->

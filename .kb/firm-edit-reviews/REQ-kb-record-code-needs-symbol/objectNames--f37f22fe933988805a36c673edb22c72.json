@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-code-needs-symbol",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "objectNames",
+  "verdict": "keeps",
+  "note": "It supplies the list for an entry that names only a schema migration: every object name, columns after the rest, and it picks none.",
+  "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
+  "codeHash": "sha256:c783802891b8dd86b4f50b39e5200042c8b2541802369e31fe1dab51a4e6972e",
+  "startLine": 195,
+  "endLine": 203,
+  "recordedAt": "2026-12-31T23:52:00.038Z"
+}

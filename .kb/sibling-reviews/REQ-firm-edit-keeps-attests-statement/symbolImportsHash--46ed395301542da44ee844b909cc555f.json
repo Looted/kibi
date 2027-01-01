@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "symbolImportsHash",
+  "verdict": "not_applicable",
+  "note": "symbolImportsHash hashes what the imported names of one declaration stand for; it neither accepts a verdict nor shows any statement.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:849694d747709d8e0e45bad8834e70c1a55d02604b5bc7add880fdb420abfce0",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-targets",
+  "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
+  "symbol": "readMigrationSchema",
+  "verdict": "holds",
+  "testId": "TEST-kibi-schema-object-link",
+  "note": "It returns the objects the whole entry's migrations leave, which the name lookup accepts or refuses over.",
+  "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
+  "codeHash": "sha256:b6f9899349dd423f6be0c7296a703fa887fbfbd780e78f86ddad4055186cb32c",
+  "recordedAt": "2026-12-31T15:37:48.558Z"
+}

@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b063af8c3b1c
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-object-link
+    to: FACT-NEG-kibi-schema-object-link
+    created_at: 2026-12-31T13:24:14.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d39196c87fea

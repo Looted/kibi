@@ -328,3 +328,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e6ac1bf5e46f
+  - type: specified_by
+    from: REQ-kibi-schema-object-link-targets
+    to: SCEN-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:28.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b165cc760d13
+  - type: verified_by
+    from: REQ-kibi-schema-object-link-targets
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:28.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5fc40c92427
+  - type: constrains
+    from: REQ-kibi-schema-object-link-targets
+    to: FACT-SUBJ-kibi-schema-object-links
+    created_at: 2026-12-31T13:22:09.927Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ece37c0ba0a0
+  - type: requires_property
+    from: REQ-kibi-schema-object-link-targets
+    to: FACT-kibi-schema-object-link-targets
+    created_at: 2026-12-31T13:22:09.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab44248660dd
+  - type: specified_by
+    from: REQ-kibi-schema-object-link-targets
+    to: SCEN-NEG-kibi-schema-object-link
+    created_at: 2026-12-31T13:24:19.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8edb3405aa1

@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only the FAQ language list gains Objective-C++; publishing, report path, rendering from docs and link checks are untouched.",
+  "note": "One sentence about linking to database objects was added to an answer on the landing page; publishing paths, rendering from docs/ and the link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:044282937333a6f7fb24b8ac79d67136f5988ae2d8c393c13f95e2d11fb3bed1",
+  "codeHash": "sha256:cc070db44f0c929a1028f2b059c8c5934864872742faf9637b0593b693d9496a",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-30T06:36:51.098Z"
+  "recordedAt": "2026-12-31T10:53:14.510Z"
 }

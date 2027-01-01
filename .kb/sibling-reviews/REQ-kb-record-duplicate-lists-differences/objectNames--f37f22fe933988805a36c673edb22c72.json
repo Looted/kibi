@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-lists-differences",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "objectNames",
+  "verdict": "not_applicable",
+  "note": "It only orders a schema's object names for a list; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:fddf16b7029f18989f127349a263daaf0295fc192c8db3860cc6a7cb8db6a2bf",
+  "codeHash": "sha256:c783802891b8dd86b4f50b39e5200042c8b2541802369e31fe1dab51a4e6972e",
+  "recordedAt": "2026-12-31T23:08:26.238Z"
+}

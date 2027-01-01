@@ -3,9 +3,10 @@
   "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
-  "verdict": "not_applicable",
-  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide the gate verdict carried in a review result.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-import-change",
+  "note": "The changed-files verdict is built from these options, so it sees swapped imports exactly as the commit check does.",
   "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
-  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
-  "recordedAt": "2026-12-29T05:05:04.113Z"
+  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

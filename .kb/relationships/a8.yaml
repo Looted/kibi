@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e323601bb9a4
+  - type: implements
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: REQ-kibi-staged-firm-edit-gate-imports
+    created_at: 2026-12-31T22:08:37.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c01984a558a
+  - type: covered_by
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:37:35.840Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c65bf3efca89

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-record",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "nearestNames",
+  "verdict": "not_applicable",
+  "note": "It orders object names offered when a name is unknown and chooses no symbol record.",
+  "statementHash": "sha256:ed2425a29145cabaca905cc86529e3dfb7ff181e8c69795011217ecb3c12c147",
+  "codeHash": "sha256:9dea61495d2501381dc311f0f8ef802a70befafeffa985d8e5ffe5b437370860",
+  "recordedAt": "2026-12-31T17:58:02.783Z"
+}

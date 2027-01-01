@@ -7,6 +7,6 @@
   "testId": "TEST-upsert-derives-fact-keys",
   "note": "Its source-mismatch handler still offers the reversed relationship as the retry; this change left that handler as it was.",
   "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
-  "codeHash": "sha256:f22ad09e2d23e7cc5acc028471a4aa7123d08a810f157e1cce8c117cc3dc8551",
-  "recordedAt": "2026-12-31T09:39:06.991Z"
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }
