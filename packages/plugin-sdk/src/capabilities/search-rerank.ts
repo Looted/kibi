@@ -75,10 +75,10 @@ export interface SearchRerankInput {
   readonly contextPaths?: readonly string[];
   /**
    * Files with uncommitted edits in the workspace, relative to its root, read
-   * when called. Evidence for a label beside `contextPaths`; not named by the
-   * caller.
+   * on the first call and the same on later ones. Evidence for a label beside
+   * `contextPaths`; not named by the caller.
    */
-  editedPaths?(): readonly string[];
+  editedPaths?(): Promise<readonly string[]>;
 }
 
 /** The name of the lowest confidence band. */

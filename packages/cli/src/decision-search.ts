@@ -575,7 +575,7 @@ export async function searchDecisions(
     ...(input.paths && input.paths.length > 0
       ? { contextPaths: input.paths }
       : {}),
-    editedPaths: () => editedFiles(path.resolve(workspaceRoot)),
+    editedPaths: once(() => editedFiles(path.resolve(workspaceRoot))),
   });
   const retrieval = retrieve(index, {
     ...slotted,

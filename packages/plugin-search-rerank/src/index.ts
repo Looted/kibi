@@ -388,12 +388,13 @@ export function createSearchRerank(
     logits: readonly number[],
     order: readonly string[],
     input: SearchRerankInput,
+    edited: readonly string[],
   ) => {
     const absent = absentProbability(logits, stats, params);
     let band = bandOf(absent, params);
     const system = platform.split("-")[0] as string;
     const files = contextFiles(
-      [...(input.contextPaths ?? []), ...(input.editedPaths?.() ?? [])],
+      [...(input.contextPaths ?? []), ...edited],
       input.workspaceRoot,
       system,
     );
@@ -454,6 +455,8 @@ export function createSearchRerank(
       // rationale: the value is read only after it was replaced.
       // Stryker disable next-line ArrayDeclaration
       let labelled: number[] = [];
+      // Read beside the scoring; a host that cannot list them names none.
+      const edited = input.editedPaths?.().catch(() => undefined);
       try {
         const documents = candidates.map((c: SearchRerankCandidate) => c.text);
         const score = scorerFor(directory);
@@ -480,6 +483,7 @@ export function createSearchRerank(
                 labelled,
                 ranked,
                 input,
+                (await edited) ?? [],
               ),
             }
           : {}),

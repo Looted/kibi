@@ -24,7 +24,7 @@
  * in it.
  */
 
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 
 /** Most edited files a search anchors on. */
 export const MAX_EDITED_FILES = 200;
@@ -36,27 +36,31 @@ const LISTINGS: readonly (readonly string[])[] = [
   ["ls-files", "--others", "--exclude-standard", "-z"],
 ];
 
+/** The names one Git listing prints; none when Git cannot answer. */
+function list(cwd: string, args: readonly string[]): Promise<string[]> {
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      [...args],
+      { cwd, timeout: 3_000, maxBuffer: 16 * 1024 * 1024 },
+      (error, stdout) => resolve(error ? [] : stdout.split("\0")),
+    );
+  });
+}
+
 /**
  * Workspace-relative files with uncommitted changes: staged, unstaged and new
  * files Git does not ignore, without the knowledge base's own. Empty outside a
- * Git work tree.
+ * Git work tree. The listings run side by side and never block the process.
  */
-export function editedFiles(workspaceRoot: string): string[] {
-  const files = new Set<string>();
-  for (const listing of LISTINGS) {
-    // Both commands name files from the directory they run in, and `ls-files`
-    // lists only those below it.
-    const done = spawnSync("git", [...listing], {
-      cwd: workspaceRoot,
-      encoding: "utf8",
-      timeout: 3_000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    if (done.status !== 0) continue;
-    for (const file of done.stdout.split("\0")) {
-      if (file !== "" && !file.startsWith(".kb/")) files.add(file);
-      if (files.size === MAX_EDITED_FILES) return [...files];
-    }
-  }
-  return [...files];
+export async function editedFiles(workspaceRoot: string): Promise<string[]> {
+  // Both commands name files from the directory they run in, and `ls-files`
+  // lists only those below it.
+  const listed = await Promise.all(
+    LISTINGS.map((listing) => list(workspaceRoot, listing)),
+  );
+  const files = new Set(
+    listed.flat().filter((file) => file !== "" && !file.startsWith(".kb/")),
+  );
+  return [...files].slice(0, MAX_EDITED_FILES);
 }

@@ -56,14 +56,14 @@ afterAll(() => {
 });
 
 describe("the files a search anchors on", () => {
-  test("is empty in a clean tree and outside Git", () => {
-    expect(editedFiles(repo)).toEqual([]);
+  test("is empty in a clean tree and outside Git", async () => {
+    expect(await editedFiles(repo)).toEqual([]);
     const plain = directory();
     write(plain, "a.ts");
-    expect(editedFiles(plain)).toEqual([]);
+    expect(await editedFiles(plain)).toEqual([]);
   });
 
-  test("names the workspace's uncommitted edits from its own root", () => {
+  test("names the workspace's uncommitted edits from its own root", async () => {
     const member = path.join(repo, "member");
     write(repo, "member/src/staged.ts", "y\n");
     git(repo, "add", "member/src/staged.ts");
@@ -73,32 +73,32 @@ describe("the files a search anchors on", () => {
     write(repo, "member/ignored.ts");
     write(repo, "member/.kb/requirements/REQ-a.md");
     write(repo, "outside.ts", "y\n");
-    expect(editedFiles(member).sort()).toEqual([
+    expect((await editedFiles(member)).sort()).toEqual([
       "src/changed.ts",
       "src/deleted.ts",
       "src/new.ts",
       "src/staged.ts",
     ]);
-    expect(editedFiles(member)[0]).toBe("src/staged.ts");
+    expect((await editedFiles(member))[0]).toBe("src/staged.ts");
   });
 
-  test("counts staged files before the first commit", () => {
+  test("counts staged files before the first commit", async () => {
     const fresh = directory();
     git(fresh, "init", "-q");
     write(fresh, "a.ts");
     git(fresh, "add", "a.ts");
     write(fresh, "b.ts");
-    expect(editedFiles(fresh)).toEqual(["a.ts", "b.ts"]);
+    expect(await editedFiles(fresh)).toEqual(["a.ts", "b.ts"]);
   });
 
-  test("keeps at most the cap, tracked edits first", () => {
+  test("keeps at most the cap, tracked edits first", async () => {
     const many = directory();
     git(many, "init", "-q");
     write(many, "z.ts");
     git(many, "add", "z.ts");
     for (let at = 0; at < MAX_EDITED_FILES + 5; at += 1)
       write(many, `new/${at}.ts`);
-    const files = editedFiles(many);
+    const files = await editedFiles(many);
     expect(MAX_EDITED_FILES).toBe(200);
     expect(files).toHaveLength(MAX_EDITED_FILES);
     expect(files[0]).toBe("z.ts");

@@ -624,7 +624,7 @@ describe("the code anchor of an answer", () => {
       return plugin.rerank({
         ...base,
         ...(named ? { contextPaths: named } : {}),
-        editedPaths: () => files,
+        editedPaths: async () => files,
       });
     };
     expect(await edited(undefined, "src/a.ts")).toMatchObject({
@@ -640,6 +640,15 @@ describe("the code anchor of an answer", () => {
       expect(await edited(undefined, ...files)).toMatchObject({
         confidence: "low confidence",
       });
+  });
+
+  test("labels without edited files a host cannot list", async () => {
+    const { plugin } = setup({ bands: forced(5) });
+    const answer = await plugin.rerank({
+      ...input(),
+      editedPaths: () => Promise.reject(new Error("no git")),
+    });
+    expect(answer).toMatchObject({ confidence: "low confidence" });
   });
 
   test("reads no requirements when the search names no file", async () => {

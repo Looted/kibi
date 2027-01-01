@@ -5,8 +5,8 @@
   "symbol": "editedFiles",
   "verdict": "holds",
   "testId": "TEST-search-confidence-anchor",
-  "note": "editedFiles only widens the files whose code links may raise the band afterwards; the band itself is still computed from the fitted parameters and null scores.",
+  "note": "editedFiles only widens the files whose code links may raise the band afterwards; the band is still computed from fitted parameters and null scores.",
   "statementHash": "sha256:57f41a91eda7e24a53c8b1fe90a11c615357dbbf626cfec8c12a69c818a9f414",
-  "codeHash": "sha256:83880095a6b3fc88ad0a24bcc5d6d3e388fc0d2fbe03ada24447c3998d7c81bb",
-  "recordedAt": "2027-01-01T09:59:58.221Z"
+  "codeHash": "sha256:38d6809db7a08e870357244009dc4ef36338bd6c4ce31e4c107b8a521b1c7715",
+  "recordedAt": "2027-01-01T11:25:18.426Z"
 }
