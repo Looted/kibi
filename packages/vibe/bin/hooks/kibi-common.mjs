@@ -8,10 +8,6 @@ import { spawn } from "node:child_process";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isKibiWorkspace, resolveWorkspace } from "../kibi-runtime.mjs";
-import { ensureGitOnPath } from "./kibi-guard.mjs";
-
-// Every hook reads Git, which may not be on the host's PATH.
-ensureGitOnPath();
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIBI_RUNNER = join(HERE, "..", "kibi.mjs");
