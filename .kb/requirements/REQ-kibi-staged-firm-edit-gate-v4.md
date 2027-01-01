@@ -1,5 +1,5 @@
 ---
-title: kibi check --staged blocks an edit of firm code until it keeps the rule or an open assumption covers it
+title: Staged firm edits need a review, including import swaps
 status: open
 priority: must
 required_evidence: tested
@@ -113,6 +113,7 @@ logic_claims:
   - CLAIM-92C0CC5B96169A4E
 id: REQ-kibi-staged-firm-edit-gate-v4
 type: req
+approval_ref: Piotr answered "Yes." on 2027-01-01T09:41:23Z when asked to rename this rule's title to "Staged firm edits need a review, including import swaps".
 ---
 Apart from the exceptions below, kibi check --staged must block a staged change inside a symbol that implements a current firm requirement unless a matching keeps receipt exists for that requirement and symbol. kibi check --staged must not treat a change inside a symbol's code in any language Kibi reads as an edit of firm code when the symbol's code is the same before and after with plain comments removed. A comment is plain only when it is a line comment, or a block comment that opens and closes on one line, whose marker is followed by a space and prose with no directive punctuation or tool keyword; documentation comments, multi-line block comments, decorators and comments before the file's first declaration are always code. kibi check --staged must also treat a JS or TS declaration as edited when the change binds a value name the declaration uses to another module or export, unless the base file declared that name itself (a move). A keeps receipt then counts only if it carries the current imports hash. For a record that stands for a whole JS or TS file, a change that only reorders imports, or adds or removes imports nothing in the file uses, with side-effect imports unchanged, is not an edit of firm code. A changes verdict must keep the change blocked until the requirement is superseded with the person's words in origin.ref, unless an open assumption for the requirement names the symbol. Of the firm-edit review states missing, kept, changes, statement-changed and code-changed, only kept shall let a staged change through, except that a symbol with an open assumption for the requirement passes with a warning in every state.
 
