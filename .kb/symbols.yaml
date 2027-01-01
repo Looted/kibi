@@ -79797,7 +79797,7 @@ symbols:
       - type: implements
         target: REQ-comparison-schema-across-two-git-trees
       - type: implements
-        target: REQ-kibi-firm-edit-receipts
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-schema-sources-nowhere
     title: NOWHERE
     status: active
