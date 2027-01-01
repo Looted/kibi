@@ -244,6 +244,32 @@ describe("dsh plugin", () => {
   });
 });
 
+describe("a choice that opens after the stop reminder", () => {
+  test("is said with the next prompt", async () => {
+    const root = createKibiWorkspace({ mcp: true });
+    const host = await boot();
+    const { agent, steered } = fakeAgent(root);
+    await host.created(agent);
+    await host.call(agent, "edit", {
+      file_path: "src/checkout.ts",
+      old_string: "amount * 100",
+      new_string: "amount * 10",
+    });
+    await host.events.serial("agent/turn-stopping", { agent });
+    expect(steered).toHaveLength(1);
+
+    assumeOnFirmRequirement(root);
+    const step = await host.preStep(agent, "carry on");
+    const waiting = (step.messages ?? []).find(
+      (message) =>
+        (message.source as { summary?: string }).summary ===
+        "Kibi: a choice is waiting for you",
+    );
+    expect(waiting?.content[0]?.text).toContain("Should totals round down?");
+    expect((await host.preStep(agent, "carry on")).messages).toHaveLength(2);
+  });
+});
+
 describe("a pull request while an assumption is open", () => {
   test("is denied before it runs, and allowed without one", async () => {
     const root = createKibiWorkspace({ mcp: true });
