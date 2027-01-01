@@ -54,17 +54,17 @@ proof_contract:
   version: kibi.proof-contract.v1
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b5d174a51a8904482dc62f1c
+    receipt_id: PR-75c3852767499ba4064e91d8
     test_id: TEST-zcode-kibi-plugin-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 2aa1504a66155e972dff70a9a2b65629ef702acc7658dbce8fe4a2d1948d64bf
-    environment_hash: 43ec0910007ec681c2f06f41d999120b08f1e0eb6239deda4cd09a4f467148b1
-    started_at: '2027-01-01T17:56:45.843Z'
-    finished_at: '2027-01-01T17:57:16.021Z'
-    artifact_digest: e632cfbb09051140e8d4333a30e6c26f1eab866a37e858dbccd74526b844e1ce
+    code_snapshot: 46bb15fda681f823bfa3703eed2b7bbcadd9ef27117d6ba16629650c614e5f3c
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2027-01-01T20:24:52.007Z'
+    finished_at: '2027-01-01T20:25:59.089Z'
+    artifact_digest: 6f2cc4582c9c8d80469dbe90bee327ecb1fcae9cee2b6fff9017d377f6416f8b
     contract_hash: 1fd5caba9b52d20ca0ea38ddac95f539e151d42f079957a95332e0af30fae592
-    binding_hash: fc4e57b53852b17434857ae157c87c07ea13e33225ef29509191268fa6d9ab06
+    binding_hash: f5b24b2bdc23589109e59c89ff336291b822f1c1fe9b43c70747e2fb82712200
     fingerprint: 8c87a38e1d24a3250944d7eefef5c7d41082c2250bb8cd58a3f2fd3796941002
     fingerprint_components:
       contract: 1fd5caba9b52d20ca0ea38ddac95f539e151d42f079957a95332e0af30fae592
@@ -90,7 +90,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 3
+              duration_ms: 7
       - symbol_id: SYM-zcode-case-canonicalize-check-source-files
         target: default
         outcome: passed
@@ -100,7 +100,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1
+              duration_ms: 5
       - symbol_id: SYM-zcode-case-unconfigured-workspace-silent
         target: default
         outcome: passed
@@ -110,7 +110,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 0
+              duration_ms: 1
       - symbol_id: SYM-zcode-case-session-state-isolation
         target: default
         outcome: passed
@@ -120,7 +120,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 157
+              duration_ms: 236
       - symbol_id: SYM-zcode-case-canonicalize-workspace-path
         target: default
         outcome: passed
@@ -130,7 +130,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1
+              duration_ms: 4
       - symbol_id: SYM-zcode-case-packed-consumer-install-launch
         target: default
         outcome: passed
@@ -140,7 +140,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 25337
+              duration_ms: 51044
       - symbol_id: SYM-zcode-case-optional-package-contract
         target: default
         outcome: passed
@@ -180,7 +180,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 4
+              duration_ms: 16
       - symbol_id: SYM-zcode-case-hooks-no-kb-mutation
         target: default
         outcome: passed
@@ -190,7 +190,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 4
+              duration_ms: 18
       - symbol_id: SYM-zcode-case-shipped-plugin-payload
         target: default
         outcome: passed
@@ -200,7 +200,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1841
+              duration_ms: 5211
       - symbol_id: SYM-zcode-case-tracked-hook-targets
         target: default
         outcome: passed
@@ -220,7 +220,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 61
+              duration_ms: 454
       - symbol_id: SYM-zcode-case-kb-call-without-workspace
         target: default
         outcome: passed
@@ -230,7 +230,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 1
+              duration_ms: 2
       - symbol_id: SYM-zcode-case-kb-call-names-workspace
         target: default
         outcome: passed
@@ -240,7 +240,7 @@ proof_receipts:
           status: complete
           entries:
             - outcome: passed
-              duration_ms: 0
+              duration_ms: 1
     kind: e2e
     evidence_level: tested
 proof_bindings:

@@ -25,6 +25,7 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { ensureGitOnPath } from "./git-executable.js";
 import type { TelemetryVcs } from "./usage-telemetry.js";
 import {
   type NoGitReason,
@@ -108,11 +109,14 @@ export function missingHooksNote(workspaceRoot: string): string | null {
  * together with the absence of any `.git` entry at or above the root counts.
  */
 export function workspaceWithoutGit(workspaceRoot: string): NoGitReason | null {
-  const probe = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], {
-    cwd: workspaceRoot,
-    encoding: "utf8",
-    timeout: 2000,
-  });
+  const ask = () =>
+    spawnSync("git", ["rev-parse", "--is-inside-work-tree"], {
+      cwd: workspaceRoot,
+      timeout: 2000,
+    });
+  let probe = ask();
+  // Git may be installed without being on this process's PATH.
+  if (probe.error !== undefined && ensureGitOnPath() !== null) probe = ask();
   if (probe.status === 0) return null;
   if (findRepositoryMarker(workspaceRoot) !== null) return null;
   return probe.error === undefined ? "not_a_repository" : "git_unavailable";

@@ -4394,10 +4394,12 @@ symbols:
     sourceFile: packages/cli/src/utils/git-repository-context.ts
     symbol_role: behavioral
     relationships:
-      - type: implements
-        target: REQ-git-hook-effective-install
       - type: covered_by
         target: TEST-git-hook-effective-install
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
       - type: implements
         target: REQ-git-hook-effective-install
   - id: SYM-installGitHooks
@@ -81662,3 +81664,127 @@ symbols:
         target: TEST-kibi-staged-schema-object-gate
       - type: implements
         target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-test-kibi-git-found-outside-path
+    title: Git lookup outside PATH suite
+    status: active
+    sourceFile: packages/agent-core/tests/git-executable.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:34:27.014Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-git-found-outside-path
+  - id: SYM-git-executable-ensure-git-on-path
+    title: ensureGitOnPath
+    sourceFile: packages/agent-core/src/git-executable.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:34:36.260Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-git-executable-git-install-locations
+    title: gitInstallLocations
+    sourceFile: packages/agent-core/src/git-executable.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:34:39.601Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-git-executable-git-lookup-host
+    title: GitLookupHost
+    status: active
+    sourceFile: packages/agent-core/src/git-executable.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:07:52.247Z
+  - id: SYM-cli-vcs-fixtures-cleanup
+    title: cleanup
+    status: active
+    sourceFile: packages/cli/tests/vcs/vcs-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:07:56.172Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-git-required
+      - type: executable_for
+        target: TEST-kibi-no-git-unreadable-repository
+  - id: SYM-cli-vcs-fixtures-hide-git
+    title: hideGit
+    status: active
+    sourceFile: packages/cli/tests/vcs/vcs-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:07:59.970Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-git-required
+      - type: executable_for
+        target: TEST-kibi-no-git-unreadable-repository
+  - id: SYM-git-executable-override-git-lookup
+    title: overrideGitLookup
+    sourceFile: packages/agent-core/src/git-executable.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:08:06.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-usage-telemetry-take-telemetry-notice
+    title: takeTelemetryNotice
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:08:12.655Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-anonymous-usage-telemetry-cli
+      - type: implements
+        target: REQ-first-run-telemetry-notice-name-commit
+  - id: SYM-src-cli-errors-install-git-hint
+    title: installGitHint
+    sourceFile: packages/cli/src/cli-errors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:08:19.163Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-no-git-unreadable-repository
+      - type: implements
+        target: REQ-kibi-no-git-detection-never-inside-repository
+  - id: SYM-git-executable-is-executable-file
+    title: isExecutableFile
+    status: active
+    sourceFile: packages/agent-core/src/git-executable.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:55:08.021Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look

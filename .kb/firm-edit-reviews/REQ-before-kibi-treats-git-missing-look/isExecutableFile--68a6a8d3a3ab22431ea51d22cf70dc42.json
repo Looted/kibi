@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-before-kibi-treats-git-missing-look",
+  "sourceFile": "packages/agent-core/src/git-executable.ts",
+  "symbol": "isExecutableFile",
+  "verdict": "keeps",
+  "note": "The same executable-file check, now exported and taking the platform as a parameter that defaults to the running one; the lookup still searches the install locations and uses the Git that answers --version.",
+  "statementHash": "sha256:3c49cc9d2f24513cbc26e2f76bd80fb796cd89e2c6145bd1abb55a3e4d7e3227",
+  "codeHash": "sha256:8777b8b1146ff8ea1ea4280c1bd05b6b077024869696dec78b282162e159c46a",
+  "importsHash": "sha256:072aef8d69bf0ede3c1fe821fa0f583629b6672816bbb78b4e0402609af92564",
+  "startLine": 98,
+  "endLine": 112,
+  "codeLines": 14,
+  "recordedAt": "2027-01-01T12:55:34.732Z"
+}

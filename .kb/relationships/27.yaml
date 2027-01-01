@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48687ea410af
+  - type: executable_for
+    from: SYM-cli-vcs-fixtures-hide-git
+    to: TEST-kibi-git-required
+    created_at: 2027-01-01T12:08:01.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e2158c0005b
+  - type: executable_for
+    from: SYM-cli-vcs-fixtures-hide-git
+    to: TEST-kibi-no-git-unreadable-repository
+    created_at: 2027-01-01T12:08:01.664Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3db31fd0fc42

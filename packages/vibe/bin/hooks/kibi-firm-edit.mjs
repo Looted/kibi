@@ -14,6 +14,7 @@ import {
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
 import {
+  ensureGitOnPath,
   firmEditBeforeReason,
   kbSchemaGate,
   pullRequestBeforeReason,
@@ -21,6 +22,8 @@ import {
 } from "./kibi-guard.mjs";
 
 try {
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitOnPath();
   recordRoute("hook", "vibe:firm-edit");
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);

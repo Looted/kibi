@@ -20,6 +20,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { Command } from "commander";
 import { errorWasReported } from "./cli-command.js";
@@ -126,6 +127,8 @@ export async function main(): Promise<never> {
   // Unchanged when no enclosing workspace applies; changing to it is a no-op.
   process.chdir(workspace.cwd);
   bootstrapKibiEnvironment();
+  // After the env files: they may set PATH.
+  ensureGitOnPath();
   const startedAt = new Date();
   const program = buildProgram();
   const commandPath = trackCommandPath(program);

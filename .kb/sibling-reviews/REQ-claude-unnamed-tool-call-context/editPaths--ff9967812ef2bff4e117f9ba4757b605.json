@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "editPaths",
   "verdict": "not_applicable",
-  "note": "The function is the same on both merged sides; how a call without tool_use_id gets its context is untouched.",
+  "note": "The function body is unchanged; how a call without tool_use_id gets its context is untouched.",
   "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
-  "codeHash": "sha256:190e2142ea46b17c1ea3856dc97c09546caf3cce2e52764ea2887644298c83ac",
-  "recordedAt": "2026-12-31T17:12:05.198Z"
+  "codeHash": "sha256:c4a82cab1dd100ef9da4bd631e23329d0bfd51ca7e7b0b1117e3f7d169b4e91f",
+  "recordedAt": "2027-01-01T12:10:42.733Z"
 }

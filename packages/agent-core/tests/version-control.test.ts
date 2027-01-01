@@ -15,6 +15,7 @@ import {
   workspaceTelemetryVcs,
   workspaceWithoutGit,
 } from "../src/checkout-hooks";
+import { overrideGitLookup } from "../src/git-executable";
 import {
   NO_GIT_UNAVAILABLE_FEATURES,
   findRepositoryMarker,
@@ -131,6 +132,7 @@ describe("checkoutSessionNote", () => {
   const previousBranch = process.env.KIBI_BRANCH;
   const previousPath = process.env.PATH;
   afterEach(() => {
+    overrideGitLookup({});
     for (const [key, value] of [
       ["GIT_CEILING_DIRECTORIES", previousCeiling],
       ["KIBI_BRANCH", previousBranch],
@@ -166,6 +168,7 @@ describe("checkoutSessionNote", () => {
     const root = outsideGit();
     optIn(root);
     process.env.PATH = path.join(root, "no-bin");
+    overrideGitLookup({ locations: () => [] });
     expect(workspaceWithoutGit(root)).toBe("git_unavailable");
   });
 

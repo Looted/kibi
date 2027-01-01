@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a6cf77ad843b
+  - type: executable_for
+    from: SYM-test-kibi-git-found-outside-path
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T10:34:29.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4251bbe07eca
