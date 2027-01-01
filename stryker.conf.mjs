@@ -1473,8 +1473,12 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/impact/analyzer-sibling-rules.test.ts",
     "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
+  "packages/cli/src/public/impact/import-bindings.ts": [
+    "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
+  ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+    "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
     "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
     "packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",

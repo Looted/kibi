@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "unusedImportOnlyChange",
+  "verdict": "not_applicable",
+  "note": "unusedImportOnlyChange says whether a file differs only in reordered or unused imports; it does not look up requirement documents by id.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:1d20a1a71d8f3bcd8a93cef4f8b1f21ccce9c4ab101b7ef09c1662d2c7289d7f",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

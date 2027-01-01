@@ -8048,6 +8048,26 @@ symbols:
         target: REQ-kibi-advisor-predicate-rules
       - type: covered_by
         target: TEST-mcp-semantic-advisor-preflight
+  - id: SYM-semantic-advisor-strictSuggestion
+    title: strictSuggestion
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:27:40.694Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-strict-modeling-surface
+      - type: covered_by
+        target: TEST-kibi-logical-requirement-coverage
+      - type: covered_by
+        target: TEST-kibi-proposition-complete-ingestion
+      - type: covered_by
+        target: TEST-mcp-semantic-advisor-preflight
+      - type: implements
+        target: REQ-kibi-logical-requirement-coverage
   - id: SYM-SemanticLogicCoverageStatus
     title: SemanticLogicCoverageStatus
     sourceFile: packages/cli/src/operations/semantic-advisor/types.ts
@@ -41270,10 +41290,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41287,10 +41309,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -45063,7 +45087,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45080,7 +45104,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45097,7 +45121,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45114,7 +45138,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45150,10 +45174,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45238,7 +45264,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v3
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -78831,6 +78857,99 @@ symbols:
         target: TEST-mcp-semantic-advisor-preflight
       - type: implements
         target: REQ-kibi-advisor-strict-suggestions
+  - id: SYM-test-kibi-staged-firm-edit-import-change
+    title: Staged firm-edit import-change suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-import-change.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:29:53.923Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-firm-edit-import-change
+  - id: SYM-firm-edit-gate-firm-edit-review
+    title: FirmEditReview
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:07.955Z
+  - id: SYM-import-bindings-file-imports
+    title: FileImports
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:11.358Z
+  - id: SYM-import-bindings-read-imports
+    title: readImports
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:14.934Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-imports
+  - id: SYM-import-bindings-changed-bindings
+    title: changedBindings
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:18.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-imports
+  - id: SYM-import-bindings-changed-import-uses
+    title: changedImportUses
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:21.844Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-imports
+  - id: SYM-import-bindings-unused-import-only-change
+    title: unusedImportOnlyChange
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:25.324Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-imports
+  - id: SYM-import-bindings-symbol-imports-hash
+    title: symbolImportsHash
+    status: active
+    sourceFile: packages/cli/src/public/impact/import-bindings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:32:28.829Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-test-cli-consumer-sql-schema-object-links
     title: sql-schema-object-links.test.ts
     status: active
@@ -79122,23 +79241,3 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
-  - id: SYM-semantic-advisor-strictSuggestion
-    title: strictSuggestion
-    status: active
-    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
-    symbol_role: behavioral
-    granularity_reason: legacy-link
-    origin:
-      kind: agent
-      recorded_at: 2027-01-01T01:27:40.694Z
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-strict-modeling-surface
-      - type: covered_by
-        target: TEST-kibi-logical-requirement-coverage
-      - type: covered_by
-        target: TEST-kibi-proposition-complete-ingestion
-      - type: covered_by
-        target: TEST-mcp-semantic-advisor-preflight
-      - type: implements
-        target: REQ-kibi-logical-requirement-coverage

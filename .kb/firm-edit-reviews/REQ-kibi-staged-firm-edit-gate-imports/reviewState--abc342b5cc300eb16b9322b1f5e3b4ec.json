@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "reviewState",
+  "verdict": "keeps",
+  "note": "Only a keeps receipt with matching statement, code and (for a swap) current imports hash is kept; changes and stale states do not pass.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "importsHash": "sha256:99f2d228756b33446f56d1380c77570c6dba3ec253bd23c33508f035f068a97d",
+  "startLine": 146,
+  "endLine": 182,
+  "codeLines": 36,
+  "recordedAt": "2026-12-31T22:39:59.286Z"
+}
