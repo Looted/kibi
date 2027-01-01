@@ -131,6 +131,16 @@ describe("changedBindings", () => {
     ]);
   });
 
+  test("import attributes count by name and value, however written", () => {
+    const json = 'import a from "./a" with { type: "json", mode: "x" };';
+    expect(
+      swaps(json, "import a from './a' with {mode:'x', 'type':'json'};"),
+    ).toEqual([]);
+    expect(swaps(json, json.replace('"json"', '"css"'))).toEqual(["a"]);
+    expect(swaps(json, json.replace("mode", "kind"))).toEqual(["a"]);
+    expect(swaps(json, 'import a from "./a";')).toEqual(["a"]);
+  });
+
   test("a name that is only a type on the sides that have it is not", () => {
     expect(
       read('import type { T } from "./b";').bindings.get("T")?.typeOnly,
@@ -438,6 +448,22 @@ describe("unusedImportOnlyChange", () => {
     const comment = (text: string) =>
       file([`import { /* ${text} */ a } from "./b";`, B]);
     expect(only(comment("no store"), comment("nostore"))).toBe(false);
+  });
+
+  test("a NUL in the text is never taken for a removed import", () => {
+    const head = [A.replace("./b", "./a"), B.replace("./d", "./b")];
+    const tail = (text: string) =>
+      `export const s = "${text}";\nexport const f = () => a + b;\n`;
+    const source = (imports: string[], text: string) =>
+      `${imports.join("\n")}\n${tail(text)}`;
+    const swapped = [...head].reverse();
+    expect(only(source(swapped, "xy"), source(head, "x\0y"))).toBe(false);
+    expect(only(source(swapped, "x\0y"), source(head, "xy"))).toBe(false);
+    // Untouched, the NUL is just text: the reorder alone is no edit.
+    expect(only(source(swapped, "x\0y"), source(head, "x\0y"))).toBe(true);
+    const marked = "x\0\u0001y";
+    expect(only(source(swapped, "xy"), source(head, marked))).toBe(false);
+    expect(only(source(swapped, marked), source(head, marked))).toBe(true);
   });
 
   test("a require line is ordinary code for a whole file", () => {
@@ -952,6 +978,36 @@ describe("the gate on a whole-file record", () => {
     });
     expect(added.gate.importOnlyRecords).toEqual([]);
     expect(added.gate.removedSymbols).toHaveLength(1);
+  });
+
+  test("a renamed file is named where it now is", async () => {
+    const moved = { ...records[0], sourceFile: "src/new.ts" };
+    const { gate, found } = await staged(reordered, BASE, {
+      path: "src/new.ts",
+      records: [moved as ExtractionResult],
+      symbols: [],
+      input: {
+        sourceFiles: [
+          {
+            path: "src/new.ts",
+            oldPath: "src/a.ts",
+            status: "R",
+            hunkRanges: [],
+            content: reordered,
+            diffText: "",
+          },
+        ] as StagedFile[],
+        changedPaths: new Set([".kb/symbols.yaml", "src/new.ts"]),
+        readBaseKnowledge: () => records,
+        readBase: (name) => (name === "src/a.ts" ? BASE : DOCUMENT),
+      },
+    });
+    expect(gate.importOnlyRecords?.map((each) => each.sourceFile)).toEqual([
+      "src/new.ts",
+    ]);
+    expect(found.map((each) => each.message).join()).toContain(
+      "setup in src/new.ts (REQ-a)",
+    );
   });
 
   test("another language stays an edit", async () => {

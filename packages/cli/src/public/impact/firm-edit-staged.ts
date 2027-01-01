@@ -200,7 +200,8 @@ async function vanishedDeclarations(
             baseContent: baseText,
           })
         )
-          importOnly.push(entry);
+          // Named where the file now is, should the change rename it.
+          importOnly.push({ ...entry, sourceFile: file.path });
         else vanished.push(entry);
         continue;
       }

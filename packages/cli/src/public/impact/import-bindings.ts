@@ -14,7 +14,8 @@ import { type PairedSymbol, symbolSpans } from "./firm-edit-code.js";
  * module or one of its exports by name from `require("m")` or `await
  * import("m")` are read as imports (see `requireBindings`). Anything else,
  * such as a nested pattern, a rest element or a computed key, is ordinary
- * code.
+ * code. Names are matched by their text, not by scope, so a parameter or local
+ * named like an import counts as a use of it, which only errs toward asking.
  */
 
 type TS = typeof import("typescript");
@@ -27,6 +28,8 @@ type Expression = import("typescript").Expression;
 type ImportDeclaration = import("typescript").ImportDeclaration;
 type ImportEquals = import("typescript").ImportEqualsDeclaration;
 type ExternalModuleReference = import("typescript").ExternalModuleReference;
+type ImportAttributes = import("typescript").ImportAttributes;
+type StringLiteral = import("typescript").StringLiteral;
 
 type ImportBinding = {
   /** Module, imported name and type-only mark: what the local name stands for. */
@@ -76,6 +79,19 @@ function importStatement(
   );
 }
 
+/**
+ * The names and values of `with { ... }`, however they are spaced, quoted or
+ * ordered; empty without one.
+ */
+function attributeKey(attributes: ImportAttributes | undefined): string {
+  if (attributes === undefined) return "";
+  return JSON.stringify(
+    attributes.elements
+      .map(({ name, value }) => [name.text, (value as StringLiteral).text])
+      .sort(),
+  );
+}
+
 /** The bindings and side-effect module of one import statement. */
 function readStatement(
   ts: TS,
@@ -92,7 +108,8 @@ function readStatement(
     );
     return;
   }
-  const module = `${node.moduleSpecifier.getText().slice(1, -1)}${node.attributes?.getText() ?? ""}`;
+  const specifier = node.moduleSpecifier.getText().slice(1, -1);
+  const module = `${specifier}${attributeKey(node.attributes)}`;
   const clause = node.importClause;
   if (clause === undefined) {
     sideEffect(module);
@@ -316,8 +333,14 @@ export function readImports(
       typeOnly: typeOnly && (earlier?.typeOnly ?? true),
     });
   };
-  // A NUL never stands in source text the gate reads.
-  const mark = "\u0000";
+  // Stands for a removed statement, so it must be text the file does not
+  // hold: a string may hold a literal NUL. Its one NUL stands first, so no
+  // occurrence can straddle the mark and the file's own text.
+  // rationale: started empty, the loop below still ends on a text the file
+  // does not hold, which reads every file the same.
+  // Stryker disable next-line StringLiteral
+  let mark = "\u0000";
+  while (content.includes(mark)) mark += "\u0001";
   let marked = "";
   let copied = 0;
   let prologue = true;

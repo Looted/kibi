@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
   "symbol": "readImports",
   "verdict": "keeps",
-  "note": "Reads imports and top-level const, let and var taking a module or a named export from require or await import; casts, nested, rest and array patterns are ordinary code.",
+  "note": "A removed import is marked by text the file cannot hold, so only imports are dropped from the rest, and attributes are compared by name and value, so a reorder or respacing is no edit and a changed binding still is.",
   "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
-  "codeHash": "sha256:db0da2beb4aead2abe2dc8b935769e25d4440300688b31cc29f4dacb967d3908",
+  "codeHash": "sha256:c45778c999cd8a9900c06ed42b2201a6b0a188b2b039ac6467d64c5b5e208ccb",
   "importsHash": "sha256:a5d50ea71f4931de5c6d1e8a06838f74e1f88e61d822c910877c543fdc5df1eb",
-  "startLine": 283,
-  "endLine": 375,
-  "codeLines": 90,
-  "recordedAt": "2026-12-31T23:08:47.319Z"
+  "startLine": 300,
+  "endLine": 398,
+  "codeLines": 94,
+  "recordedAt": "2027-01-01T01:08:08.996Z"
 }
