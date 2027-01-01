@@ -17,7 +17,11 @@
 */
 
 import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
-import { GitRequired, OperationError } from "../cli-errors.js";
+import {
+  GitRequired,
+  INSTALL_GIT_HINT,
+  OperationError,
+} from "../cli-errors.js";
 import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {
   type GitFeature,
@@ -72,7 +76,7 @@ export function gitAbsenceRefusal(
   if (vcs.kind === "unresolved" && vcs.code === "GIT_NOT_AVAILABLE")
     return new OperationError(
       "GIT_NOT_AVAILABLE",
-      `${vcs.reason} Install Git (or put it on PATH), then retry.`,
+      `${vcs.reason} ${INSTALL_GIT_HINT}`,
       false,
     );
   if (vcs.kind === "unresolved" && vcs.code === "GIT_REPOSITORY_UNREADABLE")

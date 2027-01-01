@@ -504,3 +504,21 @@ describe("strict-modeling remaining typed-value and clamp branches", () => {
     expect(normalizeTextRef("prov.md", "src.md")).toBe("prov.md");
   });
 });
+
+describe("empty claim keys", () => {
+  test.each([
+    ["subjectKey", normalizeSubjectKey],
+    ["propertyKey", normalizePropertyKey],
+  ])("an empty %s is a coded validation refusal", (name, normalize) => {
+    let thrown: unknown;
+    try {
+      normalize("--");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({
+      code: "VALIDATION_FAILED",
+      message: `Semantic claim ${name} must normalize to a non-empty value`,
+    });
+  });
+});

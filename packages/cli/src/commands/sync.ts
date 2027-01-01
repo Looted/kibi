@@ -27,7 +27,6 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { markErrorReported } from "../cli-command.js";
-import { getPrologTimeoutMs } from "../env.js";
 import type { Diagnostic, SyncSummary } from "../diagnostics.js";
 import {
   branchErrorToDiagnostic,
@@ -49,6 +48,7 @@ import {
   parseEngineAttachmentIdentity,
   readEngineAttachmentIdentity,
 } from "../engine.js";
+import { getPrologTimeoutMs } from "../env.js";
 import { isCliDebugEnabled } from "../env.js";
 import type {
   ExtractedRelationship,
@@ -807,9 +807,13 @@ export async function syncCommand(
       const diagnostic = branchErrorToDiagnostic(branchResult.code, reason);
       diagnostics.push(diagnostic);
       console.error(`Failed to resolve active branch: ${reason}`);
+      // The refusal keeps why the branch did not resolve; only a failure
+      // nobody could name stays generic.
       throw new SyncError(
         `Failed to resolve active branch: ${reason}`,
-        "BRANCH_RESOLUTION_FAILED",
+        branchResult.code === "UNKNOWN_ERROR"
+          ? "BRANCH_RESOLUTION_FAILED"
+          : branchResult.code,
       );
     }
 

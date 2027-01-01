@@ -5,6 +5,7 @@ import path from "node:path";
 import { codedErrorOf } from "../../src/cli-errors.js";
 import {
   assertGitWorkspace,
+  gitAbsenceRefusal,
   refuseWithoutGit,
 } from "../../src/vcs/git-boundary.js";
 import {
@@ -122,6 +123,19 @@ describe("the Git boundary", () => {
     expect(() =>
       assertGitWorkspace(root, "branch_gc", "kibi gc"),
     ).not.toThrow();
+  });
+
+  test("a repository whose Git cannot run says why Git is needed there", () => {
+    const root = plainDirectory();
+    fs.mkdirSync(path.join(root, ".git"));
+    hideGit();
+    expect(
+      codedErrorOf(gitAbsenceRefusal(root, "branch_gc", "kibi gc")),
+    ).toStrictEqual({
+      code: "GIT_NOT_AVAILABLE",
+      message: `Git could not be run, but ${root}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH. Install Git or put it on PATH, then retry.`,
+      retryable: false,
+    });
   });
 
   test("a .git entry Git cannot read is left to the command", () => {

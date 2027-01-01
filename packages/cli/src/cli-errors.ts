@@ -224,15 +224,15 @@ export class BranchResolutionFailure extends OperationError {
   }
 }
 
+/** What to do about a Git that cannot run, after the reason. */
+export const INSTALL_GIT_HINT = "Install Git or put it on PATH, then retry.";
+
 function branchFailureDetail(
   attachment: BranchResolutionError,
 ): [code: string, detail: string] {
   switch (attachment.code) {
     case "GIT_NOT_AVAILABLE":
-      return [
-        "GIT_NOT_AVAILABLE",
-        `${attachment.error} Install Git (or put it on PATH), then retry.`,
-      ];
+      return ["GIT_NOT_AVAILABLE", `${attachment.error} ${INSTALL_GIT_HINT}`];
     case "GIT_REPOSITORY_UNREADABLE":
       return [
         "GIT_REPOSITORY_UNREADABLE",
