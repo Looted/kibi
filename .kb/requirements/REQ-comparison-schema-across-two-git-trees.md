@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2027-01-01T01:18:08.451Z'
+  approved_by: maintainer
+  ref: 'Maintainer decision, 2027-01-01, on how the commit check reads and compares a schema: "Approve both rules"'
+  recorded_at: '2027-01-01T10:12:49.277Z'
 rationale: A change must not pick the reader that judges it, and a change in one database's definition must not hide behind another's.
 semantic_text: A comparison of a schema across two Git trees must use the plugins the base tree lists, or those of the changed tree when the base lists none. The hash of a schema object must cover its definition in every kibi.schemas entry that runs its file.
 semantic_inventory_version: kibi.semantic-inventory.v1

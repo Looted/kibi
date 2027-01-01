@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36b2cf4c21cf
+  - type: covered_by
+    from: SYM-schema-sources-read-entry-schema
+    to: TEST-kibi-schema-object-review
+    created_at: 2027-01-01T13:58:50.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d675be807d7

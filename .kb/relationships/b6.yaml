@@ -1000,3 +1000,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-960ea49eda12
+  - type: covered_by
+    from: SYM-read-definitions-of
+    to: TEST-kibi-schema-object-review
+    created_at: 2027-01-01T13:58:13.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-515da10af213

@@ -79422,6 +79422,8 @@ symbols:
       recorded_at: 2027-01-01T01:17:18.559Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-schema-read-git-tree-take-migrations
@@ -79434,6 +79436,8 @@ symbols:
       kind: agent
       recorded_at: 2027-01-01T01:17:21.827Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
       - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
@@ -79448,6 +79452,8 @@ symbols:
       recorded_at: 2027-01-01T01:17:24.687Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-schema-read-git-tree-take-migrations
@@ -79460,6 +79466,8 @@ symbols:
       kind: agent
       recorded_at: 2027-01-01T01:17:27.536Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
       - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
@@ -79474,6 +79482,8 @@ symbols:
       recorded_at: 2027-01-01T01:17:30.456Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-schema-read-git-tree-take-migrations
@@ -79486,6 +79496,8 @@ symbols:
       kind: agent
       recorded_at: 2027-01-01T01:18:10.437Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
       - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
@@ -79500,6 +79512,8 @@ symbols:
       recorded_at: 2027-01-01T01:18:13.902Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-comparison-schema-across-two-git-trees
@@ -79513,6 +79527,8 @@ symbols:
       recorded_at: 2027-01-01T01:18:16.761Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-comparison-schema-across-two-git-trees
@@ -79525,6 +79541,8 @@ symbols:
       kind: agent
       recorded_at: 2027-01-01T01:18:19.556Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
       - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
@@ -79797,6 +79815,8 @@ symbols:
       kind: agent
       recorded_at: 2027-01-01T08:02:46.600Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
       - type: covered_by
         target: TEST-kibi-schema-tree-read
       - type: implements
