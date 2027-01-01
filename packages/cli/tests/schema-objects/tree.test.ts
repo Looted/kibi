@@ -41,6 +41,9 @@ import {
 beforeEach(setUpRepo);
 afterEach(removeRepo);
 
+/** What stands for a file that is only named. */
+const UNREAD = Buffer.from([0xff]);
+
 describe("the copy of a tree", () => {
   const copy = <T>(tree: string, use: (at: string) => Promise<T>) =>
     withTreeCopy({ git: reader, tree, workspaceRoot: root, schemas: [] }, use);
@@ -67,7 +70,7 @@ describe("the copy of a tree", () => {
       made = at;
       expect(at.startsWith(root)).toBe(false);
       expect(path.basename(at)).toStartWith("kibi-schema-");
-      expect(readFileSync(path.join(at, "deep/one/a b.sql"), "utf8")).toBe("");
+      expect(readFileSync(path.join(at, "deep/one/a b.sql"))).toEqual(UNREAD);
       expect(existsSync(path.join(at, "deep/one/x.sqlx"))).toBe(false);
       expect(existsSync(path.join(at, "lonely/link"))).toBe(true);
       expect(existsSync(path.join(at, "db/here/package.json"))).toBe(true);
@@ -79,7 +82,7 @@ describe("the copy of a tree", () => {
         expect(readlinkSync(path.join(at, out))).toStartWith(`${at}/`);
       }
       expect(readFileSync(path.join(at, "db/000.sql"), "utf8")).toBe("zero\n");
-      expect(readFileSync(path.join(at, "deep/one/2.SQL"), "utf8")).toBe("");
+      expect(readFileSync(path.join(at, "deep/one/2.SQL"))).toEqual(UNREAD);
       expect(existsSync(path.join(at, "package.json"))).toBe(true);
       expect(existsSync(path.join(at, "src/a.ts"))).toBe(false);
       expect(existsSync(path.join(at, "linked"))).toBe(true);
@@ -129,8 +132,8 @@ describe("the copy of a tree", () => {
         schemas: schemas as never,
       },
       async (at) => {
-        expect(readFileSync(path.join(at, "old/big.sql"), "utf8")).toBe("");
-        expect(readFileSync(path.join(at, "old/small.sql"), "utf8")).toBe("");
+        expect(readFileSync(path.join(at, "old/big.sql"))).toEqual(UNREAD);
+        expect(readFileSync(path.join(at, "old/small.sql"))).toEqual(UNREAD);
         expect(readFileSync(path.join(at, "db/001.sql"), "utf8")).not.toBe("");
       },
     );
@@ -162,6 +165,60 @@ describe("the copy of a tree", () => {
         expect(lstatSync(path.join(at, "db/big.sql")).size).toBe(64_000_000);
       },
     );
+  });
+
+  test("leaves a file too large unread where only a link no entry takes leads to it", async () => {
+    write("media/v2.bin", "x".repeat(70_000_000));
+    symlinkSync("v2.bin", path.join(root, "media/latest.bin"));
+    const copied = (files: string[]) =>
+      withTreeCopy(
+        {
+          git: reader,
+          tree: commit(),
+          workspaceRoot: root,
+          schemas: [{ files, dialect: "postgresql" }] as never,
+        },
+        async (at) => readFileSync(path.join(at, "media/latest.bin")),
+      );
+    expect(await copied(["db/*.sql"])).toEqual(UNREAD);
+    symlinkSync("../media/latest.bin", path.join(root, "db/002.sql"));
+    await expect(copied(["db/*.sql"])).rejects.toThrow(
+      "media/v2.bin is 70000000 bytes",
+    );
+  });
+
+  test("leaves what a `..` after a link leaves, and what it leads to", async () => {
+    write("shared/x.txt", "x\n");
+    write("shared/v1/keep", "k\n");
+    mkdirSync(path.join(root, "links"));
+    symlinkSync("../shared/v1", path.join(root, "links/cur"));
+    symlinkSync("../links/cur/../x.txt", path.join(root, "db/4.sql"));
+    await copy(commit(), async (at) => {
+      expect(readFileSync(path.join(at, "db/4.sql"), "utf8")).toBe("x\n");
+    });
+  });
+
+  test("reads a link's target as a path, and makes the folder a link is in", async () => {
+    // Each file has one link to it, so that no other link has it copied.
+    for (const file of ["shared/dot.txt", "shared/empty.txt", "other/y.txt"])
+      write(file, `${file}\n`);
+    write("other/deep/keep", "k\n");
+    write("lonely/keep.txt", "k\n");
+    symlinkSync("nothing", path.join(root, "lonely/link"));
+    const links = {
+      "db/5.sql": ["./../shared/./dot.txt", "shared/dot.txt\n"],
+      "db/6.sql": ["..//shared//empty.txt", "shared/empty.txt\n"],
+      "db/7.sql": ["../other/deep/../y.txt", "other/y.txt\n"],
+    };
+    for (const [link, [target]] of Object.entries(links))
+      symlinkSync(target as string, path.join(root, link));
+    await copy(commit(), async (at) => {
+      expect(lstatSync(path.join(at, "lonely/link")).isSymbolicLink()).toBe(
+        true,
+      );
+      for (const [link, [, text]] of Object.entries(links))
+        expect(readFileSync(path.join(at, link), "utf8")).toBe(text as string);
+    });
   });
 
   test("names the submodules, of which it holds no file", async () => {

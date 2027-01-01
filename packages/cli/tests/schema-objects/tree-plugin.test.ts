@@ -145,6 +145,18 @@ describe("a schema read from a Git tree", () => {
     expect(tree).toEqual(disk);
   }, 300_000);
 
+  test("follows a `..` after a link from where the link leads, as the disk read does", async () => {
+    const entry = configure(["db/*.sql"], ["shared/**"]);
+    write("shared/x.sql", POLICY);
+    write("shared/v1/keep", "");
+    mkdirSync(path.join(root, "links"));
+    symlinkSync("../shared/v1", path.join(root, "links/cur"));
+    symlinkSync("../links/cur/../x.sql", path.join(root, "db/4.sql"));
+    const { disk, tree } = await both(entry);
+    expect(names(disk)).toContain("policy documents.p");
+    expect(tree).toEqual(disk);
+  }, 300_000);
+
   test("is refused where an entry can run files of a submodule, and read where it cannot", async () => {
     git("add", "-A");
     git("commit", "-qm", "base");

@@ -48,6 +48,12 @@ const SYMLINK = "120000";
 const SUBMODULE = "160000";
 /** The largest file copied: one read of git's output has to hold it. */
 const LARGEST = 64_000_000;
+/**
+ * What stands for a file that is only named: a byte that is not UTF-8, so a
+ * read that opens it after all is refused, and never runs it as a migration
+ * with nothing in it.
+ */
+const UNREAD = Buffer.from([0xff]);
 
 const inside = (root: string, file: string): boolean =>
   file === root || file.startsWith(`${root}${path.sep}`);
@@ -69,41 +75,46 @@ function listTree(git: TreeReader, tree: string): Listed[] {
 }
 
 /**
- * Where `file` is once every link among its folders, and the file itself, is
- * followed, with each place passed on the way.
+ * Where `file` leads once every link on its way is followed, and each folder a
+ * `..` leaves on that way. A `..` after a link leaves where the link leads,
+ * not the folder the link is in.
  */
 function followed(
   file: string,
   targets: ReadonlyMap<string, string>,
 ): string[] {
-  const passed = [file];
-  let at = file;
-  // As many steps as Linux follows before it gives the link up.
-  // rationale: equivalent, what lies past the fortieth link cannot be read.
-  // Stryker disable next-line EqualityOperator
-  for (let step = 0; step < 40; step += 1) {
-    const parts = at.split("/");
-    const end = parts.findIndex((_, index) =>
-      targets.has(parts.slice(0, index + 1).join("/")),
-    );
-    if (end === -1) break;
-    const link = parts.slice(0, end + 1).join("/");
-    at = path.posix.join(
-      path.posix.dirname(link),
-      targets.get(link) as string,
-      ...parts.slice(end + 1),
-    );
-    passed.push(at);
+  // rationale: equivalent, no file has the name a mutant adds.
+  // Stryker disable next-line ArrayDeclaration
+  const passed: string[] = [];
+  const done: string[] = [];
+  let rest = file.split("/");
+  // As many links as Linux follows before it gives the path up.
+  let links = 40;
+  while (rest.length > 0) {
+    const part = rest.shift() as string;
+    if (part === "..") {
+      passed.push(done.join("/"));
+      done.pop();
+    } else if (part !== "." && part !== "") {
+      done.push(part);
+      const target = targets.get(done.join("/"));
+      if (target === undefined) continue;
+      if (links === 0) break;
+      links -= 1;
+      done.pop();
+      rest = [...target.split("/"), ...rest];
+    }
   }
-  return passed;
+  return [...passed, done.join("/")];
 }
 
 /**
  * Write under `root` what a read of `tree` may open: package.json, every file
  * an entry of `schemas` takes, and every link with the files the links lead
- * to. Any other .sql file is only named, by an empty file: a read refuses one
- * no entry takes, and opens none. A link never reaches out of the copy. The
- * submodules of the tree, whose files it does not hold, are returned.
+ * to. Any other .sql file, and one too large that no entry takes by itself or by
+ * a link, is only named: a read refuses a .sql file no entry takes. A link
+ * never reaches out of the copy. The submodules of the tree, whose files it
+ * does not hold, are returned.
  */
 function writeTree(
   git: TreeReader,
@@ -121,41 +132,46 @@ function writeTree(
       (blobs.get(entry.oid) as Buffer).toString("utf8"),
     ]),
   );
-  const led = new Set(
-    // rationale: equivalent, a link itself is no file and holds none.
-    // Stryker disable next-line MethodExpression
-    [...targets.keys()].flatMap((file) => followed(file, targets).slice(1)),
-  );
+  const taken = (file: string) =>
+    schemas.some((schema) => takesPath(schema, file));
+  const leadsTo = (from: readonly string[]) =>
+    new Set(from.flatMap((file) => followed(file, targets)));
+  const led = leadsTo([...targets.keys()]);
+  const ledFromTaken = leadsTo([...targets.keys()].filter(taken));
   const wanted = listed.filter(
     (entry) =>
       entry.mode !== SYMLINK &&
       (entry.file === "package.json" ||
         led.has(entry.file) ||
-        schemas.some((schema) => takesPath(schema, entry.file))),
+        taken(entry.file)),
   );
-  const large = wanted.find((entry) => entry.size > LARGEST);
-  if (large !== undefined)
+  const large = wanted.filter((entry) => entry.size > LARGEST);
+  const needed = large.find(
+    (entry) => taken(entry.file) || ledFromTaken.has(entry.file),
+  );
+  if (needed !== undefined)
     throw new Error(
-      `${large.file} is ${large.size} bytes, and a schema is read from a Git tree only when each of its files is at most ${LARGEST} bytes`,
+      `${needed.file} is ${needed.size} bytes, and a schema is read from a Git tree only when each of its files is at most ${LARGEST} bytes`,
     );
-  const contents = git.readBlobs(wanted.map((entry) => entry.oid));
+  const copied = wanted.filter((entry) => entry.size <= LARGEST);
+  const contents = git.readBlobs(copied.map((entry) => entry.oid));
   const at = (file: string) => path.join(root, file);
   const folder = (file: string) =>
     mkdirSync(path.dirname(at(file)), { recursive: true });
-  for (const entry of wanted) {
+  for (const entry of copied) {
     folder(entry.file);
     writeFileSync(at(entry.file), contents.get(entry.oid) as Buffer);
   }
-  const full = new Set(wanted.map((entry) => entry.file));
-  for (const entry of listed)
-    if (
+  const unwanted = listed.filter(
+    (entry) =>
       entry.mode !== SYMLINK &&
-      !full.has(entry.file) &&
-      /\.sql$/i.test(entry.file)
-    ) {
-      folder(entry.file);
-      writeFileSync(at(entry.file), "");
-    }
+      !wanted.includes(entry) &&
+      /\.sql$/i.test(entry.file),
+  );
+  for (const entry of [...large, ...unwanted]) {
+    folder(entry.file);
+    writeFileSync(at(entry.file), UNREAD);
+  }
   // A folder a link leads to is there even when nothing in it is copied.
   for (const target of led)
     if (listed.some((entry) => entry.file.startsWith(`${target}/`)))
