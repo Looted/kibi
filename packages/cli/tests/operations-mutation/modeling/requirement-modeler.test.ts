@@ -872,7 +872,9 @@ describe("the claims of 1309 are kept for scoped subjects", () => {
   });
 
   test("keeps the pattern claim of a scoped sentence", () => {
-    expect(extracted("Order ids in the archive must match `^a$`.")).toMatchObject({
+    expect(
+      extracted("Order ids in the archive must match `^a$`."),
+    ).toMatchObject({
       operator: "matches",
       value: "^a$",
     });
