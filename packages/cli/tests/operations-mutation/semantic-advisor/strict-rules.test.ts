@@ -2050,3 +2050,138 @@ describe("detectStrictSuggestion results", () => {
     ).toBe("never use eval");
   });
 });
+
+describe("expiry statements with a modal or negation", () => {
+  test("state no expiry value", () => {
+    for (const statement of [
+      "Session tokens must not expire after 30 minutes.",
+      "Sessions should never expire after 30 minutes.",
+      "Sessions shall never expire after 30 minutes.",
+      "API keys cannot expire after 90 days.",
+      "Sessions may expire after 30 minutes.",
+      "Sessions might expire after 30 minutes.",
+      "Sessions can expire after 30 minutes.",
+      "Sessions could expire after 30 minutes.",
+      "Sessions would expire after 30 minutes.",
+      "Sessions do not expire after 30 minutes.",
+      "Sessions don't expire after 30 minutes.",
+      "Sessions won’t expire after 30 minutes.",
+      "No session expires after 30 minutes.",
+      "Neither token nor session expires after 30 minutes.",
+      "Sessions will not expire after 30 minutes.",
+      "Sessions with no activity must not expire after 30 minutes.",
+      "Sessions that can be refreshed never expire after 7 days.",
+      "Sessions should not be allowed to expire after 30 minutes.",
+    ]) {
+      expect(reading(statement), statement).not.toContain("expiry_");
+    }
+  });
+});
+
+describe("expiry statements with an obligation", () => {
+  test("keep the value and leave the modal out of the subject", () => {
+    for (const [statement, subject] of [
+      ["Sessions must expire after 30 minutes.", "session"],
+      ["Sessions  must expire after 30 minutes.", "session"],
+      ["Session tokens must expire after 60 minutes.", "session.token"],
+      ["Sessions should expire after 7 days.", "session"],
+      ["Sessions should always expire after 30 minutes.", "session"],
+      ["Sessions shall expire after 30 minutes.", "session"],
+      ["Sessions will  expire after 30 minutes.", "session"],
+      ["Sessions must  also expire after 30 minutes.", "session"],
+      ["Sessions must automatically  expire after 30 minutes.", "session"],
+      ["Sessions must  automatically expire after 30 minutes.", "session"],
+      ["Mustard sessions expire after 30 minutes.", "mustard.session"],
+    ] as const) {
+      expect(reading(statement), statement).toContain(
+        `"subject_key":"${subject}","property_key":"expiry_`,
+      );
+    }
+  });
+});
+
+describe("expiry statements whose modifier holds a negation or modal", () => {
+  test("keep the expiry value", () => {
+    for (const [statement, subject] of [
+      [
+        "Sessions with no activity expire after 30 minutes.",
+        "session.with.no.activity",
+      ],
+      [
+        "Documents with no  scan expire after 30 days.",
+        "document.with.no.scan",
+      ],
+      [
+        "Accounts with  no login expire after 90 days.",
+        "account.with.no.login",
+      ],
+      [
+        "Tokens that can be refreshed expire after 7 days.",
+        "token.that.can.be.refreshed",
+      ],
+      [
+        "Tokens that  can be refreshed expire after 7 days.",
+        "token.that.can.be.refreshed",
+      ],
+      [
+        "Links that will be shared expire after 7 days.",
+        "link.that.will.be.shared",
+      ],
+      [
+        "Keys which cannot be rotated expire after 7 days.",
+        "key.which.cannot.be.rotated",
+      ],
+      [
+        "Keys that  will be shared expire after 7 days.",
+        "key.that.will.be.shared",
+      ],
+      [
+        "Keys that must  not  be  given expire after 7 days.",
+        "key.that.must.not.be.given",
+      ],
+    ] as const) {
+      expect(reading(statement), statement).toContain(
+        `"subject_key":"${subject}`,
+      );
+    }
+  });
+});
+
+describe("expiry statements with a second clause", () => {
+  test("state no expiry value", () => {
+    for (const statement of [
+      "Sessions expire after 30 minutes and tokens expire after 2 days.",
+      "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
+      "Sessions expire after 30 minutes while tokens expire after 2 days.",
+      "Sessions expire after 30 minutes, whereas tokens expire after 2 days.",
+      "A session expires after 30 minutes, a token expires after 2 days.",
+      "Tokens expire after 2 days, sessions expire after 30 minutes.",
+      "Sessions are cached; tokens expire after 2 days.",
+      "Sessions rotate. Tokens expire after 2 days.",
+      "Users sign out but sessions expire after 2 days.",
+      "Guests stay whereas sessions expire after 2 days.",
+      "Guests stay while sessions expire after 2 days.",
+      "Users sign out yet sessions expire after 2 days.",
+      "Users sign out then sessions expire after 2 days.",
+      "Logins fail because sessions expire after 2 days.",
+      "Users sign out and sessions expire after 2 days.",
+      "The users sign out or sessions expire after 2 days.",
+    ]) {
+      expect(reading(statement), statement).not.toContain("expiry_");
+    }
+  });
+
+  test("keep the value of one coordinated noun phrase", () => {
+    for (const statement of [
+      "Sessions and tokens expire after 30 minutes.",
+      "Refresh and access tokens expire after 30 days.",
+      "The refresh and access tokens expire after 30 days.",
+      "All guest or admin sessions expire after 30 days.",
+      "Refresh  and access tokens expire after 30 days.",
+      "The  refresh and access tokens expire after 30 days.",
+      "Sessions in the mobile app expire after 30 days.",
+    ]) {
+      expect(reading(statement), statement).toContain("expiry_");
+    }
+  });
+});
