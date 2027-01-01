@@ -18,17 +18,17 @@ id: TEST-kibi-short-title-migration
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-49e33f3768783ab1d68d1b99
+    receipt_id: PR-0c193df1475ad7af3cf18713
     test_id: TEST-kibi-short-title-migration
     scope: end_to_end
-    outcome: failed
-    code_snapshot: 7ce0aba62d91d91671e13c37dde650c49c77b878cb77e4066b7f4bfe998b89ed
+    outcome: passed
+    code_snapshot: 55477fa6be92fb184b55fe93ab2613aa9eeb1f7deb9128ebb40f3a7d327bd422
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T00:48:08.576Z'
-    finished_at: '2027-01-01T00:48:08.680Z'
-    artifact_digest: 38c925f3f0dd138b57929469e9e86ca9513227de95005f4929c0a42a282bcea1
+    started_at: '2027-01-01T00:51:12.756Z'
+    finished_at: '2027-01-01T00:52:24.601Z'
+    artifact_digest: 6d90466c0362d2635127d6da4bd9047c9d2d90d0db6dadf9ff8ba74f3d3f71aa
     contract_hash: 4022407297658e543ca8f721cb57fafeab4adeb266c3f79f544dbc2692a06319
-    binding_hash: e84ea7b3cc634816a3be1f08db50978cf3ea0988c54f70b2b66b7f165f889ca3
+    binding_hash: aa59fd348be63529a227c70366a8d4b68015bb20b1513b017efe0fa5eec0fc43
     fingerprint: 5309a16103e568dc9354dbea60a37edb32e1a0a7f031c533722629a627f08910
     fingerprint_components:
       contract: 4022407297658e543ca8f721cb57fafeab4adeb266c3f79f544dbc2692a06319
@@ -42,18 +42,14 @@ proof_receipts:
     command_argv:
       - node
       - scripts/run-proof-producer.mjs
-    run_outcome: failed
+    run_outcome: passed
     proof_results:
       - symbol_id: SYM-test-short-titles-migration
         target: default
-        outcome: failed
+        outcome: passed
         binding: aggregate_run
         attempts:
           status: unavailable
-    gaps:
-      - symbol_id: SYM-test-short-titles-migration
-        target: default
-        reason: "run did not pass (outcome: failed); this obligation's own result outcome is 'failed'"
     kind: e2e
     evidence_level: tested
 ---
