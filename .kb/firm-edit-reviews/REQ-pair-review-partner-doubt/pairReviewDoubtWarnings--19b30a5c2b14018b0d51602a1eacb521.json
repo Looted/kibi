@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/subject-warnings.ts",
   "symbol": "pairReviewDoubtWarnings",
   "verdict": "keeps",
-  "note": "The warning still names the doubt and tells the writer to show it; it adds the recorded question.",
+  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still names the doubt of a pair review's partner requirement.",
   "statementHash": "sha256:d6f5ed697a73bee9638d2b76c7f611641e5dce215a26e851a0553cd7468b11a5",
   "codeHash": "sha256:ac06e983dedd97c7ff901e44d7dbd0a17a8afd27d6846d0ccc861ad0f544a16c",
-  "startLine": 134,
-  "endLine": 160,
-  "recordedAt": "2026-12-29T11:29:58.600Z"
+  "importsHash": "sha256:e265207f4d86656fbf107e8fdf13e4ad38583aa4c2ee2cf1240a36abffdb1690",
+  "startLine": 162,
+  "endLine": 188,
+  "recordedAt": "2027-01-01T04:08:21.708Z"
 }

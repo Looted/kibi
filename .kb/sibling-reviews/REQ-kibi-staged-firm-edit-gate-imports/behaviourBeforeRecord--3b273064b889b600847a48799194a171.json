@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "behaviourBeforeRecord",
+  "verdict": "not_applicable",
+  "note": "behaviourBeforeRecord reads which commit last changed a contradicted symbol before its record; it does not judge staged edits or imports, which is what this rule covers.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:43317a4e896255eca9fdc0f29113cee94edbf8b3c41db26766fd422b555623eb",
+  "recordedAt": "2027-01-01T04:15:14.580Z"
+}
