@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-search-abstention-next-step",
+  "sourceFile": "packages/cli/src/public/operations/discovery-executors.ts",
+  "symbol": "executeDecisionSearch",
+  "verdict": "holds",
+  "testId": "TEST-kibi-search-next-steps",
+  "note": "Hint cards no longer replace the abstention statement: the structured notes say it is not evidence, and next actions are unchanged.",
+  "statementHash": "sha256:ac6562458b7e81f3d2f3ae438e54acd26911ea4bce817284c5347eaf1363d1ab",
+  "codeHash": "sha256:a932c4e27bd9c84bc6e0b0d2d123f2b8e25f71f843ea82c3ed7e5f1987aecc07",
+  "recordedAt": "2027-01-01T13:08:07.908Z"
+}

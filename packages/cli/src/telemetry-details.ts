@@ -220,7 +220,10 @@ export function operationTelemetrySignals(input: {
     signals.search = true;
     if (typeof data.count === "number") {
       signals.resultCount = data.count;
-      signals.abstained = data.count === 0;
+      // A search can abstain and still list cards as hints.
+      signals.abstained =
+        data.count === 0 ||
+        (isRecord(data.queryAnalysis) && data.queryAnalysis.abstained === true);
     }
     const returnedCount =
       typeof data.returned === "number"

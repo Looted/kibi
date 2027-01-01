@@ -81377,3 +81377,32 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T10:22:25.592Z
+  - id: SYM-discovery-executors-execute-decision-search
+    title: executeDecisionSearch
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T11:22:38.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-anchors-on-named-code
+      - type: covered_by
+        target: TEST-kibi-search-next-steps
+      - type: covered_by
+        target: TEST-search-abstention-hints
+      - type: implements
+        target: REQ-abstained-kb-search-not-ask-person
+  - id: SYM-test-search-abstention-hints
+    title: search-rerank-route.test.ts
+    status: active
+    sourceFile: packages/cli/tests/search-rerank-route.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T11:23:36.469Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-abstention-hints

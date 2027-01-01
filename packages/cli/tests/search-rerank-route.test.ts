@@ -90,7 +90,7 @@ beforeAll(() => {
     rerank: async ({ candidates, editedPaths }) => ({
       state: process.env.TEST_RERANK,
       order: candidates.map(({ id }) => id).reverse(),
-      confidence: editedPaths().includes("src/a.ts") ? "governing" : "weak",
+      confidence: (await editedPaths()).includes("src/a.ts") ? "governing" : "weak",
     }),
     status: async () => ({ state: "ready" }),
   }`,
@@ -111,7 +111,7 @@ beforeAll(() => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const search = (
+const envelope = (
   state: string,
   extra: Record<string, unknown> = {},
   env: Record<string, string> = {},
@@ -122,7 +122,8 @@ const search = (
       { TEST_RERANK: state, ...env },
       JSON.stringify({ query: "export writes a file", ...extra }),
     ),
-  ).data;
+  );
+const search = (...args: Parameters<typeof envelope>) => envelope(...args).data;
 const ids = (data: { results: { entity: { id: string } }[] }) =>
   data.results.map((result) => result.entity.id);
 
@@ -167,5 +168,51 @@ describe("kibi search with a configured rerank provider", () => {
     expect(ids(search("unavailable", { hints: false }, weak))).not.toContain(
       "REQ-gamma",
     );
+  }, 180_000);
+
+  test("answers an abstention as one, with the cards as hints only", () => {
+    for (const [id, title] of [
+      ["REQ-0-firm", "Badges are printed on card stock."],
+      ["REQ-0-peer", "Badges carry the holder's name."],
+    ] as const)
+      writeFileSync(
+        path.join(root, ".kb", "requirements", `${id}.md`),
+        `---\nid: ${id}\ntitle: ${title}\nstatus: open\nfirmness: firm\n---\n${title}\n`,
+      );
+    mkdirSync(path.join(root, "src"), { recursive: true });
+    writeFileSync(path.join(root, "src", "badge.ts"), "export const b = 1;\n");
+    writeFileSync(
+      path.join(root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-badge\n    title: b\n    sourceFile: src/badge.ts\n    relationships:\n      - type: implements\n        target: REQ-0-firm\n      - type: implements\n        target: REQ-0-peer\n",
+    );
+    run(["git", "add", ".kb", "src"], {});
+    run([process.execPath, cli, "sync"], {});
+    const named = envelope("unavailable", {
+      query: "badges printed card stock",
+    });
+    expect(named.data.otherRules).toBeDefined();
+    const asked = (output: { nextActions?: { operation: string }[] }) =>
+      (output.nextActions ?? []).map((action) => action.operation);
+    expect(asked(named)).toContain("ask_person");
+
+    const answered = envelope(
+      "unavailable",
+      { query: "???" },
+      { TEST_MEANING: "0.1" },
+    );
+    const none = answered.data;
+    expect(ids(none)[0]).toBe("REQ-0-firm");
+    expect(ids(none)).toHaveLength(3);
+    expect(none.queryAnalysis.abstained).toBe(true);
+    expect(none.notes.join(" ")).toContain("The search abstained");
+    expect(none.otherRules).toBeUndefined();
+    expect(asked(answered)).not.toContain("ask_person");
+    expect(asked(answered)).toContain("kb_query");
+    // The table names no governing requirement either.
+    const table = run([process.execPath, cli, "search", "???"], {
+      TEST_MEANING: "0.1",
+    });
+    expect(table).toContain("not confirmed to govern");
+    expect(table).not.toContain("Governing:");
   }, 180_000);
 });

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-search-abstention-hints",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/search-rerank-route.test.ts"
+    ]
+  ]
+}

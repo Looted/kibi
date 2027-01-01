@@ -340,6 +340,13 @@ describe("operation signals", () => {
       abstained: false,
       hintsShown: false,
     });
+    // Cards listed as hints do not undo an abstention.
+    expect(
+      operationTelemetrySignals({
+        operation: "kb_search",
+        result: { data: { count: 3, queryAnalysis: { abstained: true } } },
+      }),
+    ).toMatchObject({ resultCount: 3, abstained: true });
     expect(operationTelemetrySignals({ operation: "kb_search" })).toEqual({});
     expect(
       operationTelemetrySignals({ operation: "kb_status", args: 5 }),

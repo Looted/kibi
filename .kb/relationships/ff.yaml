@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dfd0e2e06abf
+  - type: executable_for
+    from: SYM-test-search-abstention-hints
+    to: TEST-search-abstention-hints
+    created_at: 2027-01-01T11:23:38.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-399cd02a4391

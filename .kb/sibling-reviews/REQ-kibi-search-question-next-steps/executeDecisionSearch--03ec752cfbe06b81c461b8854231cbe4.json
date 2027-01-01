@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-search-question-next-steps",
+  "sourceFile": "packages/cli/src/public/operations/discovery-executors.ts",
+  "symbol": "executeDecisionSearch",
+  "verdict": "holds",
+  "testId": "TEST-kibi-search-next-steps",
+  "note": "File path and contradiction next actions are built as before, whether or not the search abstained.",
+  "statementHash": "sha256:bf5ef46325c1f6ab829fef1be77434e41c6236fc0a0c72d2045cdbad841c62f7",
+  "codeHash": "sha256:a932c4e27bd9c84bc6e0b0d2d123f2b8e25f71f843ea82c3ed7e5f1987aecc07",
+  "recordedAt": "2027-01-01T13:08:07.908Z"
+}

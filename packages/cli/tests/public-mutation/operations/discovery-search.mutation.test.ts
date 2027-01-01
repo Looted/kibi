@@ -633,12 +633,13 @@ describe("executeSearch over decisions", () => {
   test("cards found by meaning alone still abstain on the question's words", async () => {
     decisionFakes({
       cards: [
-        card("REQ-near", { coverage: 0 }),
+        card("REQ-near", { coverage: 0, firm: true }),
         card("REQ-far", { coverage: 0 }),
       ],
       fused: true,
       uncovered: ["zebra"],
     });
+    const others = spy(otherRules, "otherRulesOf").mockReturnValue(undefined);
     const near = await search({ query: "zebra" });
     expect(near.structuredContent.queryAnalysis).toMatchObject({
       weak: true,
@@ -648,6 +649,14 @@ describe("executeSearch over decisions", () => {
     expect(near.structuredContent.nextActions[0].reason).toContain(
       "The search abstained:",
     );
+    // The cards are hints: the answer says so, and nothing is asked about them.
+    expect(near.content[0].text).toStartWith(
+      "No decision in this workspace's scope shares the words of 'zebra'. That is not evidence that nothing governs it. Close in meaning, as hints only:\nREQ-near",
+    );
+    expect(near.structuredContent.notes.join(" ")).toContain(
+      "The search abstained:",
+    );
+    expect(others).not.toHaveBeenCalled();
     decisionFakes({
       cards: [
         card("REQ-near", { coverage: 0 }),
@@ -656,6 +665,7 @@ describe("executeSearch over decisions", () => {
     });
     const word = await search({ query: "zebra" });
     expect(word.structuredContent.queryAnalysis.abstained).toBeUndefined();
+    expect(word.content[0].text).not.toContain("hints only");
   });
 
   test("no card at all names the words no decision holds", async () => {
