@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedReviews",
+  "verdict": "not_applicable",
+  "note": "acceptedReviews only judges the reviews of a call the schema refused, for that refusal's retry and lines; it does not decide when a holds verdict is refused without the answer.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:16bb808c293126b5f56aef1b6b92863e3048f1b02e891eac72c27357d03f66da",
+  "recordedAt": "2027-01-01T17:58:26.802Z"
+}

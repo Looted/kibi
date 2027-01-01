@@ -26,7 +26,7 @@ import {
   type FirmEditReviewEntry,
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
-  acceptedVerdicts,
+  acceptedReviews,
   executeReviewFirmEdit,
 } from "../../../src/public/operations/firm-edit-review.js";
 import {
@@ -1173,9 +1173,12 @@ describe("the retry of a refused sibling review", () => {
           ...holds(),
           requirementId: "<one of REQ-new>",
           verdict: "<keeps | changes | contradicted>",
+          // Supplied for the verdicts that attest the one rule to choose.
+          statementVersion: expect.stringMatching(/^[0-9a-f]{8}$/u),
         },
       ],
     });
+    expect(rejection?.message).toContain("[statement version ");
   });
 
   test("lists no more than eight sibling rules to choose from", async () => {
@@ -1231,6 +1234,24 @@ describe("the retry of a refused sibling review", () => {
     });
   });
 });
+
+/** What the refusal says of a review that names no verdict. */
+async function acceptedVerdicts(
+  workspaceRoot: string,
+  review: Record<string, unknown>,
+  staged: boolean,
+  others: readonly Record<string, unknown>[],
+  deps: Parameters<typeof acceptedReviews>[3],
+) {
+  const { reviews } = await acceptedReviews(
+    workspaceRoot,
+    [...others, review],
+    staged,
+    deps,
+  );
+  const judged = reviews.get(others.length);
+  return judged?.asked ? judged : undefined;
+}
 
 describe("the sibling verdicts Kibi offers", () => {
   const offered = async (
@@ -1344,9 +1365,13 @@ describe("the sibling verdicts Kibi offers", () => {
 
   test("and none where one of them takes none", async () => {
     const one = await refused(["REQ-new", "REQ-gone"]);
-    expect(one?.retry).toBeUndefined();
+    // Every review stays in a sibling retry, with no verdict to pick.
+    const input = one?.retry?.input as { reviews: { verdict: string }[] };
+    expect(input.reviews.map((each) => each.verdict)).toEqual([
+      "<no verdict is taken for this review now: do what the refusal says first>",
+    ]);
     expect(one?.message).toContain(
-      "REQ-gone is not a requirement in .kb/requirements. There is nothing to send now: do what the reason above says first.",
+      "REQ-gone is not a requirement in .kb/requirements. Kibi takes no verdict for this review now: do what the reason above says first.",
     );
   });
 });

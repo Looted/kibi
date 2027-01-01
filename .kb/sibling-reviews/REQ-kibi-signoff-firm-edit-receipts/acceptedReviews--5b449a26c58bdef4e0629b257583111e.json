@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-signoff-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedReviews",
+  "verdict": "not_applicable",
+  "note": "acceptedReviews only judges the reviews of a call the schema refused, for that refusal's retry and lines; it does not decide how kibi signoff lists receipts.",
+  "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
+  "codeHash": "sha256:16bb808c293126b5f56aef1b6b92863e3048f1b02e891eac72c27357d03f66da",
+  "recordedAt": "2027-01-01T18:11:18.428Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedReviews",
+  "verdict": "not_applicable",
+  "note": "acceptedReviews only judges the reviews of a call the schema refused, for that refusal's retry and lines; it does not decide the commit gate verdict in a written review result.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:16bb808c293126b5f56aef1b6b92863e3048f1b02e891eac72c27357d03f66da",
+  "recordedAt": "2027-01-01T17:52:08.774Z"
+}

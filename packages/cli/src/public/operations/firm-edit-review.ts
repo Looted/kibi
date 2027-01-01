@@ -410,18 +410,22 @@ function refuseWith(message: string, fix?: ReviewFix): never {
  * Refusals whose words depend on the verdicts Kibi would take instead, which
  * only the whole call can tell: each is worded once those are known.
  */
-const WORDED_LATER = new WeakMap<
-  KbRejection,
-  (offered: readonly string[]) => KbRejection
->();
+const WORDED_LATER = new WeakMap<KbRejection, Wording>();
+
+type Wording = Readonly<{
+  /** The verdicts the words turn on; only these are judged. */
+  among: readonly string[];
+  word: (offered: readonly string[]) => KbRejection;
+}>;
 
 function refuseLater(
   /** Why, where no verdict is to be offered in its place. */
   reason: string,
-  word: (offered: readonly string[]) => KbRejection,
+  among: Wording["among"],
+  word: Wording["word"],
 ): never {
   const rejection = rejectionWith(reason);
-  WORDED_LATER.set(rejection, word);
+  WORDED_LATER.set(rejection, { among, word });
   throw rejection;
 }
 
@@ -455,6 +459,14 @@ const CONTRADICTION_NOTE_PLACEHOLDER = placeholder(
   "what in the code contradicts it",
 );
 const HOLDS_NOTE_PLACEHOLDER = placeholder("why it holds, in your words");
+/** Where the caller chooses the requirement, its version is read with it. */
+const CHOSEN_VERSION_PLACEHOLDER = placeholder(
+  "the version shown beside the statement of the requirement you choose",
+);
+/** The verdict of a retried sibling review Kibi takes none for. */
+const NO_VERDICT_PLACEHOLDER = placeholder(
+  "no verdict is taken for this review now: do what the refusal says first",
+);
 /** Every placeholder Kibi puts in a review it offers, however long. */
 const OFFERED_PLACEHOLDERS: readonly string[] = [
   ...[
@@ -472,6 +484,9 @@ const OFFERED_PLACEHOLDERS: readonly string[] = [
   placeholder("a declaration of the file that implements a requirement"),
   // What a pre-edit hook's note puts in the input it hands the agent.
   placeholder("keeps, changes or contradicted"),
+  placeholder("the verdict kb_check or the refusal names for this symbol"),
+  NO_VERDICT_PLACEHOLDER,
+  CHOSEN_VERSION_PLACEHOLDER,
   placeholder(
     "why the edit keeps or changes the rule, or what in the code contradicts it",
   ),
@@ -895,14 +910,14 @@ async function planReceipt(
   deps: ReviewFirmEditDeps,
   recordedAt: string,
   staged: boolean,
-  dryRun: boolean,
   /**
-   * Given when judging a verdict Kibi may offer: what only the caller supplies
-   * is not asked for, and everything else is checked as for a sent review.
+   * "probe" judges a verdict Kibi may offer: what only the caller supplies is
+   * not asked for, and everything else is checked as for a sent review.
    */
-  probe?: Reads,
+  mode: "send" | "preview" | "probe",
+  reads: Remember,
 ): Promise<Planned> {
-  const probing = probe !== undefined;
+  const probing = mode === "probe";
   const unfilled = probing ? [] : unfilledFields(entry);
   // The review is offered again as it was: only the caller can fill it.
   if (unfilled.length > 0)
@@ -995,7 +1010,7 @@ async function planReceipt(
     code,
     deps,
     linesAtHead,
-    reads: probe,
+    reads,
   };
   if (verdict === "keeps") {
     const barrier = await keepsBarrier(conflict);
@@ -1068,6 +1083,7 @@ async function planReceipt(
       recordedAt,
       carried,
       linesAtHead,
+      reads,
       probing,
     });
   if (verdict === "contradicted" || verdict === "holds") {
@@ -1105,13 +1121,14 @@ async function planReceipt(
     )
       refuseLater(
         `${requirementId} has nothing for holds to confirm for ${name}: no contradiction or assumption of it is open.`,
+        FIRM_VERDICTS,
         (offered) =>
           rejectionWith(
             nothingToConfirm(
               { requirementId, sourceFile, symbol: name },
               statement,
               version,
-              { dryRun, staged },
+              { dryRun: mode === "preview", staged },
               {
                 note,
                 requestQuote,
@@ -1334,16 +1351,24 @@ type Conflict = Readonly<{
   deps: ReviewFirmEditDeps;
   linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
   /** Kept between the verdicts probed for one review; nothing is written. */
-  reads?: Reads | undefined;
+  reads: Remember;
 }>;
 
-/** What the git history of a review says, once read. */
-type Reads = Map<string, unknown>;
+/** `read` on the first call for a key, and that answer ever after. */
+type Remember = <Result>(key: string, read: () => Result) => Result;
+
+function memory(): Remember {
+  const known = new Map<string, unknown>();
+  return <Result>(key: string, read: () => Result) => {
+    if (!known.has(key)) known.set(key, read());
+    return known.get(key) as Result;
+  };
+}
 
 /** `read`, once for the code of `conflict` while nothing is written. */
 function remembered<T>(conflict: Conflict, what: string, read: () => T): T {
-  // A cache of reads that write nothing: which key or hit answers changes
-  // only how often Git is asked.
+  // rationale: a cache of reads that write nothing; no two uses of one code
+  // differ only in what these strings say, so no answer can change.
   // Stryker disable StringLiteral
   const key = [
     what,
@@ -1352,12 +1377,7 @@ function remembered<T>(conflict: Conflict, what: string, read: () => T): T {
     conflict.name,
   ].join("\n");
   // Stryker restore StringLiteral
-  const known = conflict.reads?.get(key) as T | undefined;
-  // Stryker disable next-line ConditionalExpression
-  if (known !== undefined) return known;
-  const found = read();
-  conflict.reads?.set(key, found);
-  return found;
+  return conflict.reads(key, read);
 }
 
 /**
@@ -1386,6 +1406,7 @@ const historiesOf = (
   );
 
 const keepsBarrier = (input: Conflict): Promise<KeepsBarrier> =>
+  // rationale: the one read kept under this name, so no other answers to it.
   // Stryker disable next-line StringLiteral
   remembered(input, "barrier", () => readKeepsBarrier(input));
 
@@ -1432,6 +1453,7 @@ function openContradictionAssumption(input: Conflict): Assumption | undefined {
 type Origin = { commit: string; subject: string } | undefined;
 
 const assumptionOrigin = (input: Conflict): Promise<Origin> =>
+  // rationale: the one read kept under this name, so no other answers to it.
   // Stryker disable next-line StringLiteral
   remembered(input, "origin", () => readAssumptionOrigin(input));
 
@@ -1479,7 +1501,7 @@ function refuseUnfoundedAssumption(input: Conflict): never {
   const { requirementId, name, statement } = input;
   const version = firmEditStatementVersion(statement);
   const unfounded = `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it.`;
-  refuseLater(unfounded, (offered) => {
+  refuseLater(unfounded, ["keeps"], (offered) => {
     const keeps = offered.includes("keeps");
     const instead = keeps
       ? "Record keeps or changes instead; if the code already says otherwise, record contradicted first."
@@ -2075,20 +2097,13 @@ function correctedReviews(
 }
 
 /**
- * The same reviews with every fix Kibi can make itself: the current
- * statement version on each keeps or contradicted review that lacked it or
- * held a stale one (the refusal shows every statement in full, so the
- * caller reads each beside its version before sending this), and a
- * placeholder for each value only the caller can supply, such as the
- * symbol to choose among those that implement the requirement.
+ * The call with its firm-edit reviews replaced by `corrected`, as one to send:
+ * undefined leaves a review out. A sibling-rule verdict stays where it was.
  */
 export function reviewsRetry(
-  input: FirmEditReviewInput,
-  results: readonly (Planned | KbRejection)[],
-  whole: ReviewFirmEditInput = input,
-  corrected = correctedReviews(input, results).reviews,
+  whole: ReviewFirmEditInput,
+  corrected: readonly (FirmEditReviewEntry | undefined)[],
 ): RetryAction | undefined {
-  // A sibling-rule verdict sent in the same call stays where it was.
   let next = 0;
   const all = whole.reviews.flatMap<FirmEditReviewEntry | SiblingReviewEntry>(
     (entry) => {
@@ -2111,72 +2126,131 @@ export function reviewsRetry(
     : undefined;
 }
 
+/** What a refusal says of the firm-edit reviews of a call, and what to send. */
+type FirmFindings = Readonly<{
+  results: readonly (Planned | KbRejection)[];
+  corrected: readonly (FirmEditReviewEntry | undefined)[];
+  /** The reviews whose statement and version the caller reads. */
+  unattested: readonly Planned[];
+  /** One line a finding, each naming its review where there are several. */
+  parts: readonly string[];
+  /** Why a review is left out or rewritten. */
+  reasons: readonly string[];
+}>;
+
+function firmFindings(
+  input: FirmEditReviewInput,
+  { results: planned, batch, settled }: FirmPlan,
+  whole: ReviewFirmEditInput,
+  workspaceRoot: string,
+): FirmFindings {
+  const listed = (index: number) =>
+    whole.reviews.indexOf(input.reviews[index] as FirmEditReviewEntry) + 1;
+  // A refusal that waited for the verdicts Kibi takes is worded now.
+  const results = planned.map((result, index) => {
+    const wording =
+      result instanceof KbRejection ? WORDED_LATER.get(result) : undefined;
+    return wording === undefined
+      ? result
+      : wording.word(
+          besideTheRest(
+            index,
+            (batch[index] as Candidate).offered as readonly string[],
+            batch,
+            settled,
+            workspaceRoot,
+          ),
+        );
+  });
+  const refused = results.flatMap((result, index) =>
+    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+  );
+  const corrected = batch.map((candidate, index) =>
+    chosen(candidate, (settled[index] as Settled).verdicts),
+  );
+  // Every statement whose version the retry carries is shown beside it.
+  const unattested = [
+    ...results.flatMap((result) =>
+      !(result instanceof KbRejection) && result.unattested !== undefined
+        ? [result]
+        : [],
+    ),
+    ...batch.flatMap((candidate, index) =>
+      corrected[index] !== undefined && candidate.attests !== undefined
+        ? [candidate.attests]
+        : [],
+    ),
+  ];
+  // Several findings, or several reviews, need telling apart.
+  const alone =
+    whole.reviews.length === input.reviews.length &&
+    refused.length + (unattested.length > 0 ? 1 : 0) === 1;
+  const parts = refused.map(({ index, rejection }) =>
+    alone ? rejection.message : `Review ${listed(index)}: ${rejection.message}`,
+  );
+  // Why a review is left out or rewritten, where its own refusal did not say.
+  const untold = batch.flatMap((candidate, index) => {
+    const why = (settled[index] as Settled).why ?? candidate.why;
+    const own = results[index] as Planned | KbRejection;
+    return why === undefined ||
+      (own instanceof KbRejection && own.message.startsWith(why))
+      ? []
+      : [{ index, why }];
+  });
+  // The one thing wrong with a call names its review by itself.
+  const only =
+    untold.length === 1 && refused.length === 0 && unattested.length === 0;
+  const reasons = untold.map(({ index, why }) =>
+    only ? why : `Review ${listed(index)}: ${why}`,
+  );
+  return { results, corrected, unattested, parts, reasons };
+}
+
 /**
  * One refusal for every review that fails, each line naming its review, so
  * the caller fixes them all in one call instead of one per call. Where the
  * retry of the whole call is too large to be offered, each failing review
  * carries its own review to send.
  */
-async function reviewsRefusal(
+function reviewsRefusal(
   input: FirmEditReviewInput,
-  planned: readonly (Planned | KbRejection)[],
-  unattested: readonly Planned[],
+  plan: FirmPlan,
   whole: ReviewFirmEditInput,
-  probe: Probe,
-): Promise<KbRejection> {
-  const { workspaceRoot } = probe;
-  const results = await worded(input, planned, probe);
+  workspaceRoot: string,
+): KbRejection {
   // Reviews are numbered as the caller listed them, sibling verdicts included.
   const listed = (index: number) =>
     whole.reviews.indexOf(input.reviews[index] as FirmEditReviewEntry) + 1;
-  const refused = results.flatMap((result, index) =>
-    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+  const { results, corrected, unattested, reasons, ...found } = firmFindings(
+    input,
+    plan,
+    whole,
+    workspaceRoot,
   );
   const parts = [
-    ...refused.map(({ index, rejection }) =>
-      refused.length + (unattested.length > 0 ? 1 : 0) === 1
-        ? rejection.message
-        : `Review ${listed(index)}: ${rejection.message}`,
-    ),
+    ...found.parts,
     ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
+    ...reasons,
   ];
-  const { reviews: fixed, beside } = correctedReviews(input, results);
+  const action = reviewsRetry(whole, corrected);
   const failing = results.flatMap((result, index) =>
     result instanceof KbRejection || result.unattested !== undefined
       ? [index]
       : [],
   );
-  // Every verdict a retry names is put to the check a sent review gets.
-  const { reviews: corrected, reasons } = await acceptedRetry(
-    fixed,
-    failing,
-    probe,
-  );
-  const action = reviewsRetry(input, results, whole, corrected);
   const without = failing.filter((index) => corrected[index] === undefined);
   const offered = failing.filter((index) => corrected[index] !== undefined);
-  // Why a keeps beside a contradiction is left out, whatever else it lacked,
-  // and why the check above dropped a review.
-  for (const [index, why] of [
-    ...[...beside].map(
-      (index) =>
-        [
-          index,
-          keptInDoubtMessage(input.reviews[index] as FirmEditReviewEntry),
-        ] as const,
-    ),
-    ...reasons,
-  ])
-    parts.push(`Review ${listed(index)}: ${why}`);
   // Something is left to send, so what is not in it has to be said.
-  const sendable = corrected.some((entry) => entry !== undefined);
+  const sendable =
+    corrected.some((entry) => entry !== undefined) ||
+    whole.reviews.some(isSiblingReviewEntry);
   if (without.length > 0 && sendable)
     parts.push(
       `Kibi has no review to send in place of review ${without.map(listed).join(", ")}, so none is offered for ${without.length === 1 ? "it" : "them"}; the reason is above.`,
     );
   // A refusal that already says what is wrong needs no second line; one whose
-  // every retry the acceptance check dropped does.
-  if (!sendable && reasons.size > 0) parts.push(NOTHING_TO_SEND);
+  // every retry was dropped does.
+  if (!sendable && reasons.length > 0) parts.push(NOTHING_TO_SEND);
   if (action === undefined && offered.length > 0)
     parts.push(
       `One retry of this call would be over ${RETRY_MAX_CHARS} characters, so each review to send instead is listed by itself; send them with the reviews not refused.`,
@@ -2292,45 +2366,23 @@ function keptInDoubtMessage(
   return `One call cannot record both "contradicted" and "keeps" for ${review.requirementId}: a requirement the code contradicts is in doubt, and keeps is refused until the person says which holds. Record the contradiction alone and ask them; send the keeps of ${review.symbol} by itself once that is settled.`;
 }
 
-/**
- * Refuses, in place, each keeps of a requirement the same call records as
- * contradicted; the retry then sends the contradiction without it.
- */
-function refuseKeptInDoubt(results: (Planned | KbRejection)[]): void {
-  const contradicted = new Set(
-    results.map((result) =>
-      !(result instanceof KbRejection) &&
-      result.receipt.verdict === "contradicted"
-        ? result.receipt.requirementId
-        : undefined,
-    ),
-  );
-  for (const [index, result] of results.entries())
-    if (
-      !(result instanceof KbRejection) &&
-      result.receipt.verdict === "keeps" &&
-      contradicted.has(result.receipt.requirementId)
-    )
-      // rationale: only the message is read from one review's rejection; the
-      // call is refused by reviewsRefusal, with its own code and issues.
-      // Stryker disable StringLiteral, ArrayDeclaration
-      results[index] = new KbRejection(
-        "VALIDATION_FAILED",
-        keptInDoubtMessage(result.receipt),
-        [REVIEW_ISSUE],
-      );
-  // Stryker restore StringLiteral, ArrayDeclaration
-}
+/** The firm-edit reviews of a call as planned, before anything is written. */
+type FirmPlan = Readonly<{
+  results: readonly (Planned | KbRejection)[];
+  /** The call as it could be recorded, one candidate a review. */
+  batch: readonly Candidate[];
+  settled: readonly Settled[];
+  refused: boolean;
+}>;
 
-async function executeFirmEditReviews(
+async function planFirmReviews(
   input: FirmEditReviewInput,
-  whole: ReviewFirmEditInput,
-  context: OperationContext,
+  workspaceRoot: string,
   deps: CallDeps,
-): Promise<OperationResult<Record<string, unknown>>> {
-  const workspaceRoot = context.workspaceRoot;
+): Promise<FirmPlan> {
   const recordedAt = deps.now().toISOString();
   const staged = input.staged === true;
+  const mode = input.dryRun === true ? "preview" : "send";
   const results: (Planned | KbRejection)[] = [];
   for (const entry of input.reviews)
     results.push(
@@ -2340,30 +2392,40 @@ async function executeFirmEditReviews(
         deps,
         recordedAt,
         staged,
-        input.dryRun === true,
+        mode,
+        deps.remember,
       ).catch((error: unknown) => {
         if (error instanceof KbRejection) return error;
         throw error;
       }),
     );
-  refuseKeptInDoubt(results);
-  const planned = results.filter(
-    (result): result is Planned => !(result instanceof KbRejection),
-  );
-  const refused = planned.length < results.length;
-  const paths = planned.map((entry) => entry.path);
-  const duplicate = paths.find(
-    (entry, index) => paths.indexOf(entry) !== index,
-  );
-  if (duplicate !== undefined && !refused)
-    refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
-  const unattested = planned.filter((entry) => entry.unattested !== undefined);
-  if (refused || unattested.length > 0)
-    throw await reviewsRefusal(input, results, unattested, whole, {
-      workspaceRoot,
-      deps,
-      staged,
-    });
+  // Each review as sent where it passed, and with Kibi's fix, checked as a
+  // sent one, where it did not.
+  const probe = { workspaceRoot, deps, staged };
+  const batch: Candidate[] = [];
+  for (const [index, entry] of input.reviews.entries())
+    batch.push(
+      await candidateOf(entry, results[index] as Planned | KbRejection, probe),
+    );
+  const settled = settle(batch, workspaceRoot);
+  const refused =
+    results.some(
+      (result) =>
+        result instanceof KbRejection || result.unattested !== undefined,
+    ) || settled.some(({ verdicts }) => verdicts.length === 0);
+  return { results, batch, settled, refused };
+}
+
+async function executeFirmEditReviews(
+  input: FirmEditReviewInput,
+  whole: ReviewFirmEditInput,
+  context: OperationContext,
+  deps: CallDeps,
+): Promise<OperationResult<Record<string, unknown>>> {
+  const workspaceRoot = context.workspaceRoot;
+  const plan = await planFirmReviews(input, workspaceRoot, deps);
+  if (plan.refused) throw reviewsRefusal(input, plan, whole, workspaceRoot);
+  const planned = plan.results as readonly Planned[];
   const contradicted = new Set(
     planned
       .filter((entry) => entry.receipt.verdict === "contradicted")
@@ -2522,25 +2584,24 @@ async function executeFirmEditReviews(
  */
 function siblingRefusal(
   whole: ReviewFirmEditInput,
-  /** Undefined for a review the retry leaves out: none would be taken. */
-  fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix | undefined>,
+  fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix>,
   said: string,
+  /** The firm-edit reviews of the call as checked, where one was refused. */
+  firm: readonly (FirmEditReviewEntry | undefined)[] = [],
 ): KbRejection {
-  const reviews = whole.reviews.flatMap((entry) => {
-    const sibling = entry as SiblingReviewEntry;
-    const fix = fixes.get(sibling);
-    return fixes.has(sibling) && fix === undefined
-      ? []
-      : [{ ...entry, ...fix }];
+  // Every review stays in the retry: a sibling one as sent but for its
+  // placeholders, a firm-edit one with Kibi's fixes.
+  let next = 0;
+  const reviews = whole.reviews.map((entry) => {
+    if (isSiblingReviewEntry(entry)) return { ...entry, ...fixes.get(entry) };
+    const checked = firm.length === 0 ? entry : firm[next++];
+    return checked ?? { ...entry, verdict: NO_VERDICT_PLACEHOLDER };
   });
-  const action =
-    reviews.length === 0
-      ? undefined
-      : retryAction(
-          "kb_review_firm_edit",
-          { ...whole, reviews },
-          "Fill in each <placeholder> as its refusal line says, then send every review again.",
-        );
+  const action = retryAction(
+    "kb_review_firm_edit",
+    { ...whole, reviews },
+    "Fill in each <placeholder> as its refusal line says, then send every review again.",
+  );
   const { line, lossy } = leftOutOfRetry(
     whole as unknown as Record<string, unknown>,
     action,
@@ -2592,53 +2653,74 @@ async function planSiblingReviews(
       }),
     );
   }
+  // Two verdicts for one requirement and symbol would write one file.
+  const paths = results.map((result) =>
+    result instanceof SiblingRefusal ? undefined : result.path,
+  );
+  for (const [index, path] of paths.entries())
+    if (path !== undefined && paths.indexOf(path) !== index)
+      results[index] = new SiblingRefusal(
+        `Two sibling-rule verdicts name the same requirement and symbol (${path}).`,
+        {
+          requirementId: placeholder(
+            "the REQ id of another sibling rule: one review per requirement and symbol",
+          ),
+        },
+      );
   const refused = results.flatMap((result, index) =>
     result instanceof SiblingRefusal ? [{ index, rejection: result }] : [],
   );
-  if (refused.length > 0) {
-    const fixes = new Map<SiblingReviewEntry, SiblingFix | undefined>();
-    const said: string[] = [];
-    for (const { index, rejection } of refused) {
-      const entry = entries[index] as SiblingReviewEntry;
-      const fix = await acceptedSiblingFix(entry, rejection.fix, {
-        workspaceRoot,
-        deps,
-        staged,
-      });
-      fixes.set(entry, fix.fix);
-      const message =
-        fix.why === undefined
-          ? rejection.message
-          : `${rejection.message} ${fix.why}`;
-      said.push(
-        refused.length === 1
-          ? message
-          : `Sibling review ${index + 1}: ${message}`,
-      );
-    }
-    throw siblingRefusal(whole, fixes, said.join("\n"));
-  }
-  const planned = results as PlannedSiblingReview[];
-  const paths = planned.map((entry) => entry.path);
-  const repeated = paths.flatMap((entry, index) =>
-    paths.indexOf(entry) === index ? [] : [index],
+  if (refused.length === 0) return results as PlannedSiblingReview[];
+  // The firm-edit reviews are checked too, so one retry answers for both.
+  const firmInput: FirmEditReviewInput = {
+    ...whole,
+    reviews: whole.reviews.filter(
+      (entry): entry is FirmEditReviewEntry => !isSiblingReviewEntry(entry),
+    ),
+  };
+  const plan = await planFirmReviews(firmInput, workspaceRoot, deps);
+  const found = plan.refused
+    ? firmFindings(firmInput, plan, whole, workspaceRoot)
+    : undefined;
+  const fixed = await acceptedSiblingFixes(
+    refused.map(({ index, rejection }) => ({
+      entry: entries[index] as SiblingReviewEntry,
+      fix: rejection.fix,
+    })),
+    plan.batch.map(({ review }, index) => ({
+      review,
+      verdicts: (plan.settled[index] as Settled).verdicts,
+    })),
+    { workspaceRoot, deps, staged },
   );
-  if (repeated.length > 0)
-    throw siblingRefusal(
-      whole,
-      new Map(
-        repeated.map((index) => [
-          entries[index] as SiblingReviewEntry,
-          {
-            requirementId: placeholder(
-              "the REQ id of another sibling rule: one review per requirement and symbol",
-            ),
-          },
-        ]),
-      ),
-      `Two sibling-rule verdicts name the same requirement and symbol (${paths[repeated[0] as number]}).`,
+  const fixes = new Map<SiblingReviewEntry, SiblingFix>();
+  const said: string[] = [];
+  const shown: Planned[] = [...(found?.unattested ?? [])];
+  for (const [at, { index, rejection }] of refused.entries()) {
+    const { fix, why, ...read } = fixed[at] as AcceptedFix;
+    shown.push(...(read.shown ?? []));
+    fixes.set(entries[index] as SiblingReviewEntry, fix);
+    const message =
+      why === undefined ? rejection.message : `${rejection.message} ${why}`;
+    said.push(
+      refused.length === 1 && found === undefined
+        ? message
+        : `Sibling review ${index + 1}: ${message}`,
     );
-  return planned;
+  }
+  said.push(
+    ...(found?.parts ?? []),
+    ...(shown.length > 0 ? [unattestedKeepsMessage(shown)] : []),
+    ...(found?.reasons ?? []),
+    ...(found?.corrected.flatMap((review, index) =>
+      review === undefined
+        ? [
+            `Review ${whole.reviews.indexOf(firmInput.reviews[index] as FirmEditReviewEntry) + 1}: ${NO_VERDICT_NOW}`,
+          ]
+        : [],
+    ) ?? []),
+  );
+  throw siblingRefusal(whole, fixes, said.join("\n"), found?.corrected);
 }
 
 /** What the sibling planner reads, out of the call's deps. */
@@ -2654,25 +2736,28 @@ const siblingDeps = (deps: CallDeps): SiblingReviewDeps => ({
 function once<Args extends unknown[], Result>(
   read: (...args: Args) => Result,
 ): (...args: Args) => Result {
-  const results = new Map<string, Result>();
-  return (...args) => {
-    const key = JSON.stringify(args);
-    if (!results.has(key)) results.set(key, read(...args));
-    return results.get(key) as Result;
-  };
+  const remember = memory();
+  return (...args) => remember(JSON.stringify(args), () => read(...args));
 }
 
 type CallDeps = ReviewFirmEditDeps & {
   siblingKnowledge: SiblingReviewDeps["knowledge"];
+  /** What the call has already read or judged. */
+  remember: Remember;
 };
 
 /**
- * The deps of one call: each knowledge source is read once however many
- * reviews the call carries. A later call reads it afresh.
+ * The deps of one call: each knowledge source, file and Git answer is read
+ * once however many reviews the call carries and however often Kibi judges
+ * them. A later call reads it afresh.
  */
 function callDeps(deps: ReviewFirmEditDeps): CallDeps {
   return {
     ...deps,
+    remember: memory(),
+    symbolsOf: once(deps.symbolsOf),
+    readHead: once(deps.readHead),
+    readStaged: once(deps.readStaged),
     headKnowledge: once(deps.headKnowledge),
     siblingKnowledge: once(deps.siblingKnowledge ?? readReviewKnowledge),
   };
@@ -2848,6 +2933,10 @@ const VERDICTS: readonly string[] = [...FIRM_VERDICTS, ...SIBLING_VERDICTS];
 const NOTHING_TO_SEND =
   "There is nothing to send now: do what the reason above says first.";
 
+/** The same, of one review in a call that still holds it. */
+const NO_VERDICT_NOW =
+  "Kibi takes no verdict for this review now: do what the reason above says first.";
+
 /** A note no check refuses, whatever the verdict asks of its length. */
 const PROBE_NOTE =
   "a probe of what Kibi would take for this review of the code";
@@ -2859,17 +2948,24 @@ function identified(review: SentReview): boolean {
   );
 }
 
+/** What the check of a sent review says of one verdict. */
+type Judged = Readonly<{
+  /** Why it is refused; undefined where Kibi takes it. */
+  refusal?: KbRejection | SiblingRefusal;
+  /** The planned review, where it lacks the statement's current version. */
+  unattested?: Planned;
+}>;
+
 /**
- * The check a sent review gets, run on `verdict` without writing: what would
- * refuse it, or undefined where Kibi would take it once the caller has filled
- * in what only they can.
+ * The check a sent review gets, run on `verdict` without writing. What it says
+ * depends on nothing else in the call, so each is judged once; what two
+ * reviews of one call do to each other is `clash`.
  */
-async function refusalOf(
+function judge(
   review: SentReview,
   verdict: string,
   probe: Probe,
-  reads: Reads,
-): Promise<string | undefined> {
+): Promise<Judged> {
   const { workspaceRoot, deps, staged } = probe;
   // What the review names and a check reads: a changes verdict that kept the
   // code is refused, and nothing else the caller wrote decides.
@@ -2879,62 +2975,40 @@ async function refusalOf(
     symbol: review.symbol as string,
     note: PROBE_NOTE,
     side: review.side as AssumptionSide,
+    ...(typeof review.statementVersion === "string"
+      ? { statementVersion: review.statementVersion }
+      : {}),
   };
-  const recordedAt = deps.now().toISOString();
-  try {
-    if (verdict === "sibling_holds" || verdict === "sibling_not_applicable")
-      await planSiblingReview(
-        { ...named, verdict },
-        workspaceRoot,
-        siblingDeps(deps),
-        recordedAt,
-        staged,
-        true,
-      );
-    else
-      await planReceipt(
+  return deps.remember(JSON.stringify([verdict, named]), async () => {
+    const recordedAt = deps.now().toISOString();
+    try {
+      if (verdict === "sibling_holds" || verdict === "sibling_not_applicable") {
+        await planSiblingReview(
+          { ...named, verdict },
+          workspaceRoot,
+          siblingDeps(deps),
+          recordedAt,
+          staged,
+          true,
+        );
+        return {};
+      }
+      const planned = await planReceipt(
         { ...named, verdict: verdict as FirmEditReviewVerdict },
         workspaceRoot,
         deps,
         recordedAt,
         staged,
-        // A probe words no call, so whether it previews is never read.
-        // Stryker disable next-line BooleanLiteral
-        true,
-        reads,
+        "probe",
+        deps.remember,
       );
-  } catch (error) {
-    if (error instanceof KbRejection || error instanceof SiblingRefusal)
-      return error.message;
-    throw error;
-  }
-  return undefined;
-}
-
-/** The requirement a review names, as the planner reads it. */
-const requirementOf = (review: SentReview): string =>
-  (review.requirementId as string).trim();
-
-/**
- * Why one call would refuse `verdict` for `review` beside `others`: a call
- * cannot both contradict a requirement and keep it.
- */
-function refusedBeside(
-  review: SentReview,
-  verdict: string,
-  others: readonly SentReview[],
-): string | undefined {
-  const opposite = { keeps: "contradicted", contradicted: "keeps" }[verdict];
-  const other = others.find(
-    (each) =>
-      each.verdict === opposite &&
-      requirementOf(each) === requirementOf(review),
-  );
-  return other === undefined
-    ? undefined
-    : keptInDoubtMessage(
-        (verdict === "keeps" ? review : other) as FirmEditReviewEntry,
-      );
+      return planned.unattested === undefined ? {} : { unattested: planned };
+    } catch (error) {
+      if (error instanceof KbRejection || error instanceof SiblingRefusal)
+        return { refusal: error };
+      throw error;
+    }
+  });
 }
 
 /** The verdicts Kibi would take, and why where it would take none. */
@@ -2943,184 +3017,566 @@ type OfferedVerdicts = Readonly<{
   refusal?: string;
 }>;
 
-/**
- * The verdicts among `candidates` that Kibi would take for `review`, sent in
- * one call with `others`. Keeping what is taken comes first where it is.
- */
-async function offeredVerdicts(
+/** Keeping what is taken comes first where it is. */
+const ordered = (verdicts: readonly string[]): string[] =>
+  verdicts.includes("keeps")
+    ? [...verdicts]
+    : [
+        ...UNKEPT_ORDER.filter((verdict) => verdicts.includes(verdict)),
+        ...verdicts.filter((verdict) => !UNKEPT_ORDER.includes(verdict)),
+      ];
+
+/** The verdicts among `candidates` that Kibi would take for `review`. */
+async function takenVerdicts(
   review: SentReview,
-  others: readonly SentReview[],
+  candidates: readonly string[],
   probe: Probe,
-  candidates: readonly string[] = FIRM_VERDICTS,
-  reads: Reads = new Map(),
 ): Promise<OfferedVerdicts> {
   const verdicts: string[] = [];
   let refusal: string | undefined;
   for (const verdict of candidates) {
-    const refused =
-      refusedBeside(review, verdict, others) ??
-      (await refusalOf(review, verdict, probe, reads));
-    if (refused === undefined) verdicts.push(verdict);
-    else refusal ??= refused;
+    const judged = await judge(review, verdict, probe);
+    if (judged.refusal === undefined) verdicts.push(verdict);
+    else refusal ??= judged.refusal.message;
   }
-  if (verdicts.length === 0) return { verdicts, refusal: refusal as string };
-  if (verdicts.includes("keeps")) return { verdicts };
-  return {
-    verdicts: [
-      ...UNKEPT_ORDER.filter((verdict) => verdicts.includes(verdict)),
-      ...verdicts.filter((verdict) => !UNKEPT_ORDER.includes(verdict)),
-    ],
-  };
+  return verdicts.length === 0
+    ? { verdicts, refusal: refusal as string }
+    : { verdicts: ordered(verdicts) };
 }
 
-/** The verdicts a retry's placeholder lists, or none. */
-const listedVerdicts = (review: FirmEditReviewEntry | undefined): string[] =>
-  review?.verdict.startsWith("<")
-    ? review.verdict.slice(1, -1).split(" | ")
-    : [];
+/** The requirement a review names, as the planner reads it. */
+const requirementOf = (review: SentReview): string =>
+  (review.requirementId as string).trim();
+
+const isSiblingVerdict = (verdict: string): boolean =>
+  (SIBLING_VERDICTS as readonly string[]).includes(verdict);
 
 /**
- * Where two reviews of one requirement are still to choose, filling one with
- * keeps and the other with contradicted would be refused: contradicted is
- * left to a call of its own.
+ * Why one call cannot hold both reviews with these verdicts: it names one
+ * requirement and symbol twice, or it contradicts a requirement and keeps it.
  */
-function apart(
-  reviews: readonly (FirmEditReviewEntry | undefined)[],
-): (FirmEditReviewEntry | undefined)[] {
-  return reviews.map((review, index) => {
-    const offered = listedVerdicts(review);
-    if (offered.length === 0) return review;
-    const mine = review as FirmEditReviewEntry;
-    const kept = reviews.some(
-      (other, at) =>
-        at !== index &&
-        listedVerdicts(other).includes("keeps") &&
-        requirementOf(other as FirmEditReviewEntry) === requirementOf(mine),
+function clash(
+  first: SentReview,
+  verdict: string,
+  second: SentReview,
+  other: string,
+  workspaceRoot: string,
+): string | undefined {
+  if (!identified(first) || !identified(second)) return undefined;
+  if (requirementOf(first) !== requirementOf(second)) return undefined;
+  if ([verdict, other].sort().join(" ") === "contradicted keeps")
+    return keptInDoubtMessage(
+      (verdict === "keeps" ? first : second) as FirmEditReviewEntry,
     );
-    return kept
-      ? {
-          ...mine,
-          verdict: placeholder(
-            offered.filter((verdict) => verdict !== "contradicted").join(" | "),
-          ) as FirmEditReviewEntry["verdict"],
-        }
-      : review;
-  });
+  const file = (review: SentReview) =>
+    normalizeRepoRelativePath(workspaceRoot, review.sourceFile as string) ??
+    (review.sourceFile as string);
+  const name = (review: SentReview) => (review.symbol as string).trim();
+  return isSiblingVerdict(verdict) === isSiblingVerdict(other) &&
+    file(first) === file(second) &&
+    name(first) === name(second)
+    ? `Two reviews name the same requirement and symbol (${firmEditReceiptPath(requirementOf(first), file(first), name(first))}).`
+    : undefined;
 }
 
-/** Words each refusal that waited for the verdicts Kibi would take. */
-async function worded(
-  input: FirmEditReviewInput,
-  results: readonly (Planned | KbRejection)[],
+/** A review of the call as it would be sent again. */
+type Candidate = Readonly<{
+  review: SentReview;
+  /** The verdicts it may be sent with; none leaves it out. */
+  verdicts: readonly string[];
+  /** Why it is left out, or carries another verdict than its fix named. */
+  why?: string | undefined;
+  /** The planned review whose statement version the retry supplies. */
+  attests?: Planned | undefined;
+  /** The verdicts Kibi takes for a review whose refusal names them. */
+  offered?: readonly string[] | undefined;
+}>;
+
+/** `review` with the verdict named, and the version keeping it attests. */
+async function versioned(
+  review: SentReview,
+  verdicts: readonly string[],
   probe: Probe,
-): Promise<(Planned | KbRejection)[]> {
-  const { reviews } = correctedReviews(input, results);
-  return Promise.all(
-    results.map(async (result, index) => {
-      const word =
-        result instanceof KbRejection ? WORDED_LATER.get(result) : undefined;
-      if (word === undefined) return result;
-      // A review is no hindrance to itself: no verdict it names is its own
-      // opposite.
-      const others = reviews.filter(
-        (each): each is FirmEditReviewEntry => each !== undefined,
+): Promise<Pick<Candidate, "review" | "attests">> {
+  for (const verdict of verdicts) {
+    const { unattested } = await judge(review, verdict, probe);
+    if (unattested !== undefined)
+      return {
+        review: {
+          ...review,
+          statementVersion: unattested.unattested?.version,
+        },
+        attests: unattested,
+      };
+  }
+  return { review };
+}
+
+/**
+ * A review to send in place of a refused one, checked as a sent one is: where
+ * its verdict is refused too and that refusal says what to send instead, that
+ * is checked in turn.
+ */
+async function carried(review: SentReview, probe: Probe): Promise<Candidate> {
+  const sent = review.verdict as string;
+  // A review still to be identified cannot be judged.
+  if (!identified(review)) return { review, verdicts: [sent] };
+  if (sent.startsWith("<")) {
+    const { verdicts, refusal } = await takenVerdicts(
+      review,
+      sent.slice(1, -1).split(" | "),
+      probe,
+    );
+    return {
+      ...(await versioned(review, verdicts, probe)),
+      verdicts,
+      why: refusal,
+    };
+  }
+  const tried = new Set<string>();
+  let current = review;
+  let why: string | undefined;
+  for (;;) {
+    const verdict = current.verdict as string;
+    tried.add(verdict);
+    const { refusal } = await judge(current, verdict, probe);
+    if (refusal === undefined)
+      return {
+        ...(await versioned(current, [verdict], probe)),
+        verdicts: [verdict],
+        why,
+      };
+    why ??= refusal.message;
+    const next =
+      refusal instanceof KbRejection
+        ? REVIEW_FIXES.get(refusal)?.(current as FirmEditReviewEntry)
+        : undefined;
+    if (next === undefined || tried.has(next.verdict))
+      return { review, verdicts: [], why };
+    current = next;
+  }
+}
+
+/** What the retry of a call holds for one review of it, before the others. */
+async function candidateOf(
+  entry: FirmEditReviewEntry,
+  result: Planned | KbRejection,
+  probe: Probe,
+): Promise<Candidate> {
+  if (!(result instanceof KbRejection)) {
+    const version = result.unattested?.version;
+    return {
+      review:
+        version === undefined ? entry : { ...entry, statementVersion: version },
+      verdicts: [entry.verdict],
+    };
+  }
+  const wording = WORDED_LATER.get(result);
+  if (wording === undefined) {
+    const fixed = REVIEW_FIXES.get(result)?.(entry);
+    return fixed === undefined
+      ? { review: entry, verdicts: [] }
+      : carried(fixed, probe);
+  }
+  const { verdicts: offered, refusal } = await takenVerdicts(
+    entry,
+    wording.among,
+    probe,
+  );
+  const fixed = REVIEW_FIXES.get(wording.word(offered))?.(entry);
+  return fixed === undefined
+    ? { review: entry, verdicts: [], why: refusal, offered }
+    : { ...(await carried(fixed, probe)), offered };
+}
+
+/** What is left of a candidate's verdicts beside the rest of the call. */
+type Settled = Readonly<{ verdicts: readonly string[]; why?: string }>;
+
+/**
+ * Each review's verdicts cut to those every other review leaves open, so that
+ * whatever the caller picks among them, the call holds together. A review with
+ * one verdict stands before one still to choose, a contradiction before a
+ * keeps, and of two alike the earlier.
+ */
+function settle(
+  batch: readonly Pick<Candidate, "review" | "verdicts">[],
+  workspaceRoot: string,
+): Settled[] {
+  const settled: { verdicts: readonly string[]; why?: string }[] = batch.map(
+    ({ verdicts }) => ({ verdicts }),
+  );
+  const open = new Set(batch.keys());
+  const rank = (index: number) => {
+    const { verdicts } = settled[index] as Settled;
+    if (verdicts.length !== 1) return 2;
+    return verdicts[0] === "contradicted" ? 0 : 1;
+  };
+  while (open.size > 0) {
+    const [next] = [...open].sort(
+      (left, right) => rank(left) - rank(right) || left - right,
+    ) as [number];
+    open.delete(next);
+    const mine = settled[next] as { verdicts: readonly string[] };
+    // Of two still to choose, keeping leaves contradicted to its own call.
+    if (
+      mine.verdicts.includes("keeps") &&
+      [...open].some(
+        (index) =>
+          (settled[index] as Settled).verdicts.includes("keeps") &&
+          requirementOf((batch[index] as Candidate).review) ===
+            requirementOf((batch[next] as Candidate).review),
+      )
+    )
+      mine.verdicts = mine.verdicts.filter(
+        (verdict) => verdict !== "contradicted",
       );
-      const review = input.reviews[index] as FirmEditReviewEntry;
-      return word((await offeredVerdicts(review, others, probe)).verdicts);
+    for (const index of open) {
+      const other = settled[index] as {
+        verdicts: readonly string[];
+        why?: string;
+      };
+      other.verdicts = other.verdicts.filter((verdict) => {
+        const why = mine.verdicts
+          .map((taken) =>
+            clash(
+              (batch[next] as Candidate).review,
+              taken,
+              (batch[index] as Candidate).review,
+              verdict,
+              workspaceRoot,
+            ),
+          )
+          .find((each) => each !== undefined);
+        if (why === undefined) return true;
+        other.why ??= why;
+        return false;
+      });
+    }
+  }
+  // A review that is left a verdict has nothing to explain.
+  return settled.map(({ verdicts, why }) =>
+    verdicts.length === 0 && why !== undefined
+      ? { verdicts, why }
+      : { verdicts },
+  );
+}
+
+/** Those of `offered` that hold together with every other review's verdicts. */
+function besideTheRest(
+  index: number,
+  offered: readonly string[],
+  batch: readonly Candidate[],
+  settled: readonly Settled[],
+  workspaceRoot: string,
+): string[] {
+  const { review } = batch[index] as Candidate;
+  return offered.filter((verdict) =>
+    batch.every(
+      (other, at) =>
+        at === index ||
+        (settled[at] as Settled).verdicts.every(
+          (taken) =>
+            clash(review, verdict, other.review, taken, workspaceRoot) ===
+            undefined,
+        ),
+    ),
+  );
+}
+
+/** A candidate as the retry sends it, undefined where it is left out. */
+function chosen(
+  { review }: Candidate,
+  verdicts: readonly string[],
+): FirmEditReviewEntry | undefined {
+  if (verdicts.length === 0) return undefined;
+  return {
+    ...review,
+    verdict:
+      verdicts.length === 1
+        ? verdicts[0]
+        : placeholder(ordered(verdicts).join(" | ")),
+  } as unknown as FirmEditReviewEntry;
+}
+
+/**
+ * A sibling refusal's fix, why where it offers no verdict, and the statements
+ * whose version the caller reads before keeping or contradicting one.
+ */
+type AcceptedFix = Readonly<{
+  fix: SiblingFix;
+  why?: string;
+  shown?: readonly Planned[];
+}>;
+
+/**
+ * Each sibling refusal's fix with the firm verdict it asks for checked for
+ * every requirement it lets the caller choose, beside the firm-edit reviews of
+ * the call and the other fixes of the same kind.
+ */
+async function acceptedSiblingFixes(
+  refused: readonly { entry: SiblingReviewEntry; fix: SiblingFix }[],
+  firm: readonly Pick<Candidate, "review" | "verdicts">[],
+  probe: Probe,
+): Promise<AcceptedFix[]> {
+  const { workspaceRoot } = probe;
+  const asked: {
+    at: number;
+    choices: string[];
+    verdicts: readonly string[];
+    refusal?: string | undefined;
+    shown: Planned[];
+  }[] = [];
+  for (const [at, { entry, fix }] of refused.entries()) {
+    const { verdict, requirementId } = fix as Record<string, unknown>;
+    if (typeof verdict !== "string") continue;
+    // A fix that asks for a verdict lists its requirements as "<one of A, B>".
+    const listed = (requirementId as string)
+      .slice("<one of ".length, -">".length)
+      .split(", ");
+    const choices: string[] = [];
+    let verdicts: readonly string[] = FIRM_VERDICTS;
+    let refusal: string | undefined;
+    let held: string | undefined;
+    const shown: Planned[] = [];
+    for (const choice of listed) {
+      const review = { ...entry, requirementId: choice };
+      const taken = await takenVerdicts(review, FIRM_VERDICTS, probe);
+      // A review of this code the call already holds answers for it.
+      const beside = taken.verdicts.filter((each) => {
+        const why = firm
+          .flatMap((other) =>
+            other.verdicts.map((taken) =>
+              clash(review, each, other.review, taken, workspaceRoot),
+            ),
+          )
+          .find((found) => found !== undefined);
+        held ??= why;
+        return why === undefined;
+      });
+      refusal ??= taken.refusal;
+      // The call holds this requirement's review of the code: choose another.
+      if (beside.length === 0 && taken.verdicts.length > 0) continue;
+      choices.push(choice);
+      const { attests } = await versioned(review, beside, probe);
+      if (attests !== undefined) shown.push(attests);
+      // A verdict that holds for every requirement the caller may choose.
+      verdicts = verdicts.filter((each) => beside.includes(each));
+    }
+    asked.push({
+      at,
+      choices,
+      verdicts: choices.length === 0 ? [] : verdicts,
+      // Said only where no verdict is left.
+      refusal: refusal ?? held,
+      shown,
+    });
+  }
+  const accepted: AcceptedFix[] = refused.map(({ fix }) => ({ fix }));
+  for (const [
+    index,
+    { at, choices, verdicts, refusal, shown },
+  ] of asked.entries()) {
+    const { entry, fix } = refused[at] as (typeof refused)[number];
+    // The other fixes the caller may point at the same requirement.
+    const beside = asked.filter(
+      (other, place) =>
+        place !== index &&
+        other.choices.some((choice) => choices.includes(choice)),
+    );
+    const twice = beside.some((other) => {
+      const first = (refused[other.at] as (typeof refused)[number]).entry;
+      return (
+        other.at < at &&
+        first.symbol === entry.symbol &&
+        first.sourceFile === entry.sourceFile
+      );
+    });
+    const left = beside.some((other) => other.verdicts.includes("keeps"))
+      ? verdicts.filter((each) => each !== "contradicted")
+      : verdicts;
+    if (twice || left.length === 0) {
+      const reason = twice
+        ? "Another review of this call is asked for the same symbol."
+        : refusal;
+      accepted[at] = {
+        fix: {
+          ...fix,
+          verdict: NO_VERDICT_PLACEHOLDER,
+        } as unknown as SiblingFix,
+        why: `${reason} ${NO_VERDICT_NOW}`,
+      };
+      continue;
+    }
+    const attesting = left.some(
+      (each) => each === "keeps" || each === "contradicted",
+    );
+    accepted[at] = {
+      fix: {
+        ...fix,
+        requirementId: `<one of ${choices.join(", ")}>`,
+        verdict: placeholder(ordered(left).join(" | ")),
+        // Kibi's where one requirement can be meant; else the caller's pick.
+        ...(attesting && shown.length > 0
+          ? {
+              statementVersion:
+                choices.length === 1
+                  ? shown[0]?.unattested?.version
+                  : CHOSEN_VERSION_PLACEHOLDER,
+            }
+          : {}),
+      } as unknown as SiblingFix,
+      ...(attesting ? { shown } : {}),
+    };
+  }
+  return accepted;
+}
+
+/**
+ * The sibling-rule verdicts of a call that their own check would refuse, each
+ * with the fix a sibling refusal would offer.
+ */
+async function refusedSiblings(
+  reviews: readonly SentReview[],
+  beside: readonly Pick<Candidate, "review" | "verdicts">[],
+  probe: Probe,
+): Promise<Map<number, AcceptedFix>> {
+  const { workspaceRoot, deps, staged } = probe;
+  const refused: {
+    index: number;
+    entry: SiblingReviewEntry;
+    rejection: SiblingRefusal;
+  }[] = [];
+  for (const [index, review] of reviews.entries()) {
+    if (!isSiblingVerdict(review.verdict as string) || !identified(review))
+      continue;
+    const entry = review as unknown as SiblingReviewEntry;
+    try {
+      await planSiblingReview(
+        entry,
+        workspaceRoot,
+        siblingDeps(deps),
+        deps.now().toISOString(),
+        staged,
+      );
+    } catch (error) {
+      // Where the sibling rules cannot be read, the review stands as sent.
+      if (error instanceof SiblingRefusal)
+        refused.push({ index, entry, rejection: error });
+    }
+  }
+  const fixed = await acceptedSiblingFixes(
+    refused.map(({ entry, rejection }) => ({ entry, fix: rejection.fix })),
+    beside.filter(({ review }) => !isSiblingVerdict(review.verdict as string)),
+    probe,
+  );
+  return new Map(
+    refused.map(({ index, rejection }, at) => {
+      const { why, ...rest } = fixed[at] as AcceptedFix;
+      return [
+        index,
+        {
+          ...rest,
+          why: [rejection.message, why].filter(Boolean).join(" "),
+        },
+      ];
     }),
   );
 }
 
-/**
- * The retry with each refused review's verdict checked as a sent one would
- * be, and left out with the reason where it would not be taken. A placeholder
- * already lists only what Kibi takes beside the rest of the call.
- */
-async function acceptedRetry(
-  fixed: readonly (FirmEditReviewEntry | undefined)[],
-  failing: readonly number[],
-  probe: Probe,
-): Promise<{
-  reviews: (FirmEditReviewEntry | undefined)[];
-  reasons: ReadonlyMap<number, string>;
-}> {
-  const reviews = apart(fixed);
-  const reasons = new Map<number, string>();
-  for (const index of failing) {
-    const review = fixed[index];
-    // A placeholder passes: it already lists only what Kibi takes.
-    if (review === undefined || !identified(review)) continue;
-    // Beside the rest of the call it is judged already: a keeps beside a
-    // contradiction is left out above.
-    const refusal = await refusalOf(review, review.verdict, probe, new Map());
-    if (refusal === undefined) continue;
-    reviews[index] = undefined;
-    reasons.set(index, refusal);
-  }
-  return { reviews, reasons };
-}
+/** What the schema refusal of a call says of one of its reviews. */
+type AcceptedReview = Readonly<{
+  /** Whether the review named no verdict Kibi knows. */
+  asked: boolean;
+  /** A sibling-rule verdict, which stays in the retry whatever is wrong. */
+  sibling?: boolean;
+  /** The review as it is to be sent, where that is not as it was sent. */
+  review?: SentReview | undefined;
+  verdicts: readonly string[];
+  refusal?: string | undefined;
+}>;
 
 /**
- * A sibling refusal's fix with the firm verdict it asks for checked for each
- * requirement it lets the caller choose; no fix where none would be taken.
+ * The reviews of a call the schema refused, each judged as a sent one is and
+ * beside the others: the verdicts taken for a review that names none Kibi
+ * knows, and any other review the retry cannot carry as it was. `shown` holds
+ * the statements whose version the retry supplies.
  */
-async function acceptedSiblingFix(
-  entry: SiblingReviewEntry,
-  fix: SiblingFix,
-  probe: Probe,
-): Promise<{ fix: SiblingFix | undefined; why?: string }> {
-  const { verdict, requirementId } = fix as Record<string, unknown>;
-  if (typeof verdict !== "string") return { fix };
-  // A fix that asks for a verdict lists its requirements as "<one of A, B>".
-  const choices = (requirementId as string)
-    .slice("<one of ".length, -">".length)
-    .split(", ");
-  const offers: OfferedVerdicts[] = [];
-  for (const choice of choices)
-    offers.push(
-      // A sibling call holds no firm review to stand beside.
-      // Stryker disable next-line ArrayDeclaration
-      await offeredVerdicts({ ...entry, requirementId: choice }, [], probe),
-    );
-  // A verdict that holds for every requirement the caller may choose.
-  const common = (offers[0] as OfferedVerdicts).verdicts.filter((each) =>
-    offers.every((offer) => offer.verdicts.includes(each)),
-  );
-  return common.length === 0
-    ? {
-        fix: undefined,
-        // Every requirement that takes a verdict takes changes, so one of
-        // them takes none and says why.
-        why: `${offers.flatMap((offer) => offer.refusal ?? [])[0]} ${NOTHING_TO_SEND}`,
-      }
-    : {
-        fix: {
-          ...fix,
-          verdict: placeholder(common.join(" | ")),
-        } as SiblingFix,
-      };
-}
-
-/**
- * The verdicts taken for a review that names none Kibi knows, sent with
- * `others`: each is put to the check a sent review gets. Undefined where the
- * review names a verdict, or too little to judge.
- */
-export async function acceptedVerdicts(
+export async function acceptedReviews(
   workspaceRoot: string,
-  review: SentReview,
+  reviews: readonly SentReview[],
   staged: boolean,
-  others: readonly SentReview[],
   deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
-): Promise<OfferedVerdicts | undefined> {
-  if (VERDICTS.includes(review.verdict as string) || !identified(review))
-    return undefined;
-  return offeredVerdicts(
-    review,
-    others,
-    { workspaceRoot, deps: callDeps(deps), staged },
-    VERDICTS,
+): Promise<{
+  reviews: ReadonlyMap<number, AcceptedReview>;
+  shown: string | undefined;
+}> {
+  const probe = { workspaceRoot, deps: callDeps(deps), staged };
+  const batch: (Candidate & { asked: boolean })[] = [];
+  for (const review of reviews) {
+    const verdict = review.verdict as string;
+    const known = VERDICTS.includes(verdict);
+    if (!identified(review)) {
+      batch.push({ review, asked: false, verdicts: [] });
+      continue;
+    }
+    if (!known) {
+      const { verdicts, refusal } = await takenVerdicts(
+        review,
+        VERDICTS,
+        probe,
+      );
+      batch.push({
+        ...(await versioned(review, verdicts, probe)),
+        asked: true,
+        verdicts,
+        why: refusal,
+      });
+    } else if (isSiblingVerdict(verdict))
+      // Checked once the firm-edit reviews beside it are settled.
+      batch.push({ review, asked: false, verdicts: [verdict] });
+    else batch.push({ ...(await carried(review, probe)), asked: false });
+  }
+  const settled = settle(batch, workspaceRoot);
+  const accepted = new Map<number, AcceptedReview>();
+  const shown: Planned[] = [];
+  const siblings = await refusedSiblings(
+    reviews,
+    batch.map(({ review }, index) => ({
+      review,
+      verdicts: (settled[index] as Settled).verdicts,
+    })),
+    probe,
   );
+  for (const [index, { fix, why, ...read }] of siblings) {
+    const review = { ...(reviews[index] as SentReview), ...fix };
+    shown.push(...(read.shown ?? []));
+    accepted.set(index, {
+      asked: false,
+      sibling: true,
+      review,
+      verdicts: [(review as SentReview).verdict as string],
+      refusal: why,
+    });
+  }
+  for (const [index, candidate] of batch.entries()) {
+    const sent = reviews[index] as SentReview;
+    const { verdicts, why } = settled[index] as Settled;
+    const { asked, review, attests } = candidate;
+    if (!identified(sent) || isSiblingVerdict(sent.verdict as string)) continue;
+    const kept = review === sent && verdicts[0] === sent.verdict;
+    if (!asked && kept) continue;
+    if (verdicts.length > 0 && attests !== undefined) shown.push(attests);
+    accepted.set(index, {
+      asked,
+      review,
+      verdicts: ordered(verdicts),
+      refusal: why ?? candidate.why,
+    });
+  }
+  return {
+    reviews: accepted,
+    shown: shown.length > 0 ? unattestedKeepsMessage(shown) : undefined,
+  };
 }
 
 /** The verdicts Kibi accepts now for one firm symbol, and why. */
@@ -3176,13 +3632,8 @@ export async function firmVerdictGuidance(
     content,
     deps,
   });
-  const reads: Reads = new Map();
   // The probes ask for the same code and records, each read once.
-  const shared: CallDeps = {
-    ...callDeps(deps),
-    symbolsOf: once(deps.symbolsOf),
-    readHead: once(deps.readHead),
-  };
+  const shared = callDeps(deps);
   const conflict: Conflict = {
     workspaceRoot,
     requirementId,
@@ -3191,7 +3642,7 @@ export async function firmVerdictGuidance(
     content,
     statement,
     code,
-    deps,
+    deps: shared,
     linesAtHead: () =>
       headLines({
         requirementId,
@@ -3199,22 +3650,18 @@ export async function firmVerdictGuidance(
         name,
         content,
         code,
-        deps,
+        deps: shared,
         workspaceRoot,
       }),
-    reads,
+    reads: shared.remember,
   };
   const barrier = await keepsBarrier(conflict);
   const origin = await assumptionOrigin(conflict);
-  const offer = await offeredVerdicts(
-    review,
-    // Judged by itself: no review stands beside it.
-    // Stryker disable next-line ArrayDeclaration
-    [],
-    { workspaceRoot, deps: shared, staged },
-    FIRM_VERDICTS,
-    reads,
-  );
+  const offer = await takenVerdicts(review, FIRM_VERDICTS, {
+    workspaceRoot,
+    deps: shared,
+    staged,
+  });
   const allowedVerdicts = offer.verdicts as FirmEditReviewVerdict[];
   const confirmable = allowedVerdicts.includes("holds");
   const why =

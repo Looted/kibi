@@ -204,10 +204,8 @@ describe("executeReviewFirmEdit", () => {
       context(root),
       deps,
     );
-    expect(calls).toEqual([
-      `src/keys.ts:${SOURCE.length}`,
-      `src/keys.ts:${SOURCE.length}`,
-    ]);
+    // The file is analysed once however many of its symbols are reviewed.
+    expect(calls).toEqual([`src/keys.ts:${SOURCE.length}`]);
     const expirePath = receiptFile("expireKey");
     const renderPath = receiptFile("renderKey");
     const expire = {
@@ -1151,7 +1149,7 @@ describe("executeReviewFirmEdit", () => {
   test("every failing review is listed in one refusal with one retry", async () => {
     const root = workspace();
     const lacking = entry({ statementVersion: undefined });
-    const noNote = entry({ note: " " });
+    const noNote = entry({ symbol: "renderKey", note: " " });
     const missing = entry({ requirementId: "REQ-absent" });
     const wrongSymbol = entry({ symbol: "nosuch" });
     const error = (await executeReviewFirmEdit(
@@ -1159,11 +1157,14 @@ describe("executeReviewFirmEdit", () => {
       context(root),
       {
         ...deps,
-        symbolsOf: async () => [SYMBOLS[0] as ExtractedSymbol],
+        symbolsOf: async () => [
+          SYMBOLS[0] as ExtractedSymbol,
+          SYMBOLS[1] as ExtractedSymbol,
+        ],
       },
     ).catch((failure: unknown) => failure)) as KbRejection;
     const lines = error.message.split("\n");
-    expect(lines[0]).toContain("Review 2: The review of expireKey");
+    expect(lines[0]).toContain("Review 2: The review of renderKey");
     expect(lines).toContain(
       "Review 3: REQ-absent is not a requirement in .kb/requirements.",
     );
@@ -1179,7 +1180,7 @@ describe("executeReviewFirmEdit", () => {
           note: "<why the change keeps or changes the rule, or what contradicts it>",
         },
         { ...missing, requirementId: "<the REQ id the review is about>" },
-        { ...wrongSymbol, symbol: "<one of expireKey>" },
+        { ...wrongSymbol, symbol: "<one of expireKey, renderKey>" },
       ],
     });
   });
@@ -1433,7 +1434,7 @@ describe("executeReviewFirmEdit", () => {
     });
   });
 
-  test("a refusal no field explains has no retry", async () => {
+  test("a second review of one symbol is refused and left out of the retry", async () => {
     const root = workspace();
     const first = entry({ statementVersion: VERSION });
     const error = (await executeReviewFirmEdit(
@@ -1442,7 +1443,7 @@ describe("executeReviewFirmEdit", () => {
       deps,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error.message).toContain("Two reviews name the same");
-    expect(error.retry).toBeUndefined();
+    expect(error.retry?.input).toEqual({ reviews: [first] });
   });
 
   test("a retry too large to repeat is left out", async () => {
@@ -1726,7 +1727,11 @@ describe("executeReviewFirmEdit", () => {
     ).toBe(
       'The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[1].note = "  ".',
     );
-    expect(await refusal(root, [entry(), entry({ verdict: "changes" })])).toBe(
+    const twice = await refusal(root, [
+      entry(),
+      entry({ verdict: "changes" }),
+    ]);
+    expect(twice.split("\n")[0]).toBe(
       `Two reviews name the same requirement and symbol (${receiptFile("expireKey")}).`,
     );
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);

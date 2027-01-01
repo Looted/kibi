@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedReviews",
+  "verdict": "not_applicable",
+  "note": "acceptedReviews only judges the reviews of a call the schema refused, for that refusal's retry and lines; it does not decide the code history line of the pre-edit note.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:16bb808c293126b5f56aef1b6b92863e3048f1b02e891eac72c27357d03f66da",
+  "recordedAt": "2027-01-01T18:17:03.054Z"
+}

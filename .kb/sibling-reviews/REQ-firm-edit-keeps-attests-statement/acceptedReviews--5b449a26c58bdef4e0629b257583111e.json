@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedReviews",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "Every statement version it adds to a retried review comes with that statement in full, which it returns for the refusal to print.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:16bb808c293126b5f56aef1b6b92863e3048f1b02e891eac72c27357d03f66da",
+  "recordedAt": "2027-01-01T17:47:59.279Z"
+}

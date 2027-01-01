@@ -2,7 +2,7 @@ import type { ErrorObject } from "ajv";
 
 import {
   REVIEW_PLACEHOLDERS,
-  acceptedVerdicts,
+  acceptedReviews,
   executeReviewFirmEdit,
   sendInstead,
   unfilledFields,
@@ -54,16 +54,17 @@ function explainReviews(
     REVIEW_PLACEHOLDERS,
     schema,
   );
-  const taken = refused.flatMap((index) => {
-    const offered = accepted.get(index);
-    return offered === undefined
-      ? []
-      : [
-          offered.verdicts.length === 0
-            ? `reviews[${index}]: there is nothing to send now, so the retry leaves it out. ${offered.refusal}`
-            : `reviews[${index}].verdict: Kibi takes ${offered.verdicts.join(", ")} for this review.`,
-        ];
-  });
+  // Every review the workspace judged, refused by the schema or not.
+  const judged = [...accepted.reviews].sort(([left], [right]) => left - right);
+  const taken = judged.map(([index, offered]) =>
+    offered.sibling
+      ? `reviews[${index}]: ${offered.refusal}`
+      : offered.verdicts.length === 0
+        ? `reviews[${index}]: there is nothing to send now, so the retry leaves it out. ${offered.refusal}`
+        : offered.asked
+          ? `reviews[${index}].verdict: Kibi takes ${offered.verdicts.join(", ")} for this review.`
+          : `reviews[${index}]: the retry sends ${offered.verdicts.join(" or ")} for this review. ${offered.refusal ?? ""}`.trimEnd(),
+  );
   const tooLarge =
     built !== undefined &&
     JSON.stringify(redactedInput(withAccepted(built, accepted))).length >
@@ -72,7 +73,7 @@ function explainReviews(
     ? refused.flatMap((index) => {
         const next = narrowed(
           (built.reviews as unknown[])[index],
-          accepted.get(index),
+          accepted.reviews.get(index),
         );
         return next === undefined
           ? []
@@ -80,34 +81,52 @@ function explainReviews(
       })
     : [];
   return {
-    lines: [...(said?.lines ?? []), ...unfilled, ...taken, ...instead],
+    lines: [
+      ...(said?.lines ?? []),
+      ...unfilled,
+      ...taken,
+      ...(accepted.shown === undefined ? [] : [accepted.shown]),
+      ...instead,
+    ],
   };
 }
 
-/** The verdicts Kibi would take for one review. */
-type OfferedVerdicts = NonNullable<
-  Awaited<ReturnType<typeof acceptedVerdicts>>
->;
+/** What the workspace says of the reviews of a refused call. */
+type Accepted = Awaited<ReturnType<typeof acceptedReviews>>;
 
-/** The verdicts taken for each review whose verdict the schema refused. */
-type Accepted = ReadonlyMap<number, OfferedVerdicts>;
+type AcceptedReview = NonNullable<ReturnType<Accepted["reviews"]["get"]>>;
+
+/** Nothing judged: the refusal stands as the schema gives it. */
+const UNJUDGED: Accepted = { reviews: new Map(), shown: undefined };
 
 /** A verdict Kibi asks for: missing, or not one of the schema's. */
 const ASKS_VERDICT = /^<(?:one of [^<>]*|verdict)>$/u;
 
 /**
- * A retried review with an asked verdict narrowed to those taken for it, and
- * undefined where none is.
+ * A retried review as the workspace judged it: an asked verdict narrowed to
+ * those taken for it, and undefined where none is.
  */
 function narrowed(
   review: unknown,
-  offered: OfferedVerdicts | undefined,
+  offered: AcceptedReview | undefined,
 ): unknown {
   if (offered === undefined) return review;
-  const { verdicts } = offered;
-  return verdicts.length === 0
-    ? undefined
-    : { ...(review as object), verdict: `<one of ${verdicts.join(", ")}>` };
+  const { verdicts, asked } = offered;
+  if (verdicts.length === 0) return undefined;
+  const { verdict, statementVersion } = offered.review as Record<
+    string,
+    unknown
+  >;
+  return {
+    ...(review as object),
+    ...(asked ? {} : (offered.review as object)),
+    ...(statementVersion === undefined ? {} : { statementVersion }),
+    verdict: asked
+      ? `<one of ${verdicts.join(", ")}>`
+      : verdicts.length === 1
+        ? verdicts[0]
+        : verdict,
+  };
 }
 
 /** The retry with each of its reviews narrowed, or left out. */
@@ -115,17 +134,21 @@ function withAccepted(
   retry: Record<string, unknown>,
   accepted: Accepted,
 ): Record<string, unknown> {
-  if (accepted.size === 0) return retry;
+  if (accepted.reviews.size === 0) return retry;
   return {
     ...retry,
     reviews: (retry.reviews as unknown[]).flatMap(
-      (review, index) => narrowed(review, accepted.get(index)) ?? [],
+      (review, index) => narrowed(review, accepted.reviews.get(index)) ?? [],
     ),
   };
 }
 
 /** The recovery of a refused call, given the verdicts its workspace takes. */
-function reviewRecovery(accepted: Accepted): InputRecovery {
+function reviewRecovery(accepted: Accepted, sent = 0): InputRecovery {
+  const dropped = [...accepted.reviews.values()].filter(
+    ({ verdicts }) => verdicts.length === 0,
+  ).length;
+  const left = dropped === 0 ? undefined : sent - dropped;
   return {
     ...reviewInputRecovery,
     placeholders: REVIEW_PLACEHOLDERS,
@@ -133,10 +156,7 @@ function reviewRecovery(accepted: Accepted): InputRecovery {
       explainReviews(input, errors, businessInputSchema, accepted),
     refineRetry: (retry) => withAccepted(retry, accepted),
     // With every review left out there is nothing to send.
-    ...(accepted.size > 0 &&
-    [...accepted.values()].every(({ verdicts }) => verdicts.length === 0)
-      ? { noRetry: true }
-      : {}),
+    ...(left === 0 ? { noRetry: true } : {}),
   };
 }
 
@@ -147,19 +167,13 @@ async function informedRecovery(
 ): Promise<InputRecovery> {
   const sent = normalizeReviewInput({ ...input }).input;
   const reviews = Array.isArray(sent.reviews) ? sent.reviews : [];
-  const accepted = new Map<number, OfferedVerdicts>();
-  for (const [index, review] of reviews.entries()) {
-    const entry = Object(review) as Record<string, unknown>;
-    // Where the workspace cannot be read, the refusal stands as it was.
-    const offered = await acceptedVerdicts(
-      workspaceRoot,
-      entry,
-      sent.staged === true,
-      reviews.map(Object),
-    ).catch(() => undefined);
-    if (offered !== undefined) accepted.set(index, offered);
-  }
-  return reviewRecovery(accepted);
+  // Where the workspace cannot be read, the refusal stands as it was.
+  const accepted = await acceptedReviews(
+    workspaceRoot,
+    reviews.map(Object),
+    sent.staged === true,
+  ).catch(() => UNJUDGED);
+  return reviewRecovery(accepted, reviews.length);
 }
 
 const businessInputSchema = {
@@ -235,7 +249,7 @@ export const reviewFirmEditSpec = {
   cliName: "review-firm-edit",
   description: REVIEW_FIRM_EDIT_DESCRIPTION,
   inputRecovery: {
-    ...reviewRecovery(new Map()),
+    ...reviewRecovery(UNJUDGED),
     informed: informedRecovery,
   },
   businessInputSchema,

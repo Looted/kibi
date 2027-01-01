@@ -79324,18 +79324,6 @@ symbols:
         target: TEST-firm-edit-verdicts-named
       - type: implements
         target: REQ-where-kibi-asks-firm-edit-review
-  - id: SYM-firm-edit-review-accepted-verdicts
-    title: acceptedVerdicts
-    status: active
-    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T23:33:00.165Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-edit-verdicts-named
-      - type: implements
-        target: REQ-where-kibi-asks-firm-edit-review
   - id: SYM-usage-telemetry-read-build-commit
     title: readBuildCommit
     sourceFile: packages/agent-core/src/usage-telemetry.ts
@@ -79522,3 +79510,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-firm-edit-review-accepted-reviews
+    title: acceptedReviews
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T17:38:11.551Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-verdicts-named
+      - type: implements
+        target: REQ-where-kibi-asks-firm-edit-review

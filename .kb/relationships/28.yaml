@@ -626,3 +626,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e12694a6492
+  - type: implements
+    from: SYM-firm-edit-review-accepted-reviews
+    to: REQ-where-kibi-asks-firm-edit-review
+    created_at: 2027-01-01T17:38:13.708Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f439b7bc3b50
+  - type: covered_by
+    from: SYM-firm-edit-review-accepted-reviews
+    to: TEST-firm-edit-verdicts-named
+    created_at: 2027-01-01T17:38:13.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9445aee1a36d

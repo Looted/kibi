@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "The retry still carries every review Kibi would take, with each fix applied and a placeholder for each value only the caller gives; it is left out only when none would be accepted, and the refusal says so.",
+  "note": "It puts each corrected review, with Kibi's fixes and placeholders, back among the call's reviews; a review it is given none for is one the refusal names with its reason, and every failing review is still listed in that one refusal.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:fb0d09b09c60df4ce2c1b2eac29de24c5afc1f7d7585325be7da1ba0fbfcc4f8",
-  "importsHash": "sha256:b391c5c878fe79dca77c4b13fdc275aa766d5a9c73a68b992eb0f5dbc1407a09",
-  "startLine": 2077,
-  "endLine": 2112,
-  "codeLines": 33,
-  "recordedAt": "2027-01-01T13:15:36.325Z"
+  "codeHash": "sha256:3c003a09ba7c6330269025ba27f2e4d22c7418051603cc4cc35f0dbc6b8e1500",
+  "importsHash": "sha256:a7afe42e8e1dc376a874519933cc0fcd0ea9ac71c5090cc3b26a33d346dbf153",
+  "startLine": 2099,
+  "endLine": 2127,
+  "codeLines": 27,
+  "recordedAt": "2027-01-01T17:43:30.501Z"
 }

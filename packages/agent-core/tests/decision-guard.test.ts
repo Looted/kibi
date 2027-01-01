@@ -809,7 +809,7 @@ describe("firmReviewInput", () => {
         { requirementId: "REQ-a", symbol: "remove" },
       ]),
     ).toBe(
-      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps, changes or contradicted>","note":"<why the edit keeps or changes the rule, or what in the code contradicts it>","statementVersion":"<for keeps or contradicted: the version shown beside REQ-a\'s statement>"}]}',
+      'kb_review_firm_edit input for this edit, after it is made (after the edit, kb_check or the refusal of this call names the verdicts Kibi takes for each symbol; choose among them and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<the verdict kb_check or the refusal names for this symbol>","note":"<why the edit keeps or changes the rule, or what in the code contradicts it>","statementVersion":"<for keeps or contradicted: the version shown beside REQ-a\'s statement>"}]}',
     );
   });
 

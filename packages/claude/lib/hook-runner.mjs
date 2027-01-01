@@ -14937,7 +14937,7 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
     requirementId: target.requirementId,
     sourceFile,
     symbol: target.symbol,
-    verdict: "<keeps, changes or contradicted>",
+    verdict: "<the verdict kb_check or the refusal names for this symbol>",
     note: "<why the edit keeps or changes the rule, or what in the code contradicts it>",
     statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`
   }));
@@ -14945,7 +14945,7 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
   const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [...new Set(targets.map((target) => target.requirementId))], sourceFile, targets);
   return [
     ...statements,
-    `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`
+    `kb_review_firm_edit input for this edit, after it is made (after the edit, kb_check or the refusal of this call names the verdicts Kibi takes for each symbol; choose among them and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`
   ].join(`
 `);
 }
