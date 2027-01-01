@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2027-01-01T12:28:43.071Z'
+  ref: 'Approved as written on 2027-01-01: "Approve as written".'
+  approved_by: maintainer
+  recorded_at: '2027-01-01T16:24:18.180Z'
 rationale: The notice is where a user learns what is sent, so it names the build commit as the README and the telemetry documentation do.
 semantic_text: The first-run telemetry notice must name the commit Kibi was built from among the things telemetry collects.
 semantic_inventory_version: kibi.semantic-inventory.v1
