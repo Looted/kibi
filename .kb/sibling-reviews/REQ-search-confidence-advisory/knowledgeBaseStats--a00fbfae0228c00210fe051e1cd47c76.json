@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "knowledgeBaseStats",
+  "verdict": "not_applicable",
+  "note": "Chooses between the knowledge base's null statistics and the prior; it holds no result.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:00a85663ddf3645e5bc9aa98b45e722cb32038e4ea778d42f5cd5980a31157d8",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "rerankRequirements",
+  "verdict": "not_applicable",
+  "note": "Lists every requirement for a provider to calibrate on; the result cards are built elsewhere.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:733091713abc9e7e35b98bdf0ee2a9a8a22c8082c71b79fe1aaad0a8931600e4",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

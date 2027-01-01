@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "spreadFloor",
+  "verdict": "not_applicable",
+  "note": "Widens a narrow null spread from the weights alone, before any code link is read.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:33:12.013Z"
+}

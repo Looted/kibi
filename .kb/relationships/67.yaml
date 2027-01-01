@@ -1070,6 +1070,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57a500a50e7f
+  - type: implements
+    from: SYM-anchor-normalize-path
+    to: REQ-when-search-names-file-requirement-implemented
+    created_at: 2026-12-31T10:41:09.818Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-838f94518247
+  - type: covered_by
+    from: SYM-anchor-normalize-path
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:41:09.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-41c4ecaa4ead
   - type: assumes
     from: SCEN-NEG-refusal-retry-mismatched-key
     to: FACT-NEG-refusal-retry-mismatched-key

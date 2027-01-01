@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_VERSION",
+  "verdict": "not_applicable",
+  "note": "A cache-key name for the probe construction; named files and code links never enter it.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:38d252fbe341c3cb286aaa1a63bf2c3c51771d11dae8d501a011c0f409078a25",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

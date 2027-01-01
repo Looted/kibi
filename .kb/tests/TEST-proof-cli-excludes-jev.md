@@ -29,17 +29,17 @@ id: TEST-proof-cli-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c7360c6b3c19d6cf7d9f58b6
+    receipt_id: PR-43c81ab2182fed78e754e22c
     test_id: TEST-proof-cli-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: 623fd2acca5523b769a140a27c01b355696da3484d9d8da6f1c8229e1f2e449b
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T21:21:13.547Z'
-    finished_at: '2026-12-31T21:49:13.512Z'
-    artifact_digest: 3162aae5e3fe2d3055c69df7901f7c7a16620d992da0ea2c6433412913eab0b2
+    code_snapshot: bb6c16df67ace090f92735e0a2e39458a97be1cca995ed67cddf8f60b78bfdfc
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2027-01-01T07:34:44.512Z'
+    finished_at: '2027-01-01T07:46:39.137Z'
+    artifact_digest: cdb8abd2e875bf88cded50bf91ed9b1508f964991f46f62e240a768bc8d21eb5
     contract_hash: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
-    binding_hash: 4c5da20ff89032b4d64d6439ca2b10299e9557d37ab7e3f93470798a1b519997
+    binding_hash: b4d0f4e006864145684c8c21cfb12d93361a621bd2766946a1a84c1fcc91c868
     fingerprint: 8fa1850185e8b1e31f9c67a835d2dd4515fc9494494b8a995209708e348e9bb2
     fingerprint_components:
       contract: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
@@ -79,6 +79,7 @@ proof_receipts:
           - '@getkibi/plugin-builtin'
           - '@getkibi/plugin-sdk'
           - '@getkibi/plugin-search-hints'
+          - '@getkibi/plugin-search-rerank'
           - '@getkibi/swipl'
           - ajv
           - cli-table3
@@ -89,7 +90,7 @@ proof_receipts:
           - saxes
           - yaml
           - zod
-    certificate_digest: d126fb7634b0f06dd30f47f604cf39b6c8dd87030a722ee3bd447260b001a1e6
+    certificate_digest: 225626531d1c861fcc515c7ebe1558bc79bd31261ef9cd50d835c66c4be7d45d
     claim_bindings:
       - claim_key: CLAIM-D632C7147C224AEF
         requirement_id: REQ-capability-plugin-jev-optional-dependency

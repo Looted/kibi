@@ -650,6 +650,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dafc5a484e2a
+  - type: covered_by
+    from: SYM-src-bands-null-stats
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:22.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff4099e0a557
+  - type: implements
+    from: SYM-src-bands-null-stats
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:25:16.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c294f679a43f
   - type: constrains
     from: REQ-mcp-text-host-retry-line
     to: FACT-SUBJECT-kibi-operation-result

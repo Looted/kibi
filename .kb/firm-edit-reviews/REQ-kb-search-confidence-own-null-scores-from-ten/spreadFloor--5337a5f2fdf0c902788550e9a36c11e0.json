@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "spreadFloor",
+  "verdict": "keeps",
+  "note": "Only the comment changed; the floor is computed as before and knowledgeBaseStats still keeps the frozen prior under ten scores.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 154,
+  "endLine": 176,
+  "codeLines": 22,
+  "recordedAt": "2027-01-01T09:19:31.523Z"
+}

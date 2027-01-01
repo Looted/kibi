@@ -685,3 +685,24 @@ describe("decision coverage", () => {
     expect(decisionCoverage(index, "the of and", "REQ-a")).toBe(0);
   });
 });
+
+describe("a given order of the leading cards", () => {
+  test("puts the named decisions first and keeps the rest behind, in their order", () => {
+    const { entities, edges } = store();
+    const index = buildRetrievalIndex(entities, edges, { fileExists });
+    const context = { text: "tag limit organization", limit: 10 };
+    const ranked = retrieve(index, context).cards.map((card) => card.id);
+    expect(ranked.length).toBeGreaterThan(2);
+    const last = ranked.at(-1) as string;
+    const second = ranked[1] as string;
+    const ordered = retrieve(index, {
+      ...context,
+      order: [last, "REQ-absent", second],
+    }).cards.map((card) => card.id);
+    expect(ordered).toEqual([
+      last,
+      second,
+      ...ranked.filter((id) => id !== last && id !== second),
+    ]);
+  });
+});

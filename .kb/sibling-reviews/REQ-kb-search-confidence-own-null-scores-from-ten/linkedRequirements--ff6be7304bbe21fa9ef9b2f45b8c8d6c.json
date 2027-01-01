@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "not_applicable",
+  "note": "Returns linked requirement ids and counts no null score.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:22b0aef9705a0631621911bff878e6943083d33f9655ad20848d834706c7f5a0",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

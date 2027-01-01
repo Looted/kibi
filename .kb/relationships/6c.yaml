@@ -559,6 +559,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1eb9284b84dc
+  - type: covered_by
+    from: SYM-runtime-encode-pairs
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:47.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58983a5ddc2e
+  - type: covered_by
+    from: SYM-runtime-encode-pairs
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:47.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33375fe6de1c
+  - type: implements
+    from: SYM-runtime-encode-pairs
+    to: REQ-bundled-search-reranker-model-score-only
+    created_at: 2026-12-30T18:11:18.526Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16dd0d33ca53
   - type: assumes
     from: SCEN-NEG-refusal-retry-issue-order
     to: FACT-NEG-refusal-retry-issue-order

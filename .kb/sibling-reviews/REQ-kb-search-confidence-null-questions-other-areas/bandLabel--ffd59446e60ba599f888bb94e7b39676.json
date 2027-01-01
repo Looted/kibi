@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandLabel",
+  "verdict": "not_applicable",
+  "note": "Maps a band name to its label, with no pairing of requirements.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:ed5ae18d790f67d252e6e6257a22d626bec12678d051264b0f2e8f2ee0e9f1d5",
+  "recordedAt": "2026-12-31T17:54:07.370Z"
+}

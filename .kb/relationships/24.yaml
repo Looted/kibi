@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-829e7967024e
+  - type: assumes
+    from: SCEN-NEG-search-rerank-provider
+    to: FACT-NEG-search-rerank-provider-c01
+    created_at: 2026-12-30T18:16:13.246Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5652e67ec3cb
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-provider
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:46.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c9f536d6795
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-provider
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T18:18:46.582Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5e909dbe72b

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_PROBES",
+  "verdict": "not_applicable",
+  "note": "The cap of twenty leaves room for ten scores; whether ten were reached is checked on the scores themselves.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:3982a978b692e2d37d0e4e5c82b847151ee7401115d3f9c11cbd443ef2051758",
+  "recordedAt": "2026-12-31T17:42:25.082Z"
+}

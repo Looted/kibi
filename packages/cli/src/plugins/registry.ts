@@ -40,11 +40,13 @@ import {
   type ReferenceExtractorV1,
   SCHEMA_OBJECTS_CAPABILITY_ID,
   SEARCH_HINTS_CAPABILITY_ID,
+  SEARCH_RERANK_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
   type SchemaObjectsV1,
   type SearchHintsV1,
+  type SearchRerankV1,
   type SemanticClassifierV1,
   type SymbolExtractorV1,
   type SymbolExtractorV2,
@@ -88,6 +90,8 @@ export type CapabilityRegistryOptions = Readonly<{
   builtinFactory?: BuiltinPluginFactory;
   /** Injected bundled search hints plugin; defaults to kibi-plugin-search-hints. */
   bundledSearchHints?: BundledSearchHintsFactory;
+  /** Injected bundled reranker plugin; defaults to kibi-plugin-search-rerank. */
+  bundledSearchRerank?: BundledSearchHintsFactory;
   /** Pre-validated project config; skips package.json when provided. */
   projectConfig?: ProjectKibiConfig;
   /** Injectable project-config reader for tests. */
@@ -111,6 +115,7 @@ type CapabilitySlot =
   | "onboardingHarvester"
   | "checkPolicy"
   | "searchHints"
+  | "searchRerank"
   | "referenceExtractor"
   | "schemaObjects";
 
@@ -124,6 +129,7 @@ const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
   [ONBOARDING_HARVESTER_CAPABILITY_ID]: "onboardingHarvester",
   [CHECK_POLICY_CAPABILITY_ID]: "checkPolicy",
   [SEARCH_HINTS_CAPABILITY_ID]: "searchHints",
+  [SEARCH_RERANK_CAPABILITY_ID]: "searchRerank",
   // Read only by source proofs, through the qualified loader.
   [REFERENCE_EXTRACTOR_CAPABILITY_ID]: "referenceExtractor",
   [SCHEMA_OBJECTS_CAPABILITY_ID]: "schemaObjects",
@@ -142,6 +148,20 @@ export const NO_SEARCH_HINTS: SearchHintsV1 = {
   id: "kibi-host.search-hints.none",
   model: "none",
   hint: () => ({ hints: [] }),
+};
+
+/** The package Kibi ships as the default search reranker. */
+export const BUNDLED_SEARCH_RERANK_PACKAGE = "@getkibi/plugin-search-rerank";
+
+/**
+ * The reranker slot without a provider: a project that declined the bundled
+ * one and configures no other.
+ */
+export const NO_SEARCH_RERANK: SearchRerankV1 = {
+  id: "kibi-host.search-rerank.none",
+  model: "none",
+  rerank: async () => ({ state: "unavailable", reason: "no reranker" }),
+  status: async () => ({ state: "disabled", detail: "no reranker" }),
 };
 
 /**
@@ -330,6 +350,14 @@ async function defaultBundledSearchHints(): Promise<KibiPluginV1> {
   return validated;
 }
 
+/** The reranker plugin Kibi ships, loaded from the host's install. */
+async function defaultBundledSearchRerank(): Promise<KibiPluginV1> {
+  const mod = (await import("@getkibi/plugin-search-rerank")) as {
+    kibiPlugin: KibiPluginV1;
+  };
+  return validateKibiPlugin(mod.kibiPlugin);
+}
+
 function stampFor(
   plugin: KibiPluginV1,
   capability: CapabilityId,
@@ -396,6 +424,7 @@ function capabilityFromPlugin(
   | OnboardingHarvesterV1
   | CheckPolicyV1
   | SearchHintsV1
+  | SearchRerankV1
   | ReferenceExtractorV1
   | SchemaObjectsV1
   | undefined {
@@ -412,6 +441,7 @@ export class CapabilityRegistry {
   readonly workspaceRoot: string;
   private readonly builtinFactory: BuiltinPluginFactory;
   private readonly bundledSearchHints: BundledSearchHintsFactory;
+  private readonly bundledSearchRerank: BundledSearchHintsFactory;
   private readonly readConfig: (workspaceRoot: string) => ProjectKibiConfig;
   private readonly loadPlugin: NonNullable<
     CapabilityRegistryOptions["loadPlugin"]
@@ -435,6 +465,8 @@ export class CapabilityRegistry {
     this.builtinFactory = options.builtinFactory ?? defaultBuiltinFactory;
     this.bundledSearchHints =
       options.bundledSearchHints ?? defaultBundledSearchHints;
+    this.bundledSearchRerank =
+      options.bundledSearchRerank ?? defaultBundledSearchRerank;
     this.readConfig = options.readConfig ?? readProjectKibiConfig;
     this.loadPlugin = options.loadPlugin ?? loadPluginPackage;
     this.loadPluginOptions = options.loadPluginOptions;
@@ -518,6 +550,14 @@ export class CapabilityRegistry {
     >;
   }
 
+  async resolveSearchRerank(): Promise<
+    CapabilityModeResolution<SearchRerankV1>
+  > {
+    return this.resolveCapability(SEARCH_RERANK_CAPABILITY_ID) as Promise<
+      CapabilityModeResolution<SearchRerankV1>
+    >;
+  }
+
   async resolveCapability(
     capabilityId: CapabilityId,
   ): Promise<CapabilityModeResolution<unknown>> {
@@ -555,11 +595,13 @@ export class CapabilityRegistry {
       capabilityFromPlugin(builtinPlugin, capabilityId) ??
       (capabilityId === SEARCH_HINTS_CAPABILITY_ID
         ? NO_SEARCH_HINTS
-        : capabilityId === PROPERTY_ALIGNMENT_CAPABILITY_ID
-          ? NO_PROPERTY_ALIGNMENT
-          : capabilityId === ONBOARDING_HARVESTER_CAPABILITY_ID
-            ? NO_ONBOARDING_HARVESTER
-            : undefined);
+        : capabilityId === SEARCH_RERANK_CAPABILITY_ID
+          ? NO_SEARCH_RERANK
+          : capabilityId === PROPERTY_ALIGNMENT_CAPABILITY_ID
+            ? NO_PROPERTY_ALIGNMENT
+            : capabilityId === ONBOARDING_HARVESTER_CAPABILITY_ID
+              ? NO_ONBOARDING_HARVESTER
+              : undefined);
     if (!builtinCapability) {
       throw new PluginResolutionError(
         "BUILTIN_MISSING_CAPABILITY",
@@ -635,17 +677,30 @@ export class CapabilityRegistry {
       }
     }
 
-    // Search hints are on by default: a project that names no provider for
-    // the capability and has not declined the plugin gets the bundled one.
-    // Any configured provider, in any mode, wins; so does a decline. A
-    // process serving a KB dependency reads it with builtin providers only.
+    // Search hints and reranking are on by default: a project that names no
+    // provider for the capability and has not declined the plugin gets the
+    // bundled one. Any configured provider, in any mode, wins; so does a
+    // decline. A process serving a KB dependency reads it with builtin
+    // providers only.
+    const bundled =
+      capabilityId === SEARCH_HINTS_CAPABILITY_ID
+        ? {
+            package: BUNDLED_SEARCH_HINTS_PACKAGE,
+            load: this.bundledSearchHints,
+          }
+        : capabilityId === SEARCH_RERANK_CAPABILITY_ID
+          ? {
+              package: BUNDLED_SEARCH_RERANK_PACKAGE,
+              load: this.bundledSearchRerank,
+            }
+          : undefined;
     if (
-      capabilityId === SEARCH_HINTS_CAPABILITY_ID &&
+      bundled !== undefined &&
       !entries.some((entry) => entry.capabilities[capabilityId]) &&
-      !config.declinedPlugins?.includes(BUNDLED_SEARCH_HINTS_PACKAGE) &&
+      !config.declinedPlugins?.includes(bundled.package) &&
       !servesKbDependency()
     ) {
-      const plugin = validateKibiPlugin(await this.bundledSearchHints());
+      const plugin = validateKibiPlugin(await bundled.load());
       const capability = capabilityFromPlugin(plugin, capabilityId);
       if (!capability) {
         throw new PluginResolutionError(
@@ -655,7 +710,7 @@ export class CapabilityRegistry {
       }
       const bound = bindingFor(
         plugin,
-        BUNDLED_SEARCH_HINTS_PACKAGE,
+        bundled.package,
         "replace",
         capabilityId,
         capability,

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandOf",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Cuts the probability with the thresholds from the fitted band parameter file.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:d09dbff131d4ba96be52d9af6c26b94aedc134d8c768de7a10817cd9db406e8c",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

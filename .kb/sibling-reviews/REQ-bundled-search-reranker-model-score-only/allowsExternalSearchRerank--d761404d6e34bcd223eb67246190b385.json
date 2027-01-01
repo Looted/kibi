@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-model-score-only",
+  "sourceFile": "packages/cli/src/plugins/external-allowlist.ts",
+  "symbol": "allowsExternalSearchRerank",
+  "verdict": "not_applicable",
+  "note": "It chooses or checks the provider and never decides which cards are reordered.",
+  "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
+  "codeHash": "sha256:c1104f91ca3711881a74d4a99d63e5396e20b5446d6bd80911ffff40d6737b6a",
+  "recordedAt": "2026-12-30T20:45:37.440Z"
+}
