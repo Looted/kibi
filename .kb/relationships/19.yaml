@@ -553,13 +553,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-5c347a12d100
   - type: implements
-    from: SYM-runtime-create-scorer
-    to: REQ-bundled-search-reranker-model-score-only
-    created_at: 2026-12-30T18:11:23.458Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-87344e0d5d18
-  - type: implements
     from: SYM-bands-min-null-values
     to: REQ-kb-search-confidence-own-null-scores-from-ten
     created_at: 2026-12-31T17:30:49.516Z
@@ -587,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-81ebacb42cc3
+  - type: implements
+    from: SYM-runtime-create-scorer
+    to: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
+    created_at: 2027-01-01T10:25:23.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e79ea170a0f

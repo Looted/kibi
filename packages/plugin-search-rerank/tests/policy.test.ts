@@ -140,3 +140,112 @@ describe("the clear gate's boundaries", () => {
     expect(isClear(pair(0.016, 0.49, true))).toBe(false);
   });
 });
+
+describe("a card found by meaning", () => {
+  const LOGIT = 0.70858;
+  const RELATIVE = 0.77929;
+  const RECIPROCAL = 0.76365;
+  const COVERAGE = 0.053;
+
+  /**
+   * The logit the first card needs to stay ahead of "m", the second: the
+   * difference of their other signals over the logit's weight.
+   */
+  function lead(
+    extra: Partial<SearchRerankCandidate>,
+    covered = 0.1,
+    score = 0.003,
+  ): number {
+    const cards = [
+      candidate("d0", 0.03, covered),
+      candidate("m", score, 0.1, extra),
+    ];
+    let [low, high] = [-5, 5];
+    for (let step = 0; step < 60; step += 1) {
+      const middle = (low + high) / 2;
+      if (rerankOrder(cards, [middle, 0])[0] === "m") low = middle;
+      else high = middle;
+    }
+    return low;
+  }
+  /** That logit for "m" with this relative score and reciprocal rank. */
+  const expected = (
+    relative: number,
+    reciprocal: number,
+    covered = 0.1,
+    own = 0.1,
+  ) =>
+    (RELATIVE * (relative - 1) +
+      COVERAGE * (own - covered) +
+      RECIPROCAL * (reciprocal - 0.5)) /
+    LOGIT;
+  /** What the first stage alone gives "m". */
+  const plain = expected(0.1, 1 / 3);
+  const vector = { rank: 1, factor: 1 };
+  const equivalent = (rank: number, factor: number) => factor / (60 + rank);
+
+  test("stands on its place in the meaning ranking", () => {
+    expect(lead({})).toBeCloseTo(plain, 5);
+    expect(lead({ vector })).toBeCloseTo(plain, 5);
+    expect(lead({ injected: true })).toBeCloseTo(plain, 5);
+    const scale = 0.95;
+    const boosted = expected((scale * equivalent(1, 1)) / 0.03, scale / 2);
+    expect(lead({ vector, injected: true })).toBeCloseTo(boosted, 5);
+    expect(lead({ vector, coverage: 0 })).toBeCloseTo(
+      expected((scale * equivalent(1, 1)) / 0.03, scale / 2, 0.1, 0),
+      5,
+    );
+  });
+
+  test("counts for less the more the first card covers the question", () => {
+    for (const [covered, scale] of [
+      [0, 1],
+      [0.6, 0.7],
+      [1, 0.5],
+    ] as const)
+      expect(lead({ vector, injected: true }, covered)).toBeCloseTo(
+        expected(
+          (scale * equivalent(1, 1)) / 0.03,
+          Math.max(1 / 3, scale / 2),
+          covered,
+        ),
+        5,
+      );
+    // Never less than half.
+    expect(lead({ vector, injected: true }, 2)).toBeCloseTo(
+      expected((0.5 * equivalent(1, 1)) / 0.03, 1 / 3, 2),
+      5,
+    );
+  });
+
+  test("counts for less with a later rank or a smaller factor", () => {
+    const at = (rank: number, factor: number) =>
+      lead({ vector: { rank, factor }, injected: true }, 0);
+    expect(at(8, 1)).toBeCloseTo(
+      expected(equivalent(8, 1) / 0.03, 1 / 3, 0),
+      5,
+    );
+    expect(at(1, 0.5)).toBeCloseTo(
+      expected(equivalent(1, 0.5) / 0.03, 0.5, 0),
+      5,
+    );
+  });
+
+  test("orders nothing when there is nothing", () => {
+    expect(rerankOrder([], [])).toEqual([]);
+  });
+
+  test("never loses what the first stage gave it, nor passes the best score", () => {
+    const late = { vector: { rank: 50, factor: 0.5 }, injected: true };
+    expect(lead(late, 0.1, 0.03)).toBeCloseTo(
+      expected(1, Math.max(1 / 3, 0.95 / 51), 0.1),
+      5,
+    );
+    // With no first-stage score at all the ratio is capped at one.
+    const empty = [
+      candidate("d0", 0, 0),
+      candidate("m", 0, 0, { vector, injected: true }),
+    ];
+    expect(rerankOrder(empty, [0, 0])).toEqual(["m", "d0"]);
+  });
+});

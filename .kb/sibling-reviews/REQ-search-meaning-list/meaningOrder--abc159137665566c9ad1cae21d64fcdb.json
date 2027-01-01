@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-list",
+  "sourceFile": "packages/cli/src/decision-slotting.ts",
+  "symbol": "meaningOrder",
+  "verdict": "not_applicable",
+  "note": "meaningOrder feeds the leading window, not the list of decisions related by meaning.",
+  "statementHash": "sha256:c84f4da340c671622019d56635f114aa5dd52e822741bcc061670de03e519fdf",
+  "codeHash": "sha256:46e473a3e4717287b523cb1915c10fc6e4caf5e48e9fbf0d2ec52e06a0943f05",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

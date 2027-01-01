@@ -27,6 +27,13 @@ export interface SearchRerankCandidate {
   readonly superseded: boolean;
   /** Ids of the decisions folded into this card. */
   readonly folded?: readonly string[];
+  /** The host gave it a leading place for its meaning alone. */
+  readonly injected?: boolean;
+  /**
+   * Its place in the meaning ranking, from 1, and the share of a score its
+   * scope and status keep.
+   */
+  readonly vector?: Readonly<{ rank: number; factor: number }>;
 }
 
 /** A requirement of the knowledge base, as a provider calibrates on it. */
@@ -47,6 +54,11 @@ export interface SearchRerankInput {
   readonly query: string;
   /** Best first, as the first stage ranked them. */
   readonly candidates: readonly SearchRerankCandidate[];
+  /**
+   * The decision closest in meaning is outside the leading cards, so even a
+   * clear first stage should be read again.
+   */
+  readonly contested?: boolean;
   /** Changes whenever the searched knowledge base changes. */
   readonly corpusFingerprint: string;
   /**

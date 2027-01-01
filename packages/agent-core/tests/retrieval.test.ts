@@ -9,6 +9,7 @@ import {
   decisionCoverage,
   formatCardLine,
   retrieve,
+  scopeStatusFactor,
 } from "../src/retrieval";
 
 const req = (
@@ -704,5 +705,74 @@ describe("a given order of the leading cards", () => {
       second,
       ...ranked.filter((id) => id !== last && id !== second),
     ]);
+  });
+});
+
+describe("cards a caller includes", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a", "Invoice export writes a CSV"),
+      req("REQ-b", "Invoice export writes a CSV"),
+      req("REQ-c", "Rooms close at night"),
+    ],
+    [],
+  );
+  const text = "invoice export csv";
+
+  test("gives a folded or unmatched decision a card of its own", () => {
+    const folded = retrieve(index, { text });
+    expect(folded.cards.map((card) => [card.id, card.folded])).toEqual([
+      ["REQ-a", ["REQ-b"]],
+    ]);
+    const included = retrieve(index, {
+      text,
+      include: ["REQ-b", "REQ-c", "REQ-a", "REQ-missing"],
+    });
+    expect(included.cards.map((card) => [card.id, card.folded])).toEqual([
+      ["REQ-a", []],
+      ["REQ-b", []],
+      ["REQ-c", []],
+    ]);
+    expect(included.cards[1]?.score).toBeGreaterThan(0);
+    expect(included.cards[2]).toMatchObject({
+      score: 0,
+      coverage: 0,
+      evidence: ["close in meaning"],
+    });
+  });
+
+  test("takes only the included decision out of its card, once", () => {
+    const three = buildRetrievalIndex(
+      [
+        req("REQ-0", "Rooms close at night"),
+        req("REQ-a", "Invoice export writes a CSV"),
+        req("REQ-b", "Invoice export writes a CSV"),
+        req("REQ-c", "Invoice export writes a CSV"),
+      ],
+      [],
+    );
+    const included = retrieve(three, {
+      text,
+      include: ["REQ-b", "REQ-0", "REQ-0"],
+    });
+    expect(included.cards.map((card) => [card.id, card.folded])).toEqual([
+      ["REQ-a", ["REQ-c"]],
+      ["REQ-b", []],
+      ["REQ-0", []],
+    ]);
+  });
+
+  test("keeps the share of a score each scope and status keeps", () => {
+    const factor = (
+      scope: "in" | "unscoped" | "distant",
+      status: string,
+      supersededBy?: string,
+    ) => scopeStatusFactor({ scope, status, supersededBy });
+    expect(factor("in", "open")).toBe(1);
+    expect(factor("unscoped", "open")).toBe(0.85);
+    expect(factor("distant", "open")).toBe(0.5);
+    expect(factor("in", "closed")).toBe(0.75);
+    expect(factor("in", "retired")).toBe(0.5);
+    expect(factor("unscoped", "open", "REQ-x")).toBeCloseTo(0.425);
   });
 });

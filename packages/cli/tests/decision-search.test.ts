@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
+import type { SearchHintsEntity, SearchRerankInput } from "@getkibi/plugin-sdk";
 
 import {
   DECISION_CARD_LIMIT,
@@ -178,7 +178,10 @@ describe("decision search", () => {
       limit: 2,
       meaning: meaningOf({ "REQ-filler-3": 0.25 }).rank,
     });
-    expect(found.cards.map((card) => card.id)).toEqual(["REQ-filler-3"]);
+    // It is fused in, so it leads the decisions that only hold a window place.
+    expect(found.cards[0]?.id).toBe("REQ-filler-3");
+    expect(found.cards[0]?.score).toBeGreaterThan(0);
+    expect(found.cards[1]?.score).toBe(0);
     expect(found.meaning).toEqual([]);
   });
 
@@ -258,7 +261,10 @@ describe("decision search", () => {
       limit: 13,
       meaning: meaningOf({ "FACT-NEG-long": MIN_MEANING_SCORE * 1.9 }).rank,
     });
-    expect(faint.cards.map((card) => card.id)).not.toContain("REQ-card-line");
+    // It only holds one of the window's places kept for meaning.
+    expect(
+      faint.cards.find((card) => card.id === "REQ-card-line"),
+    ).toMatchObject({ score: 0, evidence: ["close in meaning"] });
   });
 
   test("a provider that gives no scores leaves the word ranking alone", async () => {
@@ -387,7 +393,11 @@ describe("decision search", () => {
       meaning: noise.rank,
     });
     expect(abstained.weak).toBe(true);
-    expect(abstained.cards).toEqual([]);
+    // Only the window's places for meaning are filled, with no score and no
+    // word of the question.
+    expect(abstained.cards).toHaveLength(3);
+    for (const card of abstained.cards)
+      expect(card).toMatchObject({ score: 0, coverage: 0 });
     expect(abstained.meaning).toEqual([]);
 
     const close = await searchDecisions(workspace, {
@@ -460,5 +470,62 @@ describe("decision search", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("decision search by meaning alone", () => {
+  /** A reranker that records what it is handed and leaves the order. */
+  function listener() {
+    const seen: SearchRerankInput[] = [];
+    return {
+      seen,
+      reranker: {
+        rerank: async (input: SearchRerankInput) => {
+          seen.push(input);
+          return undefined;
+        },
+      },
+    };
+  }
+  // Meaning alone, under the fusion floor: no first-stage card.
+  const meaning = () => meaningOf({ "REQ-export-pdf": 0.21 }).rank;
+  const query = "how many characters may a decision card line hold";
+
+  test("gives the closest decision a place in the leading ten", async () => {
+    const words = await searchDecisions(workspace, { query, limit: 10 });
+    expect(words.cards.map((card) => card.id)).not.toContain("REQ-export-pdf");
+    const found = await searchDecisions(workspace, {
+      query,
+      limit: 10,
+      meaning: meaning(),
+    });
+    expect(found.cards.map((card) => card.id)).toContain("REQ-export-pdf");
+    expect(found.cards[0]?.id).toBe(words.cards[0]?.id);
+    expect(found.cards.length).toBeLessThanOrEqual(10);
+  });
+
+  test("tells a reranker which cards meaning placed and where", async () => {
+    const { seen, reranker } = listener();
+    await searchDecisions(workspace, { query, meaning: meaning(), reranker });
+    const input = seen[0] as SearchRerankInput;
+    const placed = input.candidates.find((c) => c.id === "REQ-export-pdf");
+    expect(placed).toMatchObject({
+      injected: true,
+      coverage: 0,
+      vector: { rank: 1 },
+    });
+    expect(input.candidates[0]).not.toHaveProperty("injected");
+    // The first card covers the question, so the answer stays uncontested.
+    expect(input).not.toHaveProperty("contested");
+  });
+
+  test("says when the closest decision disputes the first ones", async () => {
+    const { seen, reranker } = listener();
+    await searchDecisions(workspace, {
+      query: "unrelated filler zyxwvut",
+      meaning: meaningOf({ "REQ-export-pdf": 0.9 }).rank,
+      reranker,
+    });
+    expect(seen[0]?.contested).toBe(true);
   });
 });

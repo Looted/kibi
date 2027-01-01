@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0417575f0907
+  - type: implements
+    from: SYM-decision-slotting-meaning-order
+    to: REQ-when-meaning-ranking-fused-kb-search
+    created_at: 2027-01-01T10:19:07.212Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ece9e791e5e0
+  - type: covered_by
+    from: SYM-decision-slotting-meaning-order
+    to: TEST-search-meaning-window
+    created_at: 2027-01-01T10:19:07.225Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24699039b4a1

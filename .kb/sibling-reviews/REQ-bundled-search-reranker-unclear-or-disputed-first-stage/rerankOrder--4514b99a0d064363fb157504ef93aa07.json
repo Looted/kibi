@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bundled-search-reranker-unclear-or-disputed-first-stage",
+  "sourceFile": "packages/plugin-search-rerank/src/policy.ts",
+  "symbol": "rerankOrder",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-gating",
+  "note": "rerankOrder moves only the leading ten and keeps the rest; when it runs is decided by the gate.",
+  "statementHash": "sha256:27a056708265c9aa73fda212e3ea87a1c66ca712d55293edb50cc48e57bd8fef",
+  "codeHash": "sha256:6406637275d92346f9c041ea66ec884515e7107219a591caf1544001f8a1f689",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

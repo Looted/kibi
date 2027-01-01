@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "createSearchRerank is the provider itself and does not choose which provider is consulted.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:c04ec69cbbb2f3668846f41a55f1017a101e89a2da5b8c10cd4da93eff24a662",
-  "recordedAt": "2027-01-01T09:59:58.221Z"
+  "codeHash": "sha256:878cee3c4c0682a3915b10e2197cc30b74470764fece60adf25f290649395ccb",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
 }

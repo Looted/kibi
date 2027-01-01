@@ -29,6 +29,7 @@ import {
   NEAR_CLEAR_COVERAGE,
   NEAR_CLEAR_MARGIN,
   RERANK_TOP_K,
+  RRF_K,
 } from "./config.js";
 
 /** The precision the weights were fitted with. */
@@ -90,9 +91,24 @@ export function rerankOrder(
 ): string[] {
   const top = leading(candidates);
   const best = Math.max(...top.map((c) => roundScore(c.score)), 1e-6);
+  // A card found by meaning has little or no first-stage signal, so its place
+  // in the meaning ranking stands in for it, less the more the first card
+  // already covers the question.
+  const scale = Math.max(
+    0.5,
+    1 - 0.5 * roundCoverage(candidates[0]?.coverage ?? 0),
+  );
   const fused = top.map((candidate, rank) => {
     const distant =
       candidate.scope === "distant" || candidate.scope === "other" ? 1 : 0;
+    let relative = roundScore(candidate.score) / best;
+    let reciprocal = 1 / (1 + rank + 1);
+    const { vector } = candidate;
+    if (vector && (candidate.injected || candidate.coverage === 0)) {
+      const equivalent = (1 / (RRF_K + vector.rank)) * vector.factor;
+      relative = Math.max(relative, scale * Math.min(1, equivalent / best));
+      reciprocal = Math.max(reciprocal, scale / (1 + vector.rank));
+    }
     const features = [
       // rationale: the fitted penalty is 1, so dividing gives the same number.
       // Stryker disable next-line ArithmeticOperator
@@ -101,9 +117,9 @@ export function rerankOrder(
       candidate.scope === "in" ? 1 : 0,
       distant,
       candidate.superseded ? 1 : 0,
-      roundScore(candidate.score) / best,
+      relative,
       roundCoverage(candidate.coverage),
-      1 / (1 + rank + 1),
+      reciprocal,
     ];
     return features.reduce(
       (sum, feature, at) => sum + feature * (FUSION_WEIGHTS[at] as number),

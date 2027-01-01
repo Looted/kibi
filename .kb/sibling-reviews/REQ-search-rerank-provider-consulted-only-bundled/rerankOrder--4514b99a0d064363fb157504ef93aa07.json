@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-search-rerank/src/policy.ts",
   "symbol": "rerankOrder",
   "verdict": "not_applicable",
-  "note": "It is the bundled provider's ordering arithmetic and consults no provider.",
+  "note": "rerankOrder orders candidates and does not choose which provider is consulted.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:d91b8011d4a7bcfda827c206765d1f19d365276162770283b30905665e67d7b3",
-  "recordedAt": "2026-12-30T20:10:34.270Z"
+  "codeHash": "sha256:6406637275d92346f9c041ea66ec884515e7107219a591caf1544001f8a1f689",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
 }

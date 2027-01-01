@@ -379,6 +379,15 @@ describe("reranking", () => {
     expect(scored).toEqual([]);
   });
 
+  test("reads a clear first stage again when meaning disputes it", async () => {
+    const { plugin, scored } = setup();
+    expect(await plugin.rerank({ ...clear, contested: true })).toMatchObject({
+      state: "reranked",
+      order: ["b", "a"],
+    });
+    expect(scored).toEqual([["a", "b"]]);
+  });
+
   test("labels from the prior at once and from the knowledge base later", async () => {
     // Only how far the best score stands above the null scores counts.
     const bands: BandParams = {

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-list-floor",
+  "sourceFile": "packages/agent-core/src/retrieval.ts",
+  "symbol": "scopeStatusFactor",
+  "verdict": "not_applicable",
+  "note": "scopeStatusFactor only returns the share a scope and status keep; it applies no score floor to the list.",
+  "statementHash": "sha256:d01c1034960b431a2b9822568e4ec8f9fc213c17d9814f07fc61cc311d67c184",
+  "codeHash": "sha256:37c33bf5c20fa09e59517caae07a7afaccb2638f23abcd3636484b7ae9cf989f",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

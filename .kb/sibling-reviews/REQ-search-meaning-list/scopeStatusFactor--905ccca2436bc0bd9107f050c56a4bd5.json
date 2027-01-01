@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-list",
+  "sourceFile": "packages/agent-core/src/retrieval.ts",
+  "symbol": "scopeStatusFactor",
+  "verdict": "not_applicable",
+  "note": "scopeStatusFactor only returns the share a scope and status keep; it does not build the meaning list.",
+  "statementHash": "sha256:c84f4da340c671622019d56635f114aa5dd52e822741bcc061670de03e519fdf",
+  "codeHash": "sha256:37c33bf5c20fa09e59517caae07a7afaccb2638f23abcd3636484b7ae9cf989f",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

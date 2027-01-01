@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/agent-core/src/retrieval.ts",
+  "symbol": "isNonGoverning",
+  "verdict": "not_applicable",
+  "note": "isNonGoverning only tests a status name; it fuses no ranking and calls no provider.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:5c644186fdaf7affea6fbeaf8e7b723e456e9ffe0a29a982a9479548685fd2d3",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

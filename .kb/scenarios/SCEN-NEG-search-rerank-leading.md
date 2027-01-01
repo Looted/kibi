@@ -1,5 +1,5 @@
 ---
-title: A clear first stage is not reordered
+title: A clear and undisputed first stage is not reordered
 status: active
 expects: rejection
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-NEG-search-rerank-leading
 type: scenario
 ---
-Given a clear first stage, when the bundled reranker runs, then no card is reordered by model score, with or without a confidence label.
+Given a clear first stage that the meaning ranking does not dispute, when the bundled reranker runs, then no card is reordered by model score, with or without a confidence label.

@@ -76,7 +76,7 @@ beforeAll(() => {
     id: "test.hints",
     model: "test",
     hint: ({ entities }) => ({
-      hints: entities.map(({ id }) => ({ id, score: 0.5 })),
+      hints: entities.map(({ id }) => ({ id, score: Number(process.env.TEST_MEANING ?? 0.5) })),
     }),
   }`,
   );
@@ -111,12 +111,16 @@ beforeAll(() => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const search = (state: string) =>
+const search = (
+  state: string,
+  extra: Record<string, unknown> = {},
+  env: Record<string, string> = {},
+) =>
   JSON.parse(
     run(
       [process.execPath, cli, "search", "--input", "-"],
-      { TEST_RERANK: state },
-      JSON.stringify({ query: "export writes a file" }),
+      { TEST_RERANK: state, ...env },
+      JSON.stringify({ query: "export writes a file", ...extra }),
     ),
   ).data;
 const ids = (data: { results: { entity: { id: string } }[] }) =>
@@ -149,4 +153,19 @@ describe("kibi search with a configured rerank provider", () => {
     expect(edited.queryAnalysis.rerank.confidence).toBe("governing");
     expect(ids(edited)).toEqual(ids(clean));
   }, 120_000);
+
+  test("keeps a window place for a decision found by meaning alone", () => {
+    writeFileSync(
+      path.join(root, ".kb", "requirements", "REQ-gamma.md"),
+      "---\nid: REQ-gamma\ntitle: Rooms close at night.\nstatus: open\n---\nRooms close at night.\n",
+    );
+    run(["git", "add", ".kb"], {});
+    run([process.execPath, cli, "sync"], {});
+    // Under the floor of the fused ranking, so only the window holds it.
+    const weak = { TEST_MEANING: "0.1" };
+    expect(ids(search("unavailable", {}, weak))).toContain("REQ-gamma");
+    expect(ids(search("unavailable", { hints: false }, weak))).not.toContain(
+      "REQ-gamma",
+    );
+  }, 180_000);
 });

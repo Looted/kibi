@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-list",
+  "sourceFile": "packages/cli/src/decision-slotting.ts",
+  "symbol": "slot",
+  "verdict": "not_applicable",
+  "note": "slot orders the leading cards; the meaning list is built separately from shown cards.",
+  "statementHash": "sha256:c84f4da340c671622019d56635f114aa5dd52e822741bcc061670de03e519fdf",
+  "codeHash": "sha256:c74d3b398968d05fce988dd73fb4f4ea24c1f6dda8b58a752521e06855cbea7b",
+  "recordedAt": "2027-01-01T10:26:19.919Z"
+}

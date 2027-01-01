@@ -445,7 +445,7 @@ export function createSearchRerank(
         };
       }
       const candidates = input.candidates;
-      const clear = isClear(candidates);
+      const clear = !input.contested && isClear(candidates);
       const stats =
         bands === undefined ? undefined : statsFor(directory, bands, input);
       const order = candidates.map((candidate) => candidate.id);

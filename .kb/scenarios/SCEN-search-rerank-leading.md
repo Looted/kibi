@@ -1,5 +1,5 @@
 ---
-title: An unclear first stage has its leading cards reordered by model score
+title: An unclear or disputed first stage has its leading cards reordered by model score
 status: active
 expects: success
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-search-rerank-leading
 type: scenario
 ---
-Given an unclear first stage of twenty cards, when the bundled reranker runs, then the ten leading ones are reordered by model score and the rest keep their order.
+Given a first stage that is unclear, or clear but disputed by the meaning ranking, with twenty cards, when the bundled reranker runs, then the ten leading ones are reordered by model score and the rest keep their order.

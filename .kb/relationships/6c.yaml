@@ -573,13 +573,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-33375fe6de1c
-  - type: implements
-    from: SYM-runtime-encode-pairs
-    to: REQ-bundled-search-reranker-model-score-only
-    created_at: 2026-12-30T18:11:18.526Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-16dd0d33ca53
   - type: assumes
     from: SCEN-NEG-refusal-retry-issue-order
     to: FACT-NEG-refusal-retry-issue-order
@@ -608,3 +601,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-891c80e7373c
+  - type: implements
+    from: SYM-runtime-encode-pairs
+    to: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
+    created_at: 2027-01-01T10:25:23.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d4d80ea2a6e

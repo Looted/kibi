@@ -78882,7 +78882,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-order
       - type: implements
-        target: REQ-bundled-search-reranker-model-score-only
+        target: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
   - id: SYM-policy-is-clear
     title: isClear
     sourceFile: packages/plugin-search-rerank/src/policy.ts
@@ -78897,7 +78897,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-order
       - type: implements
-        target: REQ-bundled-search-reranker-model-score-only
+        target: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
   - id: SYM-policy-rerank-order
     title: rerankOrder
     sourceFile: packages/plugin-search-rerank/src/policy.ts
@@ -78957,7 +78957,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-order
       - type: implements
-        target: REQ-bundled-search-reranker-model-score-only
+        target: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
   - id: SYM-runtime-load-ort
     title: loadOrt
     sourceFile: packages/plugin-search-rerank/src/runtime.ts
@@ -78989,7 +78989,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-order
       - type: implements
-        target: REQ-bundled-search-reranker-model-score-only
+        target: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
   - id: SYM-config-model-file-url
     title: modelFileUrl
     sourceFile: packages/plugin-search-rerank/src/config.ts
@@ -79292,7 +79292,7 @@ symbols:
       - type: covered_by
         target: TEST-search-rerank-order
       - type: implements
-        target: REQ-bundled-search-reranker-model-score-only
+        target: REQ-bundled-search-reranker-unclear-or-disputed-first-stage
   - id: SYM-test-search-rerank-runtime
     title: runtime-store.test.ts
     status: active
@@ -81225,3 +81225,155 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:58:36.751Z
+  - id: SYM-test-search-meaning-window
+    title: decision-slotting.test.ts
+    status: active
+    sourceFile: packages/cli/tests/decision-slotting.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:18:52.719Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-meaning-window
+  - id: SYM-decision-slotting-slot
+    title: slot
+    sourceFile: packages/cli/src/decision-slotting.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:19:01.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-meaning-window
+      - type: implements
+        target: REQ-when-meaning-ranking-fused-kb-search
+  - id: SYM-decision-slotting-meaning-order
+    title: meaningOrder
+    sourceFile: packages/cli/src/decision-slotting.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:19:05.063Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-meaning-window
+      - type: implements
+        target: REQ-when-meaning-ranking-fused-kb-search
+  - id: SYM-decision-slotting-window
+    title: WINDOW
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:19:57.264Z
+  - id: SYM-decision-slotting-kept-cards
+    title: KEPT_CARDS
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:02.105Z
+  - id: SYM-decision-slotting-injected-cards
+    title: INJECTED_CARDS
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:06.869Z
+  - id: SYM-decision-slotting-meaning-candidates
+    title: MEANING_CANDIDATES
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:11.895Z
+  - id: SYM-decision-slotting-contesting-score
+    title: CONTESTING_SCORE
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:16.617Z
+  - id: SYM-decision-slotting-contested-coverage
+    title: CONTESTED_COVERAGE
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:21.434Z
+  - id: SYM-decision-slotting-uncontested-cards
+    title: UNCONTESTED_CARDS
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:26.435Z
+  - id: SYM-decision-slotting-meaninghit
+    title: MeaningHit
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:31.188Z
+  - id: SYM-decision-slotting-rankedcard
+    title: RankedCard
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:36.086Z
+  - id: SYM-decision-slotting-slotting
+    title: Slotting
+    status: active
+    sourceFile: packages/cli/src/decision-slotting.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:40.964Z
+  - id: SYM-retrieval-is-non-governing
+    title: isNonGoverning
+    sourceFile: packages/agent-core/src/retrieval.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:22:17.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-meaning-window
+      - type: implements
+        target: REQ-when-meaning-ranking-fused-kb-search
+  - id: SYM-retrieval-scope-status-factor
+    title: scopeStatusFactor
+    sourceFile: packages/agent-core/src/retrieval.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:22:20.586Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-meaning-window
+      - type: implements
+        target: REQ-when-meaning-ranking-fused-kb-search
+  - id: SYM-config-rrf-k
+    title: RRF_K
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:22:25.592Z

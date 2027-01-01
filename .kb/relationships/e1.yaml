@@ -713,3 +713,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ffd94cc92b0d
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-edited-files
+    to: TEST-search-confidence-anchor
+    created_at: 2027-01-01T10:53:14.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65fec3c8f22f
+  - type: assumes
+    from: SCEN-NEG-search-confidence-edited-files
+    to: FACT-NEG-search-confidence-reads-edited-files
+    created_at: 2027-01-01T10:53:14.576Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe5b2cc9ebd9
