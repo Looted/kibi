@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import path from "node:path";
 import {
   NO_GIT_FINISH_LINE,
@@ -512,6 +513,29 @@ describe("executeStatus stale reasons", () => {
     const git = (await status()).structuredContent;
     expect(Object.keys(git)).not.toContain("versionControl");
     expect(git.sessionBrief).toBe(SESSION_BRIEF);
+  });
+
+  test("a repository read without Git names the checks it did not run", async () => {
+    harness();
+    const data = (
+      await status(
+        context({
+          branchAttachment: {
+            ...ATTACHMENT,
+            storePath: STORE.path,
+            gitMissing: { notice: "Git is missing here." },
+          },
+        }),
+      )
+    ).structuredContent;
+    expect(data.versionControl).toMatchObject({
+      versionControl: "git_missing",
+      kbBranch: "kb-main",
+      storePath: STORE.path,
+    });
+    expect(data.notChecked).toBe(GIT_MISSING_NOT_CHECKED);
+    const healthy = (await status()).structuredContent;
+    expect(Object.keys(healthy)).not.toContain("notChecked");
   });
 
   test("points an unusable SWI-Prolog at the doctor", async () => {

@@ -1,6 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
@@ -67,4 +73,23 @@ test("the branch is read with a Git installed after the host started", () => {
   overrideGitLookup({ locations: () => [git] });
   expect(resolveCurrentBranch(workspace)).toBe("topic");
   expect(process.env.PATH).toEndWith(path.dirname(git));
+});
+
+test("the branch comes from the repository's files only where Git cannot be found", () => {
+  const git = Bun.which("git") as string;
+  const workspace = tempRoot();
+  mkdirSync(path.join(workspace, ".kb"));
+  writeFileSync(path.join(workspace, ".kb", "manifest.json"), "{}");
+  execFileSync(git, ["init", "-q", "-b", "topic", workspace]);
+  // Git is there and refuses this repository: its files are not read.
+  const config = path.join(workspace, ".git", "config");
+  const readable = readFileSync(config, "utf8");
+  writeFileSync(config, "[core\n");
+  expect(resolveCurrentBranch(workspace)).toBe("unknown");
+  writeFileSync(config, readable);
+  process.env.PATH = tempRoot();
+  overrideGitLookup({ locations: () => [] });
+  expect(resolveCurrentBranch(workspace)).toBe("topic");
+  rmSync(path.join(workspace, ".git", "HEAD"));
+  expect(resolveCurrentBranch(workspace)).toBe("unknown");
 });

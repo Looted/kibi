@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -197,6 +198,31 @@ describe("gitCommonDirectory", () => {
     try {
       expect(gitCommonDirectory(repo)).toBe(path.join(repo, ".git"));
       expect(process.env.PATH).toEndWith(path.dirname(git));
+    } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
+  });
+
+  test("reads the repository's files only where Git cannot be found", () => {
+    const repo = tempDir();
+    const git = Bun.which("git") as string;
+    spawnSync(git, ["init", "-q", "-b", "main", repo]);
+    // Git is there and refuses this repository: its files are not read.
+    const config = path.join(repo, ".git", "config");
+    const readable = readFileSync(config, "utf8");
+    writeFileSync(config, "[core\n");
+    expect(gitCommonDirectory(repo)).toBeNull();
+    writeFileSync(config, readable);
+    const savedPath = process.env.PATH;
+    process.env.PATH = tempDir();
+    overrideGitLookup({ locations: () => [] });
+    try {
+      expect(gitCommonDirectory(repo)).toBe(path.join(repo, ".git"));
+      expect(gitCommonDirectory(tempDir())).toBeNull();
+      // A repository its files do not describe is not guessed at.
+      rmSync(path.join(repo, ".git", "objects"), { recursive: true });
+      expect(gitCommonDirectory(repo)).toBeNull();
     } finally {
       overrideGitLookup({});
       process.env.PATH = savedPath;

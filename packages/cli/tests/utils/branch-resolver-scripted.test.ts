@@ -17,7 +17,12 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { noGitAdvisory } from "@getkibi/agent-core/version-control";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
+import {
+  gitMissingAdvisory,
+  gitMissingRefusal,
+  noGitAdvisory,
+} from "@getkibi/agent-core/version-control";
 import {
   type BranchResolverDeps,
   DETACHED_SNAPSHOT_KB_BRANCH,
@@ -65,6 +70,63 @@ afterEach(() => {
   if (savedBranch === undefined)
     Reflect.deleteProperty(process.env, "KIBI_BRANCH");
   else process.env.KIBI_BRANCH = savedBranch;
+});
+
+describe("a repository read without a Git executable", () => {
+  const savedPath = process.env.PATH;
+  afterEach(() => {
+    overrideGitLookup({});
+    process.env.PATH = savedPath;
+  });
+
+  const missing = (branch: string, valid: boolean) =>
+    _setBranchResolverDepsForTests({
+      execSync: (() => {
+        throw new Error("spawn git ENOENT");
+      }) as unknown as BranchResolverDeps["execSync"],
+      execFileSync: (() => {
+        if (valid) return "";
+        throw new Error("not a ref");
+      }) as unknown as BranchResolverDeps["execFileSync"],
+      probeVcs: (() => ({
+        kind: "git_missing",
+        branch,
+      })) as unknown as BranchResolverDeps["probeVcs"],
+    });
+
+  test("takes the branch HEAD names and attaches it with the warning", () => {
+    missing("topic", true);
+    const root = fresh();
+    expect(resolveActiveBranch(root)).toStrictEqual({
+      branch: "topic",
+      gitMissing: true,
+    });
+    expect(resolveBranchAttachment(root)).toMatchObject({
+      kbBranch: "topic",
+      gitMissing: { notice: gitMissingAdvisory("topic") },
+    });
+  });
+
+  test("refuses a name Git would not allow", () => {
+    missing("bad..name", false);
+    expect(resolveActiveBranch(fresh())).toStrictEqual({
+      error: gitMissingRefusal("HEAD names the invalid branch 'bad..name'"),
+      code: "GIT_NOT_AVAILABLE",
+    });
+  });
+
+  test("KIBI_BRANCH in such a repository is still marked", () => {
+    const root = fresh();
+    mkdirSync(path.join(root, ".git", "objects"), { recursive: true });
+    writeFileSync(path.join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
+    process.env.PATH = fresh();
+    overrideGitLookup({ locations: () => [] });
+    process.env.KIBI_BRANCH = "named";
+    expect(resolveActiveBranch(root)).toStrictEqual({
+      branch: "named",
+      gitMissing: true,
+    });
+  });
 });
 
 const HEAD = "0123456789abcdef0123456789abcdef01234567";

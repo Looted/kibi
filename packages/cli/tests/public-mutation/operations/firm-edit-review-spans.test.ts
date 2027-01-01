@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import * as repositoryFiles from "@getkibi/agent-core/git-repository-files";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -1336,3 +1337,25 @@ describe("the imports a review records", () => {
 
 // Keep the imports the helpers above rely on in use.
 void firmEditFileHash;
+
+describe("a review where no Git executable can be found", () => {
+  test("is refused by name, before anything is recorded", async () => {
+    const missing = spyOn(repositoryFiles, "gitMissingIn").mockReturnValue(
+      true,
+    );
+    try {
+      await expect(
+        executeReviewFirmEdit(
+          { reviews: [entry()] },
+          context(workspace()),
+          {} as never,
+        ),
+      ).rejects.toMatchObject({
+        code: "GIT_NOT_AVAILABLE",
+        message: expect.stringContaining("kb_review_firm_edit"),
+      });
+    } finally {
+      missing.mockRestore();
+    }
+  });
+});
