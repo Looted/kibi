@@ -594,6 +594,83 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91c70b6a8858
+  - type: implements
+    from: SYM-policy-rerank-order
+    to: REQ-search-rerank-order-only
+    created_at: 2026-12-30T10:33:38.738Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-982eb76a340a
+  - type: covered_by
+    from: SYM-policy-rerank-order
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:38.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2059fb81145
+  - type: covered_by
+    from: SYM-policy-rerank-order
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:38.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc5bac985fba
+  - type: covered_by
+    from: SYM-policy-band-scores
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T11:57:25.314Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06da5841f257
+  - type: implements
+    from: SYM-policy-band-scores
+    to: REQ-bundled-search-reranker-model-score-only
+    created_at: 2026-12-30T18:11:14.850Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbc75f16f825
+  - type: verified_by
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:12:15.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3d40f435b15
+  - type: constrains
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: FACT-search-rerank-subject
+    created_at: 2026-12-30T18:16:17.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d900db6e9cf9
+  - type: requires_property
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: FACT-search-rerank-provider
+    created_at: 2026-12-30T18:16:17.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ee3a031323e
+  - type: specified_by
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: SCEN-search-rerank-provider
+    created_at: 2026-12-30T18:16:17.290Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cde724917e7
+  - type: specified_by
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: SCEN-NEG-search-rerank-provider
+    created_at: 2026-12-30T18:16:17.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a179f8f39ee
+  - type: verified_by
+    from: REQ-search-rerank-provider-consulted-only-bundled
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T18:18:48.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcb5581327e5
   - type: assumes
     from: SCEN-NEG-kibi-test-plan-outcomes
     to: FACT-NEG-test-plan-contradicted-expectation

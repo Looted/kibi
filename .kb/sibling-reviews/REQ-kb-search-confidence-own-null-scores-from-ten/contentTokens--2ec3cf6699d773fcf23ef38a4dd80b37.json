@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "contentTokens",
+  "verdict": "not_applicable",
+  "note": "Tokenizes requirement text; its four-word filter limits the pool and reads no null score.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:4d797c4885c07aeab02217ae3ceba5e965c17faeda629898d5c2014ffefa7907",
+  "recordedAt": "2026-12-31T17:40:00.753Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "linearLogit",
+  "verdict": "not_applicable",
+  "note": "Arithmetic on feature values with no requirement or area involved.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:2d647f79b945483943005685c0370526e00eb1b5d2607f7c0839502bb5441bc3",
+  "recordedAt": "2026-12-31T17:50:47.060Z"
+}

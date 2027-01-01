@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "parseBandParams",
+  "verdict": "not_applicable",
+  "note": "Checks that a frozen prior is present in the file; whether it or own scores are used is decided in knowledgeBaseStats.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:e735734eed6bcc394a17900e5ff1614ce3e7781294a4277c9ae0dd06577d238b",
+  "recordedAt": "2026-12-31T18:03:10.761Z"
+}

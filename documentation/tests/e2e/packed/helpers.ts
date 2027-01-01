@@ -658,6 +658,7 @@ async function bootstrapSharedInstallInTurn(
     tarballs["agent-core"],
     tarballs["plugin-builtin"],
     tarballs["plugin-search-hints"],
+    tarballs["plugin-search-rerank"],
     tarballs.swiplPlatform ?? "",
   ].join("|");
   const existing = sharedInstallations.get(installKey);
@@ -783,6 +784,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   "plugin-jev": string;
   "plugin-ui": string;
   "plugin-search-hints": string;
+  "plugin-search-rerank": string;
   "plugin-local-semantic": string;
   "plugin-onboarding": string;
   "plugin-sql": string;
@@ -1148,6 +1150,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
         tarballs["plugin-jev"],
         tarballs["plugin-ui"],
         tarballs["plugin-search-hints"],
+        tarballs["plugin-search-rerank"],
         tarballs["plugin-local-semantic"],
         tarballs["plugin-onboarding"],
         tarballs["plugin-sql"],

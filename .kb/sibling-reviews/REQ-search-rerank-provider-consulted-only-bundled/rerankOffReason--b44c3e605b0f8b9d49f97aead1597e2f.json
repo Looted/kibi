@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-search-rerank/src/index.ts",
+  "symbol": "rerankOffReason",
+  "verdict": "not_applicable",
+  "note": "It reads the plugin's own off switch and test variables; it does not choose or consult a provider.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:38224f2b9df6a4bf59ebf05a186d1a9e7ebf9efeeaffc57b99cd62a16a6c00e2",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

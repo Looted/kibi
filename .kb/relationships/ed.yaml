@@ -517,6 +517,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e42821ef702
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-drops-card
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:39:14.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c7f45cae47c
+  - type: verified_by
+    from: SCEN-NEG-search-rerank-drops-card
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:39:14.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e8ab5cce005
+  - type: assumes
+    from: SCEN-NEG-search-rerank-drops-card
+    to: FACT-NEG-search-rerank-keeps-every-card-c01
+    created_at: 2026-12-30T17:49:52.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5fe00366bb4
+  - type: assumes
+    from: SCEN-NEG-search-rerank-drops-card
+    to: FACT-NEG-search-rerank-keeps-own-order-c01
+    created_at: 2026-12-30T17:49:58.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ee68cd631ae
   - type: assumes
     from: SCEN-NEG-mcp-text-host-retry-line
     to: FACT-NEG-mcp-text-host-retry-line

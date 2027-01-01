@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandFeatures",
+  "verdict": "not_applicable",
+  "note": "Builds the five score-shape features from logits and null stats; links play no part, anchorBand runs later.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:4be15818f86da108df344b85cf9ac10043c84668f9ae1fef4237188a73606919",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

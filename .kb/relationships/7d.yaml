@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bf734c507691
+  - type: covered_by
+    from: SYM-bands-knowledge-base-stats
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:44:42.503Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e95bc8994ee
+  - type: implements
+    from: SYM-bands-knowledge-base-stats
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:25:25.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21469dfb06b2

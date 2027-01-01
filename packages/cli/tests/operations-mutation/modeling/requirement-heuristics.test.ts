@@ -101,11 +101,11 @@ describe("extractHeuristicClaim retention", () => {
 
   test("needs the whole sentence", () => {
     expect(extract("Logs must be retained for 30 days and more")).toStrictEqual(
-      heuristic(
-        "Logs",
-        "be retained for 30 days and more",
-        "polarity",
-        "require",
+      buildFallbackClaim(
+        "Logs must be retained for 30 days and more",
+        "src.md",
+        0.9,
+        undefined,
       ),
     );
     expect(extract("Logs must be retained for 30 weeks")).toStrictEqual(
@@ -136,6 +136,37 @@ describe("extractHeuristicClaim enabled", () => {
   test("needs the whole sentence", () => {
     expect(extract("Sync must be enabled by default")).toStrictEqual(
       heuristic("Sync", "be enabled by default", "polarity", "require"),
+    );
+  });
+});
+
+describe("extractHeuristicClaim polarity length cap", () => {
+  test("routes >= 7 token predicates to buildFallbackClaim at 0.69 confidence", () => {
+    const reqLong =
+      "Users must export every active report record before archiving.";
+    expect(extract(reqLong, "p")).toStrictEqual(
+      buildFallbackClaim(reqLong, "src.md", 0.9, "p"),
+    );
+    const forbidLong =
+      "Workers must not drop queued audit events during graceful shutdown.";
+    expect(extract(forbidLong, "p")).toStrictEqual(
+      buildFallbackClaim(forbidLong, "src.md", 0.9, "p"),
+    );
+    // Exactly 6 tokens stays polarity (both require and forbid, ignoring punctuation gaps and case).
+    expect(
+      extract("Workers must ONE, two, three, four, five, six."),
+    ).toStrictEqual(
+      heuristic(
+        "Workers",
+        "ONE, two, three, four, five, six",
+        "polarity",
+        "require",
+      ),
+    );
+    expect(
+      extract("Workers must not one two three four five six."),
+    ).toStrictEqual(
+      heuristic("Workers", "one two three four five six", "polarity", "forbid"),
     );
   });
 });

@@ -735,6 +735,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-90b2e8eb6a49
   - type: assumes
+    from: SCEN-NEG-capability-bundled-plugin-network-undisclosed
+    to: FACT-NEG-capability-bundled-plugin-network-disclosed-c01
+    created_at: 2026-12-30T19:32:14.593Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5696729c0d2d
+  - type: verified_by
+    from: SCEN-NEG-capability-bundled-plugin-network-undisclosed
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T19:32:14.644Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a75215f05eb
+  - type: assumes
     from: SCEN-NEG-refusal-retry-typed-value
     to: FACT-NEG-refusal-retry-typed-value
     created_at: 2026-12-29T16:58:31.843Z

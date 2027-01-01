@@ -454,6 +454,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98e7e8007e04
+  - type: covered_by
+    from: SYM-bands-band-of
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:35.031Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c80fe92a9e8d
+  - type: implements
+    from: SYM-bands-band-of
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:33.545Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e39bd6d06551
   - type: assumes
     from: SCEN-refusal-retry-mismatched-key
     to: FACT-PROP-refusal-retry-mismatched-key

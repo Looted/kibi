@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "absentProbability",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Turns the statistics and fitted parameters into the probability the band is computed from.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:5158f73dc0d76e419cc3ffa35e8a1f9fce1788452b337a430f62453379814612",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}
