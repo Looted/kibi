@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "After merging develop, check still runs the same rules, staged mode and non-zero exit; the staged result adds develop's non-blocking dead-receipt warnings and the accepted verdicts per firm-edit finding.",
+  "note": "After merging develop, check still runs the same rules, staged mode and non-zero exit; the staged result adds the accepted verdicts per firm-edit finding, and develop's import rule comes in unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
   "codeHash": "sha256:8a64ee01ac215651bc66aa94d6ba374944611d6d9362422edfe0c64a9d00b7ac",
+  "importsHash": "sha256:a6e66fc9f1d92274eb026185318967a27591d5fe369b3f059e3b8f0e0d73491a",
   "startLine": 1088,
   "endLine": 2494,
   "codeLines": 1311,
-  "recordedAt": "2026-12-31T13:28:17.878Z"
+  "recordedAt": "2027-01-01T04:54:35.965Z"
 }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-verdicts.ts",
+  "symbol": "firmEditDiagnosticsWithVerdicts",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "It passes the gate options through unchanged and adds only the verdict advice, so imports-changed edits block as the gate decides.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:a7bc667a93d5e9d61060545acac5c42286ef366a105d358f0667592037a17a31",
+  "recordedAt": "2027-01-01T04:56:30.628Z"
+}

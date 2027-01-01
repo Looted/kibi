@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "unfilledFields",
+  "verdict": "not_applicable",
+  "note": "unfilledFields only collects, names or words the verdicts and reviews of a firm-edit review; it does not decide which staged or import changes the commit gate blocks.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:c6204bf200b9c88cd93913a3e95d5b1e81941f896ef71db11abacba13bfb02e0",
+  "recordedAt": "2027-01-01T04:56:10.219Z"
+}
