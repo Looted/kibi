@@ -2,7 +2,7 @@
 id: kibi-usage
 name: Kibi Usage
 description: "Load before changing code in a repository that has a `.kb/` folder or `kb_*` tools, and whenever a Kibi hook, check or write result leaves you unsure what to do next. Covers the change arc over MCP or the trusted local CLI: find the requirement that governs the code, edit, record a stated rule with kb_record, run the linked tests and the changed-files check, finish without asking, commit with the `.kb` files and Git-stages them yourself, plus partial-completion repair. Also use for knowledge base quality work: cleaning up or auditing a KB, clearing kibi check review findings (broad_requirement_review, multi_requirement_symbol_review, coarse_anchor_only_review, entity-context-missing), splitting a requirement that covers several behaviors, choosing which function owns a behavior, writing why a requirement exists, and retiring knowledge whose behavior is gone."
-version: 3.3.4
+version: 3.3.5
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -57,7 +57,7 @@ global or installing runner. Elsewhere, pass `workspaceRoot`. Shapes agents
 guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
 - `kb_search {"query"}`; `kb_query {"id"}` or `{"sourceFile"}`
-- `kb_record {"statement", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
+- `kb_record {"statement", "title", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
 - `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
   for the named symbols
@@ -91,7 +91,8 @@ record. Load `kibi-decisions` when a request conflicts with a rule.
 
 Recording what a change adds is part of it, in the same turn, without
 asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
-`statement` (one `must` sentence), `why` (the giver's reason, else "Reason
+`statement` (one `must` sentence), `title`
+(a short name of the rule, 100 characters at most), `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
 `code`, and an existing `test`. When they make a rule conditional ("for
 now", "until ...", "since ..."), `restsOn` on this same call holds the

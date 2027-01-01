@@ -121,6 +121,35 @@ describe("title warnings", () => {
   });
 });
 
+describe("long titles", () => {
+  const titled = (length: number) => ({
+    title: `${"k".repeat(length - 5)} rule`,
+    semantic_text: "Keys must rotate.",
+  });
+
+  test("warns on a requirement title over 100 characters, and not at 100", async () => {
+    expect(await warn({ after: titled(100) })).toEqual([]);
+    expect(await warn({ after: titled(101) })).toEqual([
+      "title-long: the title of REQ-a is 101 characters, over 100. Pass a short title that names the rule: title in kb_record or kb_supersede, properties.title in kb_upsert.",
+    ]);
+  });
+
+  test("is about requirement titles only", async () => {
+    expect(
+      await warn({ type: "adr", id: "ADR-a", after: titled(140) }),
+    ).toEqual([]);
+  });
+
+  test("does not ask again for a title that was also shortened", async () => {
+    const long = {
+      title: `Keys ${"x".repeat(120)}`,
+      semantic_text: `Keys ${"x".repeat(120)} must rotate.`,
+      firmness: "default",
+    };
+    expect(kinds(await warn({ after: long }))).toEqual(["title-long"]);
+  });
+});
+
 describe("bundled requirements", () => {
   const bundled = (semantic_text: string, extra: object = {}) =>
     warn({ after: { title: "Rules", semantic_text, ...extra } });

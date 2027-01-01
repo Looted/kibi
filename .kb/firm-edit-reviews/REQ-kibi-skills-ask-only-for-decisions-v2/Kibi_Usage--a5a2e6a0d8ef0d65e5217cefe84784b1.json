@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "keeps",
-  "note": "The shortened text still says to ask at the end before the pull request, carry on with the recommended option as an assumption and never stop to wait.",
+  "note": "The edit only names the title input of kb_record; what the skill says about asking and approval is unchanged.",
   "statementHash": "sha256:f42d4dba3f401bf5c9f181d158cfd263447ee16e9bdab726544ef5db2eedea77",
-  "codeHash": "sha256:a37c6e3639054089352f3c1d2f7e700b25a797ead81dca2b35321f670d125425",
+  "codeHash": "sha256:540de70c5fb6542a58e2d4e722f00618aec2f8e0ec78c310635a8f41d90263af",
   "startLine": 1,
-  "endLine": 147,
-  "stripFrom": 147,
-  "recordedAt": "2026-12-26T11:24:09.636Z"
+  "endLine": 148,
+  "stripFrom": 148,
+  "recordedAt": "2027-01-01T17:14:55.317Z"
 }

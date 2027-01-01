@@ -247,7 +247,7 @@ const ONE_NAME: Readonly<Record<string, readonly string[]>> = {
     "removeRelationships",
     "document",
   ],
-  kb_record: ["supersedes", "dryRun"],
+  kb_record: ["title", "supersedes", "dryRun"],
   // origin is the object whose kind and ref are in the table above.
   kb_supersede: [
     "title",

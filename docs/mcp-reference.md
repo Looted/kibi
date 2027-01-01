@@ -1026,7 +1026,7 @@ For current requirement writes with assertive prose, mutation fails closed unles
 **Returns:**
 Confirmation of entity creation/update and relationship creation counts. Successful responses may also include `structuredContent.semanticAdvisor` (requirements only) and `structuredContent.warnings`. Modeling suggestions remain reviewable, while proposition accounting and source/grounding integrity are blocking for applicable requirement writes. A `symbol` payload with an `implements` edge but neither `covered_by` nor `executable_for` (and no `covered_by` edge already stored for that symbol) returns a warning, on `dryRun` and on the write, that `kb_check` will report `symbol-coverage` until the symbol gets `covered_by` to a test that covers the requirement.
 
-**Quality warnings.** An applied write, by `kb_upsert` or `kb_record`, also warns about knowledge that reads badly later, and never refuses for it: `title-cut` (a title ending in `…` or inside a word), `title-shortened` (a title Kibi shortened from a long statement, except on a firm rule), `fact-title-key-shaped` (`<key> = <value>` or `clause N`), `requirement-bundled` (four or more must, never, always or shall, or five or more sentences; not for `umbrella` or `epic` tags), `linked-to-many-requirements` (a scenario or test linked to four or more current requirements) and `similar-requirements` (up to three current requirements search puts closest to a new or restated statement, to check for a duplicate).
+**Quality warnings.** An applied write, by `kb_upsert` or `kb_record`, also warns about knowledge that reads badly later, and never refuses for it: `title-cut` (a title ending in `…` or inside a word), `title-long` (a requirement title over 100 characters, also said by `kb_supersede` and a `kb_record` dry run), `title-shortened` (a title Kibi shortened from a long statement, except on a firm rule), `fact-title-key-shaped` (`<key> = <value>` or `clause N`), `requirement-bundled` (four or more must, never, always or shall, or five or more sentences; not for `umbrella` or `epic` tags), `linked-to-many-requirements` (a scenario or test linked to four or more current requirements) and `similar-requirements` (up to three current requirements search puts closest to a new or restated statement, to check for a duplicate).
 
 #### Linking code while writing a requirement
 
@@ -1091,7 +1091,11 @@ names and returns that verdict. CLI: `kibi record --input -`.
 
 **Parameters:**
 - `statement`: the rule as one testable sentence. It becomes the body and
-  `semantic_text`; its first sentence, cut to 100 characters, is the title.
+  `semantic_text`.
+- `title` (optional): a short name of the rule, used trimmed as its title.
+  Left out, the title is the statement's first sentence, shortened past 100
+  characters only where what is left is a whole rule. A title over 100
+  characters is warned about (`title-long`).
 - `why`: why the rule exists, in the words of whoever stated it
   (`Reason not stated` when they gave none). Sent as `kb_upsert`'s `why`.
 - `restsOn` (optional): what the rule rests on, one entry per assumption in
@@ -1121,7 +1125,7 @@ names and returns that verdict. CLI: `kibi record --input -`.
   nothing and run no check.
 
 The requirement is always new and `open`: its id is `REQ-` and the first six
-words of the statement that are not filler, numbered from `-2` when that id is
+words of the title, or of the statement when none is sent, that are not filler, numbered from `-2` when that id is
 taken. `kb_record` never writes `origin.approved_by`. Any other field
 (facts, relationships, proof contracts, an update of an existing entity) is
 refused with `VALIDATION_FAILED` (rule `record_field_unsupported`), naming

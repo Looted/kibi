@@ -3962,6 +3962,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "title": {
+            "description": "Short name of the rule, max 100.",
+            "type": "string"
+          },
           "why": {
             "description": "Why it exists, in their words; 'Reason not stated' if none given.",
             "minLength": 1,

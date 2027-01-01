@@ -71,6 +71,28 @@ describe("derived titles and ids", () => {
     expect(titleOf("REQ-export-report-per-tenant")).toBe(SHORT);
   }, 300_000);
 
+  test("kb_record takes the title the caller passes and names the id from it", () => {
+    const ws = createConsumerWorkspace("kibi-titles-passed-");
+    workspace = ws;
+    ws.write("src/export.ts", "export function exportReport(): void {}\n");
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "fixture");
+    ws.sync();
+    const recorded = data(ws, "record", {
+      statement: LONG,
+      title: "  One export report per tenant ",
+      why: "Auditors ask for the figures of one tenant at a time.",
+      saidBy: "agent",
+      code: [{ file: "src/export.ts", symbol: "exportReport" }],
+    });
+    expect(recorded.id).toBe("REQ-one-export-report-per-tenant");
+    const [entity] = data(ws, "query", {
+      type: "req",
+      id: String(recorded.id),
+    }).entities as Json[];
+    expect(entity?.title).toBe("One export report per tenant");
+  }, 300_000);
+
   test("kb_model names a requirement from the statement when no id is passed", () => {
     const ws = createConsumerWorkspace("kibi-model-id-");
     workspace = ws;

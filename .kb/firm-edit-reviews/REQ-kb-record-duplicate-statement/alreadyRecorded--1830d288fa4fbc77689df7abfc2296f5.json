@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-statement",
+  "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
+  "symbol": "alreadyRecorded",
+  "verdict": "keeps",
+  "note": "It still returns the existing requirement and writes nothing; only the list of differences is built elsewhere now.",
+  "statementHash": "sha256:342950207660d24a715770cfef85071f4ec762185d8fe4f418faecb66bcc0d0f",
+  "codeHash": "sha256:b7d0f0122e2e55847ad7aee0987ef076355eb10b256b63580b118391fce4c0e0",
+  "importsHash": "sha256:69875309b528b01bf8003e786349a5e7e805de88d7b315a2574c3bd42a2735e2",
+  "startLine": 485,
+  "endLine": 535,
+  "recordedAt": "2027-01-01T17:14:55.317Z"
+}

@@ -42,6 +42,7 @@ import { deriveTitle } from "../../utils/derive-title.js";
 import { carrySupersededAssumptions } from "../mutation/assumptions.js";
 import { withRequirementCapture } from "../mutation/capture.js";
 import { preflightRelationshipRemovals } from "../mutation/delete.js";
+import { titleLongWarning } from "../mutation/quality-warnings.js";
 import { resolveContainedSourcePath } from "../mutation/source-authoring.js";
 import {
   carriedReason,
@@ -635,7 +636,10 @@ export async function buildSupersedePlan(
     });
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
   const derived = deriveTitle(input.statement);
-  if (input.title === undefined && derived.shortened)
+  const title = input.title?.trim() ?? derived.title;
+  const long = titleLongWarning(to, title);
+  if (long !== undefined) notes.push(long);
+  else if (input.title === undefined && derived.shortened)
     notes.push(
       `The title of ${to} is the statement shortened to "${derived.title}". If that does not name the rule, send title with this call.`,
     );
@@ -643,7 +647,7 @@ export async function buildSupersedePlan(
     type: "req",
     id: to,
     properties: {
-      title: input.title?.trim() ?? derived.title,
+      title,
       status: "open",
       firmness,
       ...(text(old.priority) !== "" ? { priority: old.priority } : {}),

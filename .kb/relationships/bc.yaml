@@ -566,13 +566,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d01ac961f174
-  - type: requires_property
-    from: REQ-title-kibi-derives-statement-kb-record
-    to: FACT-title-kibi-derives-statement-kb-record
-    created_at: 2027-01-01T04:08:15.199Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4d6216c8c441
   - type: constrains
     from: REQ-title-kibi-derives-statement-kb-record
     to: FACT-SUBJ-KIBI-DERIVED-TITLE
@@ -608,3 +601,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe167dd73cae
+  - type: requires_property
+    from: REQ-title-kibi-derives-statement-kb-record
+    to: FACT-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T17:04:31.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d6216c8c441

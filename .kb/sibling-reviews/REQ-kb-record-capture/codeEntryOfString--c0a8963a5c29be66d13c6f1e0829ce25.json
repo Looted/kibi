@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-capture",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "holds",
+  "testId": "TEST-kb-record-stated-shapes",
+  "note": "A code string only becomes the {file, symbol} entry the capture rule takes; nothing else changes.",
+  "statementHash": "sha256:8fe10e8fcb86d8eb5ceeeb6a9d50903288ff0d26e46cb2f2604a694c113c1c65",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

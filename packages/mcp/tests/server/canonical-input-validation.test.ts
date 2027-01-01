@@ -136,6 +136,7 @@ describe("MCP canonical input validation", () => {
           operation: "kb_record",
           input: {
             statement: "Keys rotate.",
+            title: "Keys",
             code: [{ file: "a.ts", symbol: "x" }],
             why: "<why it exists, in their words>",
             saidBy:

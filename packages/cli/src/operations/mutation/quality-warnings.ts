@@ -22,6 +22,7 @@ import { parseAtomList, toPrologAtom } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import {
+  MAX_TITLE,
   countSentences,
   deriveTitle,
   isCutTitle,
@@ -87,6 +88,16 @@ function cutInsideWord(title: string, statement: string): boolean {
   );
 }
 
+/** The warning a requirement title longer than MAX_TITLE gets, if it is. */
+export function titleLongWarning(
+  id: string,
+  title: string,
+): string | undefined {
+  return title.length > MAX_TITLE
+    ? `title-long: the title of ${id} is ${title.length} characters, over ${MAX_TITLE}. Pass a short title that names the rule: title in kb_record or kb_supersede, properties.title in kb_upsert.`
+    : undefined;
+}
+
 function titleWarnings(
   input: QualityWarningInput,
   statement: string,
@@ -103,6 +114,8 @@ function titleWarnings(
       `fact-title-key-shaped: the title of ${input.id} ("${title}") names a key or a clause number. Write the title from what the fact claims, in words.`,
     ];
   if (input.type !== "req") return [];
+  const long = titleLongWarning(input.id, title);
+  if (long !== undefined) return [long];
   const derived = deriveTitle(statement);
   // A firm rule's title changes only on the person's words, so there is no
   // step to suggest for one.

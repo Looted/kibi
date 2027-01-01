@@ -426,5 +426,11 @@ describe("kb_supersede in process", () => {
     const named = await preview({ title: "  Daily invitation cap is 50 " });
     expect(named.title).toBe("Daily invitation cap is 50");
     expect(named.notes).not.toContain("send title with this call");
+    expect(named.notes).not.toContain("title-long");
+    const long = await preview({
+      title: `Daily cap ${"of fifty ".repeat(11)}`,
+    });
+    expect(long.notes).toContain("title-long: the title of REQ-invite-cap-50");
+    expect(long.notes).not.toContain("send title with this call");
   }, 120_000);
 });

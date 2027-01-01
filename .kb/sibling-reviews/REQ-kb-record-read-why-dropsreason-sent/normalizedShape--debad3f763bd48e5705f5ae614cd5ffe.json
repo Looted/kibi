@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-read-why-dropsreason-sent",
+  "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
+  "symbol": "normalizedShape",
+  "verdict": "not_applicable",
+  "note": "It reads no properties; it only reports the input after reading them.",
+  "statementHash": "sha256:be7bf83493c61c45b05b2412c16530db79180534a46d3aab7d65f2c48d099748",
+  "codeHash": "sha256:4cd0f5f0a99cbca0ba1fa34b7ee8a4df9eabdc25ec43e921f6212159e0ed36bc",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-upsert-equivalence",
+  "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
+  "symbol": "normalizedShape",
+  "verdict": "not_applicable",
+  "note": "It only describes rewrites in the result, not the payload or the writes.",
+  "statementHash": "sha256:ad6ef8a32e61901e3020b556697ad4e3e82f8b45710476b83cbd2b7c740a94bc",
+  "codeHash": "sha256:4cd0f5f0a99cbca0ba1fa34b7ee8a4df9eabdc25ec43e921f6212159e0ed36bc",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

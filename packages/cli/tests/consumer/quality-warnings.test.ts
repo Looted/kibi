@@ -119,4 +119,47 @@ describe("write-time quality warnings", () => {
     });
     expect(of(fact, "fact-title-key-shaped")).toHaveLength(1);
   }, 300_000);
+
+  test("a title over 100 characters is written and warned on by upsert, record and supersede", () => {
+    const ws = createConsumerWorkspace("kibi-quality-long-");
+    workspace = ws;
+    ws.write("src/export.ts", "export function run(): void {}\n");
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "fixture");
+    ws.sync();
+    const long = `The export job ${"of every tenant ".repeat(6)}runs`;
+    const upserted = warnings(
+      ws,
+      requirement("REQ-export-long", long, "The export job must run nightly."),
+    );
+    expect(of(upserted, "title-long")).toEqual([
+      expect.stringContaining(
+        `REQ-export-long is ${long.length} characters, over 100`,
+      ),
+    ]);
+
+    const recorded = ws.json(["record"], {
+      statement: "The export job must keep each report for a week.",
+      title: long.replace("runs", "keeps reports"),
+      why: "Auditors read the reports of the past week.",
+      saidBy: "agent",
+      code: [{ file: "src/export.ts", symbol: "run" }],
+    }) as { status: string; data: Json };
+    expect(recorded.status).toBe("success");
+    const written = recorded.data.written as { warnings?: string[] };
+    expect(of(written.warnings ?? [], "title-long")).toHaveLength(1);
+
+    const replaced = ws.json(["supersede"], {
+      from: "REQ-export-long",
+      to: "REQ-export-weekly",
+      statement: "The export job must run weekly.",
+      title: long.replace("runs", "runs weekly"),
+      why: "A nightly export was read by nobody, so the work of six nights was wasted.",
+      origin: { kind: "agent" },
+    }) as { status: string; data: Json };
+    expect(replaced.status).toBe("success");
+    expect(JSON.stringify(replaced.data)).toContain(
+      "title-long: the title of REQ-export-weekly",
+    );
+  }, 300_000);
 });

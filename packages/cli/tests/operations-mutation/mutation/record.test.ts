@@ -36,9 +36,10 @@ function refusal(run: () => unknown): KbRejection {
 }
 
 describe("kb_record input fields", () => {
-  test("its own fields are the nine inputs and dryRun", () => {
+  test("its own fields are the ten inputs and dryRun", () => {
     expect(RECORD_FIELDS).toEqual([
       "statement",
+      "title",
       "why",
       "restsOn",
       "supersedes",
@@ -66,7 +67,7 @@ describe("kb_record input fields", () => {
     );
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.message).toBe(
-      "kb_record does not take relationships, properties: it records a rule from its statement, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
+      "kb_record does not take relationships, properties: it records a rule from its statement, title, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
     );
     expect(error.issues).toEqual([
       { rule: "record_field_unsupported", field: "relationships" },
@@ -174,6 +175,15 @@ describe("kb_record title and id", () => {
 });
 
 describe("kb_record translates to one kb_upsert payload", () => {
+  test("a title the caller passes is used, trimmed, instead of the derived one", () => {
+    const payload = recordUpsertPayload(
+      { ...BASE, title: "  Quota page call cap " },
+      "REQ-x",
+    );
+    expect(payload.properties.title).toBe("Quota page call cap");
+    expect(payload.document).toEqual({ body: `${STATEMENT}\n` });
+  });
+
   test("forwards planned: true only for a planned code entry", () => {
     const payload = recordUpsertPayload(
       {

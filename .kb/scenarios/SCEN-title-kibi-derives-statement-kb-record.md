@@ -8,4 +8,4 @@ origin:
 id: SCEN-title-kibi-derives-statement-kb-record
 type: scenario
 ---
-Given a statement longer than a title, when kb_record writes it and kibi supersede replaces it, then each requirement is titled with the whole rule that stands before the explaining clause.
+Given a statement longer than a title, when kb_record writes it and kibi supersede replaces it, then each requirement is titled with the whole rule that stands before the explaining clause, or with the title the caller passes, trimmed.

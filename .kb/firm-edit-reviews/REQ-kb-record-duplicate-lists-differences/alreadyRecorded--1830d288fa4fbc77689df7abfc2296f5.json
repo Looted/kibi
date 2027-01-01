@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-lists-differences",
+  "sourceFile": "packages/cli/src/operations/mutation/record-execute.ts",
+  "symbol": "alreadyRecorded",
+  "verdict": "keeps",
+  "note": "Still writes nothing; every difference, now the title too, is listed with an upsert that records it or a question for a firm rule.",
+  "statementHash": "sha256:fddf16b7029f18989f127349a263daaf0295fc192c8db3860cc6a7cb8db6a2bf",
+  "codeHash": "sha256:b7d0f0122e2e55847ad7aee0987ef076355eb10b256b63580b118391fce4c0e0",
+  "importsHash": "sha256:69875309b528b01bf8003e786349a5e7e805de88d7b315a2574c3bd42a2735e2",
+  "startLine": 485,
+  "endLine": 535,
+  "recordedAt": "2027-01-01T17:14:55.317Z"
+}
