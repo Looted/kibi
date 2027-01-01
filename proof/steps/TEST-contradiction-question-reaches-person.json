@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-contradiction-question-reaches-person",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/contradiction-question.test.ts"
+    ]
+  ]
+}

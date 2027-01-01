@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import * as codeDrift from "@getkibi/agent-core/code-drift";
 import {
   checkCommand,
   collectWeakeningWarnings,
@@ -678,5 +679,19 @@ describe("the firm-edit gate's readers", () => {
     expect(
       (read[0]?.[0] as (args: string[]) => Buffer)(["show", "x"]).toString(),
     ).toBe("git show x");
+  });
+
+  test("a contradiction's commit is read in the workspace", async () => {
+    h.world.inventory = [src()];
+    const note = spyOn(codeDrift, "contradictedCodeNote").mockReturnValue(
+      " (current behaviour from abc1234)",
+    );
+    spies.push(note);
+    const input = await gateInput();
+    const record = { requirementId: "REQ-1" };
+    expect(
+      (input.contradictedCodeNote as (value: unknown) => string)(record),
+    ).toBe(" (current behaviour from abc1234)");
+    expect(note.mock.calls).toEqual([[process.cwd(), record as never]]);
   });
 });

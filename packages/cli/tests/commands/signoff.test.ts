@@ -1132,6 +1132,7 @@ describe("kibi signoff --assume", () => {
         }),
       ).toThrow(/Assumptions input/);
     expect(existsSync(path.join(root, ".kb", "assumptions"))).toBe(false);
+    // Each refusal reads the repository through Git, past Bun's 5 s default.
   }, 60_000);
 });
 

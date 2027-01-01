@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
   "verdict": "not_applicable",
-  "note": "Its code is unchanged; the edit in this file only keeps unnamed files tracked after a Stop.",
+  "note": "The function is the same on both merged sides; this rule about the shared ownership check is untouched.",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:13a2a6bd2c30ae482aa7165cadf6e7422bfceada42e884fe56b22a14774f045d",
-  "recordedAt": "2026-12-30T08:38:12.921Z"
+  "codeHash": "sha256:204c1838137e12b9b47044804e43c3a18b3bf3cb0b15a261458585fe8f3e1069",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

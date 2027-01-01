@@ -87,6 +87,7 @@ import {
   captureReminder,
   claimDownstreamNote,
   claimStopDecisionNote,
+  claimWaitingNote,
   downstreamEditNote,
   editFocus,
   editKnowledgeUpdate,
@@ -1173,6 +1174,8 @@ function stop(
   const unreminded = state.pendingSource.filter(
     (pending) => !state.reminded.has(pending),
   );
+  // What only the person can decide is said first, ahead of every reminder.
+  const session = { stateDir: workspace.stateDir, sessionId: input.sessionId };
   // Source changed and nothing was recorded: ask once whether the session
   // held a decision worth keeping, before the context that holds it is gone.
   const capture =
@@ -1183,11 +1186,8 @@ function stop(
   // ask once for `kibi signoff` before the work is reported done.
   const signoff = capture
     ? undefined
-    : claimStopDecisionNote(
-        { stateDir: workspace.stateDir, sessionId: input.sessionId },
-        workspace.root,
-      );
-  if (unreminded.length === 0 && !capture && !signoff) return {};
+    : claimStopDecisionNote(session, workspace.root);
+
   const events: SessionEvent[] = [];
   const parts: string[] = [];
   if (capture) {
@@ -1203,10 +1203,14 @@ function stop(
     });
     parts.push(stopReminder(unreminded));
   }
+  // What only the person can decide is said first.
+  const waiting = claimWaitingNote(session, workspace.root, parts.length > 0);
+  if (waiting !== undefined) parts.unshift(waiting);
+  if (parts.length === 0) return {};
   appendSessionEvents(workspace.stateDir, events);
   trace.action = capture
     ? "stop_capture_reminder"
-    : signoff
+    : signoff || waiting
       ? "stop_signoff_reminder"
       : "stop_reminder";
   trace.kbUsedBefore = state.kbUsed;
