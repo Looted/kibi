@@ -369,8 +369,10 @@ export function normalizeSourceKey(value: string): string {
  * The value's part of a claim's stable key. Lowercasing and turning spaces and
  * underscores into one "_" is all an ordinary value needs. Any other character
  * is lost in that step ("a+b" and "a*b" both read "a_b", "^^" reads empty), so
- * such a value also carries a hash of exactly what was sent. "~" never comes
- * out of the normalization, so a hashed token cannot equal an ordinary one.
+ * such a value also carries a hash of what the token lost: the value with each
+ * run of letters and digits written as "x". The letters stay out of the hash,
+ * so a token never carries a hash of a password inside the value. "~" never
+ * comes out of the normalization, so a hashed token cannot equal an ordinary one.
  */
 function normalizeStableValue(
   value: string | number | boolean | readonly string[],
@@ -391,8 +393,10 @@ function normalizeStableValue(
   const lossless = members.every((member) => /^[A-Za-z0-9._ -]*$/.test(member));
   if (lossless && normalized) return normalized;
 
-  const exact = JSON.stringify(typeof value === "string" ? value : members);
-  const digest = createHash("sha256").update(exact).digest("hex");
+  const lost = JSON.stringify(typeof value === "string" ? value : members)
+    .replace(/[A-Za-z0-9]+/g, "x")
+    .replace(/[ _]+/g, " ");
+  const digest = createHash("sha256").update(lost).digest("hex");
   return `${normalized || "empty"}~${digest.substring(0, 12)}`;
 }
 

@@ -119,15 +119,18 @@ describe("stable ids", () => {
       buildStableRequirementIds(claim({ operator: "eq", value: v }))
         .normalizedValue;
     expect(value("  Hello  World ")).toBe("hello_world");
-    // A value that loses a character carries a hash of exactly what was sent:
-    // the string, or the sorted, deduplicated members of a set.
-    const hash = (sent: string) =>
-      createHash("sha256").update(sent).digest("hex").slice(0, 12);
-    expect(value("  Hello  World!! ")).toBe(
-      `hello_world~${hash('"  Hello  World!! "')}`,
-    );
+    // A value that loses a character carries a hash of what its token lost:
+    // the value with each run of letters and digits written as "x".
+    const hash = (lost: string) =>
+      createHash("sha256").update(lost).digest("hex").slice(0, 12);
+    expect(value("  Hello  World!! ")).toBe(`hello_world~${hash('" x x!! "')}`);
     expect(value("^^")).toBe(`empty~${hash('"^^"')}`);
-    expect(value(["b+", "a", "b+"])).toBe(`a_b~${hash('["a","b+"]')}`);
+    expect(value("ab1+__ c")).toBe(`ab1_c~${hash('"x+ x"')}`);
+    expect(value(["b+", "a", "b+"])).toBe(`a_b~${hash('["x","x+"]')}`);
+    // The letters are in the token, so a password changes only the token.
+    const password = (word: string) =>
+      value(`db://u:${word}@host`).split("~")[1];
+    expect(password("quagga")).toBe(password("zebra"));
     expect(value("a__b")).toBe("a_b");
     expect(value("v1.2-x")).toBe("v1.2-x");
     expect(value("_a_")).toBe("a");

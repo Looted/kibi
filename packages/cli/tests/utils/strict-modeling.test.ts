@@ -17,7 +17,6 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import {
   type SemanticClaim,
   buildStableRequirementIds,
@@ -96,14 +95,6 @@ describe("strict-modeling", () => {
     expect(ids("   ").normalizedValue).toMatch(/^empty~[0-9a-f]{12}$/);
     expect(ids("a+b").normalizedValue).toMatch(/^a_b~[0-9a-f]{12}$/);
     expect(ids(["b", "a+", "b"])).toEqual(ids(["a+", "b"]));
-
-    // The hash is of exactly what was sent: a string, or the set's members.
-    const hash = (sent: string) =>
-      createHash("sha256").update(sent).digest("hex").slice(0, 12);
-    expect(ids("a+b").normalizedValue).toBe(`a_b~${hash('"a+b"')}`);
-    expect(ids(["b+", "a", "b+"]).normalizedValue).toBe(
-      `a_b~${hash('["a","b+"]')}`,
-    );
   });
 
   test("a value that loses nothing keeps its token", () => {
