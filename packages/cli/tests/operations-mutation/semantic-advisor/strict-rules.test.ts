@@ -2120,6 +2120,10 @@ describe("expiry statements whose modifier holds a negation or modal", () => {
         "token.that.can.be.refreshed",
       ],
       [
+        "Tokens that  can be refreshed expire after 7 days.",
+        "token.that.can.be.refreshed",
+      ],
+      [
         "Links that will be shared expire after 7 days.",
         "link.that.will.be.shared",
       ],

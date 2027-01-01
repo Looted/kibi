@@ -135,12 +135,12 @@ const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])(?!0-day\\b)(?!24-hour${GAP}+(?:
 const ACRONYM_COUNT = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)(?!(?<=\\b(?:[Ii]n|[Ss]ince|[Ff]rom|[Dd]uring|[Oo]f|[Tt]he|[Uu]ntil|[Bb]efore|[Aa]fter)\\s+)(?:19|20)\\d\\d\\b)${PLURAL_COUNT}\\+?${GAP}+(?:${WORD}${GAP}+){0,2}?[a-z]?[A-Z]{2,}s\\b`;
 
 /**
- * A number from 100 to 599 reads as a status code when one of these words is
- * among the two before it: `Handle 404 URLs`, not `Provision 200 VMs`. The
- * acronym then loses its plural `s`.
+ * An HTTP status code reads as one when one of these words is among the two
+ * before it: `Handle 404 URLs`, not `Handle 150 APIs`. The acronym then loses
+ * its plural `s`, unless `per` makes it a rate: `500 RPCs per second`.
  */
 const ACRONYM_AFTER_STATUS =
-  /(?<=\b(?:[Rr]eturns?|[Rr]esponds?|[Rr]eply|[Ss]ends?|[Hh]andles?|[Tt]hrows?|[Ee]mits?|[Ww]ith|HTTP|[Ss]tatus|[Cc]ode|[Ee]rror)\s+(?:[\w-]+\s+)?)([1-5]\d\d\+?[^\S\r\n]+(?:[a-z]+[^\S\r\n]+){0,2}[a-z]?[A-Z]{2,})s\b/g;
+  /(?<=\b(?:[Rr]eturns?|[Rr]esponds?|[Rr]eply|[Ss]ends?|[Hh]andles?|[Tt]hrows?|[Ee]mits?|[Ww]ith|HTTP|[Ss]tatus|[Cc]ode|[Ee]rror)\s+(?:[\w-]+\s+)?)((?:10[0-3]|2[01]\d|22[0-6]|30[0-8]|4[0-4]\d|45[01]|50\d|51[01])\+?[^\S\r\n]+(?:[a-z]+[^\S\r\n]+){0,2}[a-z]?[A-Z]{2,})s\b(?![^\S\r\n]+per[^\S\r\n]+\w)/g;
 
 const CURRENCY_CODE =
   "(?:AUD|BRL|CAD|CHF|CNY|CZK|DKK|EUR|GBP|HKD|HUF|INR|JPY|KRW|MXN|NOK|NZD|PLN|SEK|SGD|USD|ZAR)";
