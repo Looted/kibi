@@ -89,7 +89,10 @@ describe("strictPlan", () => {
     expect(strictPlan(writeSet, "Obs")).toStrictEqual([planned]);
     const withBody = {
       ...writeSet,
-      observationFact: { ...writeSet.observationFact, body: "All of it\n" },
+      observationFact: {
+        ...(writeSet as { observationFact?: object }).observationFact,
+        body: "All of it\n",
+      },
     } as unknown as StrictWriteSet;
     expect(strictPlan(withBody, "Obs")).toStrictEqual([
       { ...planned, document: { body: "All of it\n" } },
