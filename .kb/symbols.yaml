@@ -79462,3 +79462,38 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-schema-tree-read
+  - id: SYM-test-cli-consumer-sql-schema-object-review
+    title: sql-schema-object-review.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/sql-schema-object-review.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T03:55:52.993Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-review
+  - id: SYM-object-code-schema-object-code
+    title: schemaObjectCode
+    status: active
+    sourceFile: packages/cli/src/schema-objects/object-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T03:55:57.818Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-review
+      - type: implements
+        target: REQ-comparison-schema-across-two-git-trees
+      - type: implements
+        target: REQ-kibi-firm-edit-receipts
+  - id: SYM-schema-sources-nowhere
+    title: NOWHERE
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T03:56:02.206Z

@@ -21,6 +21,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -340,6 +341,16 @@ describe("an entry reaches into a folder", () => {
     expect(reachesInto({ ...entry, exclude: ["db/old/**"] }, "db/vendor")).toBe(
       true,
     );
+  });
+});
+
+test("a link that leaves the repository is to be made relative inside it", async () => {
+  symlinkSync("../../outside.sql", `${root}/db/002.sql`);
+  symlinkSync("/outside.sql", `${root}/db/003.sql`);
+  expect(await committed()([ENTRY])).toMatchObject({
+    reason: expect.stringContaining(
+      "these symbolic links leave the repository: db/002.sql, db/003.sql. Make each a relative link inside it.",
+    ),
   });
 });
 

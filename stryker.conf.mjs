@@ -1427,6 +1427,10 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
     "packages/cli/tests/schema-objects/read.test.ts",
   ],
+  "packages/cli/src/schema-objects/object-code.ts": [
+    "packages/cli/tests/schema-objects/object-code.test.ts",
+    "packages/cli/tests/schema-objects/routes.test.ts",
+  ],
   "packages/cli/src/schema-objects/read.ts": [
     "packages/cli/tests/schema-objects/read.test.ts",
   ],
@@ -1490,6 +1494,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-coverage/check-staged.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
+    "packages/cli/tests/schema-objects/routes.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",

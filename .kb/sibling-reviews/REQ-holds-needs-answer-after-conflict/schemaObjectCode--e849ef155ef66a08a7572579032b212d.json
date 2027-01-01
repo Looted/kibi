@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It reads no commit history of a file and judges no holds verdict.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:6af9c02a67e671334fb6bb3ba8d2f9535a98482ea0ba4f9492830c76831c7847",
+  "recordedAt": "2027-01-01T05:14:57.935Z"
+}

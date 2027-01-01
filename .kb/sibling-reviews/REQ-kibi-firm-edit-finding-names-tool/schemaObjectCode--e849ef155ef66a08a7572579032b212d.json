@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It produces no finding of the commit gate.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:6af9c02a67e671334fb6bb3ba8d2f9535a98482ea0ba4f9492830c76831c7847",
+  "recordedAt": "2027-01-01T05:14:57.935Z"
+}

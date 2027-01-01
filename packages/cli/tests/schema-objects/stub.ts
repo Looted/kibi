@@ -46,6 +46,10 @@ const PLUGIN = `export const kibiPlugin = {
     (globalThis.gateReads ??= []).push(input.files.map((file) => file.path));
     const objects = new Map();
     for (const file of input.files) {
+      if (file.content.startsWith("raw")) {
+        objects.set("table raw", { name: "table raw", definition: file.content, file: file.path });
+        continue;
+      }
       if (file.content.startsWith("fail"))
         return { contractVersion: "kibi.schema-objects.v1", status: "failed", code: "migration", message: file.content.trim(), file: file.path };
       for (const [name, definition] of JSON.parse(file.content))

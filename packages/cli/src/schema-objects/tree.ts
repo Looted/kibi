@@ -32,7 +32,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import type { ProjectSchemaConfig } from "@getkibi/plugin-sdk";
-import { takesPath } from "../plugins/schema-sources.js";
+import { NOWHERE, takesPath } from "../plugins/schema-sources.js";
 
 export type TreeReader = Readonly<{
   readGit: (args: readonly string[]) => Buffer;
@@ -41,8 +41,6 @@ export type TreeReader = Readonly<{
 
 type Listed = { mode: string; oid: string; size: number; file: string };
 
-/** Where a link that leads out of the tree points in the copy: at nothing. */
-const NOWHERE = ".kibi-outside-the-repository";
 const SYMLINK = "120000";
 /** A folder another repository fills, of which the tree holds only a commit. */
 const SUBMODULE = "160000";

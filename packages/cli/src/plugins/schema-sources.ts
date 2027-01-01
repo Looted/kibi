@@ -24,7 +24,13 @@
 
 import { createHash } from "node:crypto";
 import type { Stats } from "node:fs";
-import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import {
+  lstatSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import path, { relative, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -419,10 +425,21 @@ function inspectSymlink(
     : undefined;
 }
 
+/** Where a link that leaves the repository points in a copy of a Git tree. */
+export const NOWHERE = ".kibi-outside-the-repository";
+
 /** Why links that lead nowhere are refused, and what to do about them. */
-function danglingProblem(found: Iterable<string>): string | undefined {
+function danglingProblem(
+  workspaceRoot: string,
+  found: Iterable<string>,
+): string | undefined {
   const links = [...new Set(found)].sort(naturalOrder);
   if (links.length === 0) return undefined;
+  const out = links.filter((link) =>
+    readlinkSync(path.join(workspaceRoot, link)).endsWith(NOWHERE),
+  );
+  if (out.length > 0)
+    return `these symbolic links leave the repository: ${out.join(", ")}. Make each a relative link inside it.`;
   const one = links.length === 1;
   return `${one ? "a symbolic link leads" : "symbolic links lead"} to no file, so what ${one ? "it stands" : "they stand"} for would be left out of the schema: ${links.join(", ")}. Restore ${one ? "the file" : "each file"}, or name ${one ? "the link" : "each link"} in an entry's "exclude".`;
 }
@@ -462,7 +479,7 @@ function findBrokenLink(
   // Named with every other .sql link that leads nowhere, to mend them at once.
   if (dangling.size === 0) return undefined;
   const others = danglingLinks(workspaceRoot, [`**/${SQL_FILE}`], exclude);
-  return danglingProblem([...dangling, ...others]);
+  return danglingProblem(workspaceRoot, [...dangling, ...others]);
 }
 
 function count(number: number, noun: string): string {
@@ -501,6 +518,7 @@ function unaccountedProblem(
   const left = every.filter((file) => !accounted.has(file));
   if (left.length === 0) return undefined;
   const dangling = danglingProblem(
+    workspaceRoot,
     left.filter((file) => !target(path.join(workspaceRoot, file))),
   );
   if (dangling !== undefined) return dangling;

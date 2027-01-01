@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-note-review-input",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It writes no hook note and offers no review input.",
+  "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
+  "codeHash": "sha256:6af9c02a67e671334fb6bb3ba8d2f9535a98482ea0ba4f9492830c76831c7847",
+  "recordedAt": "2027-01-01T05:14:57.935Z"
+}

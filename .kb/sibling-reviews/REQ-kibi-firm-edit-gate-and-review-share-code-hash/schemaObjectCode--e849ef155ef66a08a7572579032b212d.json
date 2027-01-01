@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "holds",
+  "testId": "TEST-kibi-schema-object-review",
+  "note": "The hash comes from definitionHash and definitionsOf, the functions a comparison of two trees uses.",
+  "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
+  "codeHash": "sha256:6af9c02a67e671334fb6bb3ba8d2f9535a98482ea0ba4f9492830c76831c7847",
+  "recordedAt": "2027-01-01T05:14:57.935Z"
+}

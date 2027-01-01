@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7bb9f6f9abaa
+  - type: validates
+    from: TEST-kibi-schema-object-review
+    to: SCEN-kibi-schema-tree-read
+    created_at: 2027-01-01T03:55:50.641Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dfdb54b7043
+  - type: validates
+    from: TEST-kibi-schema-object-review
+    to: SCEN-kibi-schema-tree-compare
+    created_at: 2027-01-01T03:55:50.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d12c7ffe5fd
