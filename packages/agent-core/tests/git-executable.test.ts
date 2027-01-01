@@ -383,6 +383,16 @@ describe("ensureGitOnPath on this machine", () => {
     expect(ensureGitOnPath()).toBeNull();
   });
 
+  test("takes a git that warns at length on stderr", () => {
+    // stderr is not kept, so no amount of it can fail the run.
+    const git = fakeGit(
+      "/usr/bin/head -c 3000000 /dev/zero >&2; echo git version 9.9.9",
+    );
+    process.env.PATH = tempRoot();
+    overrideGitLookup({ locations: () => [git] });
+    expect(ensureGitOnPath()).toBe(git);
+  });
+
   test("passes over a missing file, a folder, a non-executable and a failing run", () => {
     const folder = path.join(tempRoot(), "git");
     mkdirSync(folder);

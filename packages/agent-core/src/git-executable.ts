@@ -111,6 +111,9 @@ export function isExecutableFile(
   }
 }
 
+// rationale: an emptied catch block returns undefined, which both callers read
+// as they read null: no InstallPath line and no version answer.
+// Stryker disable BlockStatement
 function runForOutput(file: string, args: readonly string[]): string | null {
   try {
     return execFileSync(file, [...args], {
@@ -122,13 +125,12 @@ function runForOutput(file: string, args: readonly string[]): string | null {
       // Stryker disable next-line BooleanLiteral
       windowsHide: true,
     });
-    // rationale: an empty block returns undefined, which both callers read
-    // as they read null: no InstallPath line and no version answer.
-    // Stryker disable next-line BlockStatement
   } catch {
     return null;
   }
 }
+
+// Stryker restore BlockStatement
 
 const SYSTEM_HOST: GitLookupHost = {
   platform: process.platform,

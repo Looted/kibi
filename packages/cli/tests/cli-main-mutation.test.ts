@@ -104,6 +104,20 @@ describe("closed output streams", () => {
 });
 
 describe("the CLI entry", () => {
+  test("a run that names no command traces an empty route name", async () => {
+    const traces = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cli-route-"));
+    restores.push(() => fs.rmSync(traces, { recursive: true, force: true }));
+    process.env.KIBI_ROUTE_TRACE = traces;
+    process.argv = [process.execPath, "kibi"];
+    const out = spyOn(process.stdout, "write").mockImplementation(() => true);
+    restores.push(() => out.mockRestore());
+    await main();
+    const [file] = fs.readdirSync(traces);
+    expect(
+      JSON.parse(fs.readFileSync(path.join(traces, file as string), "utf8")),
+    ).toMatchObject({ route: "cli", name: "" });
+  });
+
   test("finds an installed Git that is not on PATH", async () => {
     const installed = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cli-git-"));
     restores.push(() => {
