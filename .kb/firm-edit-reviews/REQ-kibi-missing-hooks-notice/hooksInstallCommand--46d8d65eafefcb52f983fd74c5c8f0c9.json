@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/hooks-install.ts",
   "symbol": "hooksInstallCommand",
   "verdict": "keeps",
-  "note": "Hooks install still installs the hooks that the missing-hooks notice is about; it only prints one more note when no merge driver command runs.",
+  "note": "Only names telemetry categories on failing exits; the session-start notice and hook installation are untouched.",
   "statementHash": "sha256:2eadf81ab1530efe37105d238aee0eaf701c1629cb63101cfaa9eb7fffaf7c37",
-  "codeHash": "sha256:7ef3c7008fd6b4549ae5883408c4ec39c4788d48fb5b0fa0f7f20debb57797a6",
-  "startLine": 248,
-  "endLine": 335,
-  "codeLines": 85,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:e4be09bcf3e6f59b2eff486e645679499df4a5e08647a3c75e41ddda55c9ca01",
+  "startLine": 260,
+  "endLine": 351,
+  "codeLines": 88,
+  "recordedAt": "2026-12-31T23:24:21.961Z"
 }

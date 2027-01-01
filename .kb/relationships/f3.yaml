@@ -416,3 +416,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-563bbfc97a4e
+  - type: requires_predicate
+    from: REQ-usage-telemetry-event-carry-build-commit
+    to: FACT-PRED-telemetry-build-commit
+    created_at: 2026-12-31T23:21:56.240Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c2eb559159e
+  - type: requires_predicate
+    from: REQ-usage-telemetry-event-carry-build-commit
+    to: FACT-PRED-telemetry-build-commit-no-workspace-git
+    created_at: 2026-12-31T23:21:56.263Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-470e52a58427

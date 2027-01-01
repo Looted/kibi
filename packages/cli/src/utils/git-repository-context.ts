@@ -79,6 +79,11 @@ interface GitInvocation {
   output: string | null;
   /** First stderr line when git failed, else null. */
   failure: string | null;
+  /**
+   * How git failed to run or exit: a spawn or timeout code such as ENOENT,
+   * EACCES or ETIMEDOUT, else the signal or exit status. Null on success.
+   */
+  cause: string | null;
 }
 
 function runGitChecked(cwd: string, args: string[]): GitInvocation {
@@ -96,6 +101,7 @@ function runGitChecked(cwd: string, args: string[]): GitInvocation {
         maxBuffer: 1024 * 1024,
       }).trim(),
       failure: null,
+      cause: null,
     };
   } catch (error) {
     // With encoding "utf8" stderr is a string; it is missing when git cannot
@@ -106,8 +112,26 @@ function runGitChecked(cwd: string, args: string[]): GitInvocation {
         ?.split("\n")
         .map((line) => line.trim())
         .find(Boolean) ?? null;
-    return { output: null, failure: firstLine };
+    const { code, signal, status } = error as {
+      code?: unknown;
+      signal?: unknown;
+      status?: unknown;
+    };
+    return {
+      output: null,
+      failure: firstLine,
+      cause: String(code ?? signal ?? `exit status ${status}`),
+    };
   }
+}
+
+/** Why `git --version` failed, for the refusal that names it. */
+function versionProbeFailure(probe: GitInvocation): string {
+  const failed = "`git --version` failed:";
+  if (probe.cause === "ENOENT")
+    return `${failed} ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH.`;
+  const stderr = probe.failure === null ? "" : `: ${probe.failure}`;
+  return `${failed} ${probe.cause}${stderr}.`;
 }
 
 function runGit(cwd: string, args: string[]): string | null {
@@ -158,7 +182,7 @@ export function resolveGitRepository(
     if (marker !== null) {
       return {
         status: "git-refused",
-        reason: `Git is unavailable, but a .git entry exists at ${marker}; refusing to guess.`,
+        reason: `Git is unavailable, but a .git entry exists at ${marker}; refusing to guess. ${versionProbeFailure(versionProbe)}`,
       };
     }
     return { status: "git-unavailable" };

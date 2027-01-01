@@ -664,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b92efc948d5
+  - type: validates
+    from: TEST-kibi-telemetry-build-commit
+    to: REQ-usage-telemetry-event-carry-build-commit
+    created_at: 2027-01-01T00:39:04.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-760460cfea1c

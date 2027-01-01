@@ -195,8 +195,19 @@ describe("branch resolution", () => {
     expect(h.calls.adoptUpsertOnlySymbolManifest).toBeUndefined();
   });
 
+  test.each([
+    "DETACHED_HEAD",
+    "UNBORN_BRANCH",
+    "AMBIGUOUS_ATTACHMENT",
+    "MIGRATION_RECOVERY_REQUIRED",
+    "ENV_OVERRIDE",
+  ])("a refusal keeps %s as its code", async (code) => {
+    h.world.attachment = { error: "no branch", code };
+    await expect(h.run()).rejects.toMatchObject({ code });
+  });
+
   test("a resolution error is reported with its diagnostic", async () => {
-    h.world.attachment = { error: "no branch", code: "NO_BRANCH" };
+    h.world.attachment = { error: "no branch", code: "UNKNOWN_ERROR" };
     await expect(h.run()).rejects.toMatchObject({
       message: "Failed to resolve active branch: no branch",
       code: "BRANCH_RESOLUTION_FAILED",

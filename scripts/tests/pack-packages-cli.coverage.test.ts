@@ -296,3 +296,54 @@ describe("package catalog command line", () => {
     );
   });
 });
+
+describe("the build commit stamp", () => {
+  const commit = "c".repeat(40);
+
+  function fakeGitAnswer(bin: string, top: string, status = 0): void {
+    writeFileSync(
+      path.join(bin, "git"),
+      `#!/bin/sh\nprintf '%s\\n' '${top}' '${commit}'\nexit ${status}\n`,
+    );
+    chmodSync(path.join(bin, "git"), 0o755);
+  }
+
+  function packedManifests(
+    top: (repoRoot: string) => string,
+    status = 0,
+  ): { packed: string; restored: boolean } {
+    const { bin, log } = fakeBin();
+    const repoRoot = fakeRepo("default-install");
+    const manifestPath = path.join(
+      repoRoot,
+      "packages",
+      String(dirsForSlice("default-install")[0]),
+      "package.json",
+    );
+    const before = readFileSync(manifestPath, "utf8");
+    fakeGitAnswer(bin, top(repoRoot), status);
+    packCatalogPackages({ slice: "default-install", repoRoot });
+    return {
+      packed: readFileSync(log, "utf8"),
+      restored: readFileSync(manifestPath, "utf8") === before,
+    };
+  }
+
+  test("goes into every packed manifest and comes out again", () => {
+    const { packed, restored } = packedManifests((repoRoot) => repoRoot);
+    expect(packed.split(`"kibiBuildCommit": "${commit}"`).length - 1).toBe(
+      dirsForSlice("default-install").length,
+    );
+    expect(restored).toBe(true);
+  });
+
+  test("is left out when the repository sits inside another checkout", () => {
+    const { packed } = packedManifests((repoRoot) => path.dirname(repoRoot));
+    expect(packed).not.toContain("kibiBuildCommit");
+  });
+
+  test("is left out when Git fails", () => {
+    const { packed } = packedManifests((repoRoot) => repoRoot, 128);
+    expect(packed).not.toContain("kibiBuildCommit");
+  });
+});

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-full-typed-ranking-pool",
+  "sourceFile": "packages/cli/src/commands/graph.ts",
+  "symbol": "graphCommand",
+  "verdict": "not_applicable",
+  "note": "The graph command ranks no search candidates at all.",
+  "statementHash": "sha256:a3e7835e198690a350d77cbf74e2b2bffe587e13442a0495897ec86aa8f03010",
+  "codeHash": "sha256:f6099921bfdbfd7db56c2eb99873b690b1783e8e1085997261f1e2b9ca7f514f",
+  "recordedAt": "2026-12-31T23:31:43.398Z"
+}

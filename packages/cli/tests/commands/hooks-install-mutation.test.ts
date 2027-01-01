@@ -19,6 +19,7 @@ import {
   usesYarnBerry,
 } from "../../src/commands/hooks-install.js";
 import * as initHelpers from "../../src/commands/init-helpers.js";
+import * as telemetry from "../../src/usage-telemetry.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import * as gitContext from "../../src/utils/git-repository-context.js";
 import type { GitRepositoryContext } from "../../src/utils/git-repository-context.js";
@@ -576,10 +577,12 @@ describe("hooksInstallCommand", () => {
   test("refuses a hooks directory outside the repository", async () => {
     const ctx = initialized();
     managed = false;
+    const noted = track(spyOn(telemetry, "noteCliErrorCategory"));
     expect(await hooksInstallCommand({}, {})).toStrictEqual({
       exitCode: 1,
       outcome: "external-hooks-dir",
     });
+    expect(noted.mock.calls).toStrictEqual([["EXTERNAL_HOOKS_DIR"]]);
     expect(await hooksInstallCommand({ quiet: true }, {})).toStrictEqual({
       exitCode: 0,
       outcome: "external-hooks-dir",

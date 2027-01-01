@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type PackageCatalogSlice, dirsForSlice } from "./package-catalog";
@@ -58,6 +58,23 @@ function devSuffixFromArgv(
   if ((sha.status ?? 1) !== 0 || !value)
     throw new Error("--dev-version needs a git checkout or an explicit suffix");
   return value;
+}
+
+/**
+ * The commit the packed packages are built from, stamped into each manifest as
+ * `kibiBuildCommit` for usage telemetry. Undefined outside a Git checkout of
+ * this repository, so a tarball build never takes a surrounding project's.
+ */
+function buildCommitOf(repoRoot: string): string | undefined {
+  const git = spawnSync("git", ["rev-parse", "--show-toplevel", "HEAD"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  if (git.status !== 0) return undefined;
+  const [top, commit] = git.stdout.trim().split("\n");
+  return top && commit && realpathSync(top) === realpathSync(repoRoot)
+    ? commit
+    : undefined;
 }
 
 type PackageManifest = Record<string, unknown> & {
@@ -117,12 +134,14 @@ export function packCatalogPackages(
   const dirs = dirsForSlice(slice);
   const manifestPath = (dir: string) =>
     join(repoRoot, "packages", dir, "package.json");
+  const buildCommit = buildCommitOf(repoRoot);
   const originals = new Map<string, string>();
   const stamped = new Map<string, string>();
-  if (options.devSuffix !== undefined) {
+  if (options.devSuffix !== undefined || buildCommit !== undefined) {
     for (const dir of dirs) {
       const raw = readFileSync(manifestPath(dir), "utf8");
       originals.set(dir, raw);
+      if (options.devSuffix === undefined) continue;
       const manifest = JSON.parse(raw) as PackageManifest;
       stamped.set(
         manifest.name,
@@ -136,9 +155,15 @@ export function packCatalogPackages(
       const original = originals.get(dir);
       if (original !== undefined) {
         const manifest = JSON.parse(original) as PackageManifest;
+        const packed = {
+          ...stampDevVersion(manifest, stamped),
+          ...(buildCommit === undefined
+            ? {}
+            : { kibiBuildCommit: buildCommit }),
+        };
         writeFileSync(
           manifestPath(dir),
-          `${JSON.stringify(stampDevVersion(manifest, stamped), null, 2)}\n`,
+          `${JSON.stringify(packed, null, 2)}\n`,
         );
       }
       const args = ["pack"];

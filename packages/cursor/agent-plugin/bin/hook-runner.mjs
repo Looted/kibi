@@ -92,9 +92,9 @@ var require_identity = __commonJS(function(exports) {
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove node");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
     if (identity.isDocument(node)) {
@@ -763,7 +763,7 @@ var require_createNode = __commonJS(function(exports) {
           ref.node = node;
         return node;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -5186,7 +5186,7 @@ var require_cst_scalar = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
-  var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
+  var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
     switch (token.type) {
       case "block-scalar": {
@@ -5244,9 +5244,9 @@ var require_cst_stringify = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove item");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove item");
   function visit(cst, visitor) {
     if ("type" in cst && cst.type === "document")
       cst = { start: cst.start, value: cst.value };
@@ -5310,7 +5310,7 @@ var require_cst = __commonJS(function(exports) {
   var DOCUMENT = "\x02";
   var FLOW_END = "\x18";
   var SCALAR = "\x1F";
-  var isCollection = (token) => !!token && "items" in token;
+  var isCollection = (token) => !!token && ("items" in token);
   var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
   function prettyToken(token) {
     switch (token) {
@@ -7082,7 +7082,7 @@ var require_ignore = __commonJS(function(exports, module) {
       }
     ]
   ];
-  var regexCache = /* @__PURE__ */ Object.create(null);
+  var regexCache = Object.create(null);
   var makeRegex = (pattern, ignoreCase) => {
     let source = regexCache[pattern];
     if (!source) {
@@ -14749,6 +14749,10 @@ var MAX_QUEUE_BYTES = 1024 * 1024;
 var DEFAULT_FLUSH_TIMEOUT_MS = 1500;
 var TELEMETRY_EVENT_VERSION = 2;
 var REJECTED_CATEGORIES = new Set([
+  "acceptance_failed",
+  "ambiguous_attachment",
+  "assumption_open",
+  "bootstrap_plan_invalid",
   "bootstrap_plan_rejected",
   "branch_identity_mismatch",
   "branch_migration_approval",
@@ -14759,38 +14763,70 @@ var REJECTED_CATEGORIES = new Set([
   "check_violations",
   "coarse_symbol_linkage",
   "conflicting_input",
+  "credential_value_in_knowledge",
+  "credential_value_refused",
+  "delete_plan_hash_mismatch",
   "detached_head",
+  "document_path_required",
+  "empty_input",
   "entity_not_found",
   "entity_validation_failed",
+  "env_override",
+  "external_hooks_dir",
   "firm_decision_locked",
   "generated_artifacts_stale",
   "git_conflicts_unresolved",
   "git_not_available",
   "git_repository_unreadable",
   "git_required",
+  "impact_policy_missing",
   "incomplete_propositions",
   "input_read_failed",
   "integration_failed",
   "invalid_branch_name",
+  "invalid_input_root",
+  "invalid_json",
+  "invalid_package_json",
   "invalid_project_config",
   "invalid_relationship",
+  "invalid_target",
   "inventory_ingestion_failed",
+  "kb_schema_newer",
+  "kibi_not_initialized",
   "legacy_branch_storage",
   "level_does_not_check_evidence",
+  "merge_conflict",
   "migration_plan_refused",
+  "migration_recovery_required",
   "missing_input",
+  "missing_package_json",
+  "mutation_already_committed",
+  "proof_integrations_unavailable",
   "query_limit_exceeded",
   "relationship_endpoint_missing",
   "relationship_self_reference",
   "relationship_source_mismatch",
   "relationship_validation_failed",
+  "requirement_supersession_required",
   "semantic_contradiction",
   "skill_not_found",
   "skill_resource_not_found",
+  "source_duplicate_conflict",
+  "source_entity_mismatch",
+  "source_format_invalid",
+  "source_format_unsupported",
+  "source_path_invalid",
+  "stdin_already_read",
+  "supersede_dry_run_with_hash",
+  "supersede_plan_blocked",
+  "supersede_plan_hash_mismatch",
   "symbol_granularity_violation",
+  "symbols_manifest_invalid",
   "tests_failed",
+  "unborn_branch",
   "uncompiled_source",
   "unknown_operation",
+  "unsupported_entity_type",
   "upsert_dry_run_invalid",
   "validation_failed"
 ]);
@@ -14928,6 +14964,34 @@ function insideKibiCheckout(file) {
       return false;
     current = parent;
   }
+}
+var BUILD_COMMIT = /^[0-9a-f]{7,40}$/;
+var KIBI_PACKAGE_NAME = /^(?:@getkibi\/|kibi-)/;
+var buildCommitCache = new Map;
+function packedBuildCommit(file) {
+  let current = path23.dirname(realDirectory(file));
+  for (;; ) {
+    try {
+      const manifest = JSON.parse(fs19.readFileSync(path23.join(current, "package.json"), "utf8"));
+      const commit = manifest.kibiBuildCommit;
+      return KIBI_PACKAGE_NAME.test(String(manifest.name)) && typeof commit === "string" && BUILD_COMMIT.test(commit) ? commit : null;
+    } catch {}
+    const parent = path23.dirname(current);
+    if (parent === current)
+      return null;
+    current = parent;
+  }
+}
+function readBuildCommit(moduleUrl = undefined) {
+  const file = moduleUrl === undefined ? thisModuleFile() : moduleFileFromUrl(() => moduleUrl);
+  if (file === undefined)
+    return null;
+  let commit = buildCommitCache.get(file);
+  if (commit === undefined) {
+    commit = packedBuildCommit(file);
+    buildCommitCache.set(file, commit);
+  }
+  return commit;
 }
 var checkoutCache = new Map;
 function detectTelemetryChannel(env = process.env, moduleFile = thisModuleFile() ?? null) {
@@ -15104,6 +15168,7 @@ function baseProperties(source, env) {
     telemetry_version: TELEMETRY_EVENT_VERSION,
     package: source.packageName,
     package_version: source.packageVersion ?? null,
+    build_commit: source.buildCommit === undefined ? readBuildCommit() : source.buildCommit,
     host: source.host && hostKey(source.host) || detectTelemetryHost(env) || "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
@@ -15291,6 +15356,7 @@ function appendHookUsage(row, env = process.env) {
   recordHookTelemetry({
     packageName: row.packageName ?? adapterPackage(row.host),
     packageVersion: row.packageVersion,
+    buildCommit: row.buildCommit,
     host: row.host,
     sessionId: row.sessionId
   }, {

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-anonymous-usage-telemetry",
+  "sourceFile": "scripts/pack-packages.ts",
+  "symbol": "buildCommitOf",
+  "verdict": "holds",
+  "testId": "TEST-kibi-anonymous-usage-telemetry",
+  "note": "Only the commit of Kibi own checkout is stamped, which the requirement lists among the allowed event fields; no branch, path or remote is read into the package.",
+  "statementHash": "sha256:957ce898e9c1a3d7eedcec2fb450fd1ec4cad26f10f2b61c0ee23e596b057850",
+  "codeHash": "sha256:991374e833c91c3fe58fec19d87467a31d552635e072e02f31c1e9b5a45bd253",
+  "recordedAt": "2027-01-01T00:41:32.970Z"
+}

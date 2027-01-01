@@ -78760,3 +78760,105 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-usage-telemetry-read-build-commit
+    title: readBuildCommit
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:13:35.428Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-anonymous-usage-telemetry
+      - type: covered_by
+        target: TEST-kibi-telemetry-build-commit
+      - type: implements
+        target: REQ-usage-telemetry-event-carry-build-commit
+  - id: SYM-pack-packages-build-commit-of
+    title: buildCommitOf
+    sourceFile: scripts/pack-packages.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:13:38.542Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-anonymous-usage-telemetry
+      - type: covered_by
+        target: TEST-kibi-telemetry-build-commit
+      - type: implements
+        target: REQ-usage-telemetry-event-carry-build-commit
+  - id: SYM-strict-modeling-normalize-subject-key
+    title: normalizeSubjectKey
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:25.813Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-key-validation-failed
+      - type: implements
+        target: REQ-kibi-answer-semantic-claim-whose-subject
+  - id: SYM-strict-modeling-normalize-property-key
+    title: normalizePropertyKey
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:29.009Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-key-validation-failed
+      - type: implements
+        target: REQ-kibi-answer-semantic-claim-whose-subject
+  - id: SYM-hook-usage-log-hook-usage-row
+    title: HookUsageRow
+    status: active
+    sourceFile: packages/agent-core/src/hook-usage-log.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:15:59.628Z
+  - id: SYM-usage-telemetry-telemetry-source
+    title: TelemetrySource
+    status: active
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:16:04.294Z
+  - id: SYM-hook-usage-log-append-hook-usage
+    title: appendHookUsage
+    sourceFile: packages/agent-core/src/hook-usage-log.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:16:12.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-code-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-host-hook-usage-telemetry
+      - type: covered_by
+        target: TEST-opencode-tool-telemetry-acceptance
+      - type: implements
+        target: REQ-claude-hook-usage-telemetry-v2
+  - id: SYM-graph-graph-command
+    title: graphCommand
+    sourceFile: packages/cli/src/commands/graph.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:16:21.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-search-discovery
+      - type: implements
+        target: REQ-kibi-discovery-inspection

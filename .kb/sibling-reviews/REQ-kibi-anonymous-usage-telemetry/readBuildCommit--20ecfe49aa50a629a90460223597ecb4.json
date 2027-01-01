@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-anonymous-usage-telemetry",
+  "sourceFile": "packages/agent-core/src/usage-telemetry.ts",
+  "symbol": "readBuildCommit",
+  "verdict": "holds",
+  "testId": "TEST-kibi-anonymous-usage-telemetry",
+  "note": "Returns only a validated commit hash from a Kibi package manifest, or null.",
+  "statementHash": "sha256:957ce898e9c1a3d7eedcec2fb450fd1ec4cad26f10f2b61c0ee23e596b057850",
+  "codeHash": "sha256:5e0e530468bab180b066d5a6e1d4e4becb23525a86577abc4055a15915b21da0",
+  "recordedAt": "2026-12-31T23:42:07.247Z"
+}

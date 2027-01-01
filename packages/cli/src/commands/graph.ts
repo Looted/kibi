@@ -1,4 +1,5 @@
 import { graphSpec } from "../public/operations/specs/reporting.js";
+import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {
   executeReportingSpec,
   printDiscoveryResult,
@@ -18,6 +19,7 @@ interface GraphOptions {
 export async function graphCommand(options: GraphOptions): Promise<void> {
   if (!options.from?.trim()) {
     console.error("Error: --from is required");
+    noteCliErrorCategory("MISSING_INPUT");
     process.exitCode = 1;
     return;
   }

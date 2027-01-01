@@ -19,7 +19,11 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { KbRejection } from "../cli-errors.js";
+import {
+  BranchResolutionFailure,
+  KbRejection,
+  OperationError,
+} from "../cli-errors.js";
 import {
   EngineClient,
   acquireEnginePublicationLease,
@@ -503,16 +507,22 @@ export async function branchRecoverCommand(
   const workspaceRoot = path.resolve(options.workspaceRoot ?? process.cwd());
   const attachment = resolveBranchAttachment(workspaceRoot);
   if ("error" in attachment) {
-    throw new Error(`Failed to resolve active branch: ${attachment.error}`);
+    throw new BranchResolutionFailure(attachment);
   }
   if (attachment.kind !== "exact") {
-    throw new Error(
+    throw new OperationError(
+      attachment.migrationRequired
+        ? "LEGACY_BRANCH_STORAGE"
+        : attachment.kind === "detached_snapshot"
+          ? "DETACHED_HEAD"
+          : "BRANCH_UNRESOLVED",
       "branch recover requires an exact Git/KB attachment; migrate legacy storage before recovery.",
     );
   }
   const inspection = inspectBranchStore(workspaceRoot, attachment.kbBranch);
   if (inspection.state === "missing") {
-    throw new Error(
+    throw new OperationError(
+      "BRANCH_STORE_NOT_FOUND",
       `Branch KB is missing at ${inspection.path}; run 'kibi branch ensure' instead.`,
     );
   }
@@ -549,7 +559,10 @@ export async function branchRecoverCommand(
     workspaceRoot,
   });
   if (!result.success) {
-    throw new Error("Branch KB recovery did not complete successfully.");
+    throw new OperationError(
+      "OPERATION_FAILED",
+      "Branch KB recovery did not complete successfully.",
+    );
   }
   // Reattach through the normal delta path after publishing the isolated
   // generation. This establishes the current checkpoint/snapshot metadata on
@@ -557,7 +570,8 @@ export async function branchRecoverCommand(
   // structurally readable.
   const checkpoint = await syncCommand({ workspaceRoot });
   if (!checkpoint.success) {
-    throw new Error(
+    throw new OperationError(
+      "OPERATION_FAILED",
       "Recovered branch KB could not establish a fresh checkpoint.",
     );
   }

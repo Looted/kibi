@@ -12,6 +12,7 @@ import {
   type TelemetryUsageEvent,
   analyzeTelemetryAcceptance,
 } from "../../src/public/telemetry-acceptance.js";
+import * as telemetry from "../../src/usage-telemetry.js";
 import {
   createTempDir,
   removeTempDir,
@@ -441,10 +442,16 @@ describe("usageMetricsCommand", () => {
 
   test("gates JSON output on acceptance only when asked", async () => {
     writeLog([{ tool: "kb_query" }]);
+    const noted = spyOn(telemetry, "noteCliErrorCategory").mockImplementation(
+      () => {},
+    );
     expect(await usageMetricsCommand({ format: "json" })).toBeUndefined();
+    expect(noted).not.toHaveBeenCalled();
     expect(
       await usageMetricsCommand({ format: "json", requireAcceptance: true }),
     ).toEqual({ exitCode: 1 });
+    expect(noted.mock.calls).toEqual([["ACCEPTANCE_FAILED"]]);
+    noted.mockRestore();
     expect(errors).toEqual([]);
     expect(logs).toHaveLength(2);
   });

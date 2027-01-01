@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-skillopt-predicate-first-requirements",
+  "sourceFile": "packages/cli/src/utils/strict-modeling.ts",
+  "symbol": "normalizePropertyKey",
+  "verdict": "not_applicable",
+  "note": "This governs how agents model prose, not how a key is normalized.",
+  "statementHash": "sha256:02d19e714ae0689c71ae5df4ae59ec7593d0e98c29324fe66c2652af5ef0deb8",
+  "codeHash": "sha256:6235bd01c9ef323f95212315cd44dee5f2d0187c22ec61414d8d376a175213d2",
+  "recordedAt": "2026-12-31T23:38:10.041Z"
+}
