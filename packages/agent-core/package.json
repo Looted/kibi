@@ -66,6 +66,10 @@
       "types": "./dist/hook-usage-log.d.ts",
       "default": "./dist/hook-usage-log.js"
     },
+    "./diagnostic-log-path": {
+      "types": "./dist/diagnostic-log-path.d.ts",
+      "default": "./dist/diagnostic-log-path.js"
+    },
     "./operation-registry": {
       "types": "./dist/operation-registry.generated.d.ts",
       "default": "./dist/operation-registry.generated.js"

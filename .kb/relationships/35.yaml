@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3ab52734c8a6
+  - type: assumes
+    from: SCEN-NEG-diagnostic-search-rows-without-run-kind
+    to: FACT-NEG-diagnostic-row-without-run-kind
+    created_at: 2027-01-01T12:51:06.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3111a865cdb
+  - type: verified_by
+    from: SCEN-NEG-diagnostic-search-rows-without-run-kind
+    to: TEST-diagnostic-search-rows
+    created_at: 2027-01-01T12:51:06.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-517f26cdd181

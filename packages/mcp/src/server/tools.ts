@@ -34,6 +34,7 @@ import {
   RETRY_REASON,
   type RetryAction,
   type RuntimeOperationSpec,
+  type SearchTrace,
   alwaysAdvisesNoGit,
   codedErrorOf,
   detachedReadOnlyDiagnostic,
@@ -635,6 +636,8 @@ export function addTool<TProlog>(
         execute: async (input, _context) => handler(input),
       };
       const observed = observeDetachedReads(runtime.operationRuntime);
+      const searchTrace: SearchTrace | undefined =
+        diagnosticModeEnabled && name === "kb_search" ? {} : undefined;
       // withToolTimeout installs touch before the operation can report.
       const activity = {} as ToolTimeoutActivity;
       const onProgress = progressReporter(extra, activity);
@@ -657,6 +660,7 @@ export function addTool<TProlog>(
           ? executeOperation(observed.runtime, operationSpec, businessArgs, {
               signal: controller.signal,
               ...(onProgress ? { onProgress } : {}),
+              ...(searchTrace ? { searchTrace } : {}),
             })
           : Promise.reject(inputError);
       trackedRequests.set(requestId, handlerPromise);
@@ -754,6 +758,7 @@ export function addTool<TProlog>(
             businessArgs: routedBusinessArgs(name, businessArgs),
             telemetry,
             startedAt,
+            searchTrace,
             result: envelope,
           });
         }
@@ -814,6 +819,7 @@ export function addTool<TProlog>(
             businessArgs: routedBusinessArgs(name, businessArgs),
             telemetry,
             startedAt,
+            searchTrace,
             error,
             resetState: { resetAttempted, resetSucceeded, resetError },
           });

@@ -123,6 +123,7 @@ describe("usage log rows", () => {
         workspace_root: root,
         tool: "kb_query",
         note: "é",
+        run_kind: "normal",
       },
       {
         interface: "mcp",
@@ -130,6 +131,7 @@ describe("usage log rows", () => {
         package_version: readMcpPackageVersion(),
         workspace_root: root,
         tool: "kb_search",
+        run_kind: "normal",
       },
     ]);
     setEnv("KIBI_MCP_HOST", "   ");

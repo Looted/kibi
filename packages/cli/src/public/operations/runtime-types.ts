@@ -7,6 +7,7 @@ import type {
   EngineRpcResponse,
 } from "../../prolog/rpc-protocol.js";
 import type { BranchAttachment } from "../../utils/branch-resolver.js";
+import type { SearchTrace } from "../search-usage.js";
 import type { OperationEffect } from "./types.js";
 
 export type { OperationEffect } from "./types.js";
@@ -234,6 +235,8 @@ export type RuntimeOptions = {
   readonly plugins?: OperationPlugins;
   /** Optional progress sink for long-running operations. */
   readonly onProgress?: ProgressReporter;
+  /** Where kb_search records how it ranked; passed only in diagnostic mode. */
+  readonly searchTrace?: SearchTrace;
 };
 
 export type OperationContext = {
@@ -260,6 +263,8 @@ export type OperationContext = {
   readonly ensurePlugins?: () => Promise<CapabilityRegistry>;
   /** Progress sink a long-running operation reports to; absent when the host does not listen. */
   readonly onProgress?: ProgressReporter;
+  /** Where kb_search records how it ranked; present only in diagnostic mode. */
+  readonly searchTrace?: SearchTrace;
 };
 export interface RuntimeOperationSpec<TInput = unknown, TResult = unknown> {
   readonly name: string;
@@ -296,6 +301,10 @@ export async function executeOperation<TInput, TResult>(
   opts?: RuntimeOptions,
 ): Promise<TResult> {
   const context = await runtime.open(spec, opts);
+  // Added to the opened context, not to a copy: a runtime finds the session it
+  // opened by that object.
+  if (opts?.searchTrace)
+    Object.assign(context, { searchTrace: opts.searchTrace });
   let result: TResult;
   try {
     result = await spec.execute(input, context);

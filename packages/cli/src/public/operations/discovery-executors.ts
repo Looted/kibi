@@ -106,6 +106,7 @@ import {
   noGitRepositoryDiagnostic,
 } from "../../vcs/advisory.js";
 import { workspaceRelativePath } from "../../workspace-path.js";
+import type { SearchTrace } from "../search-usage.js";
 import {
   loadSearchCandidates,
   paginateResults,
@@ -2174,6 +2175,7 @@ async function executeDecisionSearch(
   const facetWords = semanticFacets
     ? Object.values(semanticFacets).flatMap((values) => values ?? [])
     : [];
+  const searchedQuery = [query, ...facetWords].join(" ");
   let ranker: ReturnType<typeof providerMeaningRanker> | undefined;
   let unavailable: SearchHintsAnalysis | undefined;
   if (meaningWanted && context.ensurePlugins) {
@@ -2210,7 +2212,7 @@ async function executeDecisionSearch(
         })
       : Promise.resolve(UNKNOWN_FRESHNESS),
     searchDecisions(context.workspaceRoot, {
-      query: [query, ...facetWords].join(" "),
+      query: searchedQuery,
       ...(type === "req" || type === "adr" ? { types: [type] } : {}),
       paths: (sourceLocations ?? []).map((location) =>
         location.path.replace(/^\.\//, ""),
@@ -2218,8 +2220,20 @@ async function executeDecisionSearch(
       limit,
       offset,
       ...(ranker ? { meaning: ranker.rank } : {}),
+      ...(context.searchTrace
+        ? {
+            trace: (candidates) => {
+              (context.searchTrace as SearchTrace).candidates = candidates;
+            },
+          }
+        : {}),
     }),
   ]);
+  if (context.searchTrace) {
+    context.searchTrace.normalizedQuery = searchedQuery;
+    const provider = ranker?.report()?.provider;
+    if (provider) context.searchTrace.hintsProvider = provider;
+  }
   const hints =
     offset !== 0
       ? undefined
@@ -2544,6 +2558,12 @@ export async function executeSearch(
       anchors.inferred.length > 0
         ? anchorLocations(anchors)
         : input.sourceLocations;
+    if (context.searchTrace) {
+      context.searchTrace.normalizedQuery = trimmedQuery;
+      context.searchTrace.anchorFiles = (sourceLocations ?? []).map(
+        (location) => location.path,
+      );
+    }
     // Requirements and ADRs are ranked as decisions; scenarios, tests, facts
     // and symbols are rows of their own only when the caller asks for them.
     if (intentMode && (type === undefined || type === "req" || type === "adr"))

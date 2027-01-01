@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-655143797e6f
+  - type: implements
+    from: SYM-search-usage-kb-git-state
+    to: REQ-kibi-diagnostic-search-rows
+    created_at: 2027-01-01T10:26:31.301Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a75d8468d47f
+  - type: covered_by
+    from: SYM-search-usage-kb-git-state
+    to: TEST-diagnostic-search-rows
+    created_at: 2027-01-01T10:26:31.316Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71c2001da367

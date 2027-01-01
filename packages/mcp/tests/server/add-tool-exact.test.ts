@@ -92,6 +92,52 @@ function register(
   return wrapped;
 }
 
+describe("addTool search trace", () => {
+  // Registers a tool whose operation records the trace it was handed and, as
+  // the search does, writes into it.
+  async function call(name: string, diagnostic: boolean) {
+    const traces: unknown[] = [];
+    const { runtime: tools, usage } = runtime({
+      diagnosticModeEnabled: () => diagnostic,
+    });
+    await register(name, async () => ({}), tools, {
+      name,
+      effects: ["local-read"],
+      requiresProlog: false,
+      execute: async (_input, context) => {
+        const trace = context.searchTrace;
+        traces.push(trace);
+        if (trace) trace.normalizedQuery = "asked words";
+        return { ok: true };
+      },
+    })({ query: "q" });
+    return { trace: traces[0], rows: usage };
+  }
+
+  test("a diagnostic kb_search collects a trace and its row carries it", async () => {
+    const { trace, rows } = await call("kb_search", true);
+    expect(trace).toStrictEqual({ normalizedQuery: "asked words" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.search_inputs).toStrictEqual({
+      normalized_query: "asked words",
+      source_locations: [],
+    });
+  });
+
+  test("another diagnostic tool collects none and writes no search fields", async () => {
+    const { trace, rows } = await call("kb_query", true);
+    expect(trace).toBeUndefined();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).not.toHaveProperty("search_inputs");
+  });
+
+  test("a kb_search outside diagnostic mode collects none", async () => {
+    const { trace, rows } = await call("kb_search", false);
+    expect(trace).toBeUndefined();
+    expect(rows).toStrictEqual([]);
+  });
+});
+
 describe("addTool, exact", () => {
   test("without a router the routing-only workspaceRoot is dropped, except for kb_check", async () => {
     const seen: Record<string, unknown>[] = [];

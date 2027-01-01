@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type {
   ExtractedEntity,
   ExtractionResult,
@@ -11,6 +10,7 @@ import {
   parseListOfLists,
   parseTriples,
 } from "../../prolog/codec.js";
+import { currentUsageLogPath } from "../diagnostic-usage.js";
 import { ENTITY_QUERY_CHUNK_SIZE } from "../operations/discovery-entities.js";
 import {
   runOperationJsonQuery,
@@ -654,7 +654,7 @@ async function collectTelemetryDiagnostics(
   now: Date | undefined,
 ): Promise<readonly QualityDiagnostic[]> {
   if (workspaceRoot === undefined) return [];
-  const usageLogPath = path.join(workspaceRoot, ".kb", "usage.log");
+  const usageLogPath = currentUsageLogPath(workspaceRoot);
   let contents: string;
   try {
     contents = await readFile(usageLogPath, "utf8");

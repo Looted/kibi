@@ -594,6 +594,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5931a5914836
+  - type: assumes
+    from: SCEN-NEG-diagnostic-search-rows-without-ids
+    to: FACT-NEG-diagnostic-search-row-without-ids
+    created_at: 2027-01-01T10:21:54.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-179dee8c94f1
+  - type: verified_by
+    from: SCEN-NEG-diagnostic-search-rows-without-ids
+    to: TEST-diagnostic-search-rows
+    created_at: 2027-01-01T10:21:54.639Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-962326a8cce9
   - type: executable_for
     from: SYM-test-kibi-telemetry-build-commit
     to: TEST-kibi-telemetry-build-commit

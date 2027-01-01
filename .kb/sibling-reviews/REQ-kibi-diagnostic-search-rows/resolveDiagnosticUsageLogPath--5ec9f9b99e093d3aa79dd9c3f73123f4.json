@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "resolveDiagnosticUsageLogPath",
+  "verdict": "not_applicable",
+  "note": "It chooses the file rows go to, not what rows or search results hold.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:64c97383def05bd0ccf4986c9cfa8ce76fedcb3f7697a3711379bdef5430eb5b",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

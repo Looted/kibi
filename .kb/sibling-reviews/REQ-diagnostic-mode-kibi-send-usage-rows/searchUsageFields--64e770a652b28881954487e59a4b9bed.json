@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/cli/src/public/search-usage.ts",
+  "symbol": "searchUsageFields",
+  "verdict": "not_applicable",
+  "note": "It builds a search row's fields and does not choose the log file.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:fb75318cd583628e07818c7884fa2e9b8f81a3867f79e253874f5aea836f0dcb",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

@@ -1541,3 +1541,76 @@ describe("a card row says its text once", () => {
     expect(withoutFieldsOfLine(row).entity.firmness).toBe("default");
   });
 });
+
+describe("executeSearch trace for the usage row", () => {
+  test("is filled from decision search, its provider and its query", async () => {
+    const calls = decisionFakes({
+      cards: [card("REQ-1")],
+      seeds: [seed("REQ-1")],
+    });
+    rankerFake();
+    const searchTrace: Loose = {};
+    await search(
+      { query: "  login  " },
+      context({ ensurePlugins, searchTrace }),
+    );
+    const candidates = [{ id: "REQ-1", fusedRank: 1 }];
+    calls.found.mock.calls[0]?.[1].trace(candidates);
+    expect(searchTrace).toStrictEqual({
+      anchorFiles: [],
+      normalizedQuery: "login",
+      hintsProvider: "p",
+      candidates,
+    });
+  });
+
+  test("names the facet words in the query it searched", async () => {
+    const calls = decisionFakes();
+    const searchTrace: Loose = {};
+    await search(
+      {
+        query: "login",
+        semanticFacets: { actions: ["export"], subjects: ["report"] },
+      },
+      context({ searchTrace }),
+    );
+    expect(searchTrace.normalizedQuery).toBe("login export report");
+    expect(calls.found.mock.calls[0]?.[1].query).toBe("login export report");
+  });
+
+  test("names no provider when none ran or none reported", async () => {
+    decisionFakes();
+    const without: Loose = {};
+    await search({ query: "q" }, context({ searchTrace: without }));
+    rankerFake(false);
+    const silent: Loose = {};
+    await search(
+      { query: "q" },
+      context({ ensurePlugins, searchTrace: silent }),
+    );
+    for (const searchTrace of [without, silent])
+      expect(searchTrace).toStrictEqual({
+        anchorFiles: [],
+        normalizedQuery: "q",
+      });
+  });
+
+  test("of a typed search names the query and the anchored files", async () => {
+    spy(entities, "loadSearchCandidates").mockResolvedValue([]);
+    spy(ranking, "rankEntities").mockResolvedValue([]);
+    const searchTrace: Loose = {};
+    await search(
+      {
+        query: " login ",
+        type: "test",
+        rankingMode: "legacy",
+        sourceLocations: [{ path: "src/a.ts" }],
+      },
+      context({ searchTrace }),
+    );
+    expect(searchTrace).toStrictEqual({
+      normalizedQuery: "login",
+      anchorFiles: ["src/a.ts"],
+    });
+  });
+});

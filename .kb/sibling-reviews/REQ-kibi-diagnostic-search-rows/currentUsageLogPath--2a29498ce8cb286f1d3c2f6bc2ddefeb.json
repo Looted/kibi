@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/cli/src/public/diagnostic-usage.ts",
+  "symbol": "currentUsageLogPath",
+  "verdict": "not_applicable",
+  "note": "It only chooses which log file a command reads back and writes no kb_search row.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:158357779dd38f1541ccedda80d0b2956076804367c89a0bf048271034cfcb5a",
+  "recordedAt": "2027-01-01T12:52:30.669Z"
+}

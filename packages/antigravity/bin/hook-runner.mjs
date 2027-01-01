@@ -7238,9 +7238,9 @@ var require_ignore = __commonJS(function(exports, module) {
 });
 
 // src/hook-runner.ts
-import { createHash as createHash10, randomUUID as randomUUID5 } from "node:crypto";
-import fs22 from "node:fs";
-import os2 from "node:os";
+import { createHash as createHash11, randomUUID as randomUUID5 } from "node:crypto";
+import fs23 from "node:fs";
+import os3 from "node:os";
 import path28 from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -15341,13 +15341,114 @@ function parseStdinJson(rawInput) {
 
 // ../agent-core/dist/hook-usage-log.js
 import { randomUUID as randomUUID4 } from "node:crypto";
-import fs18 from "node:fs";
-import path23 from "node:path";
+import fs19 from "node:fs";
+
+// ../agent-core/dist/diagnostic-log-path.js
+import { createHash as createHash6, randomBytes } from "node:crypto";
+import fs16 from "node:fs";
+import os from "node:os";
+import path21 from "node:path";
+var MARKER_DIRECTORY = "kibi-diagnostic-runs";
+var RUN_FILE_NAME = /^\d{8}T\d{6}Z-[A-Za-z0-9._-]{0,40}-[0-9a-f]{8}\.log$/;
+var runFiles = new Map;
+function diagnosticDirectory(env = process.env) {
+  return env.KIBI_DIAGNOSTIC_DIR?.trim() || undefined;
+}
+function diagnosticRunKind(env = process.env) {
+  return env.KIBI_DIAGNOSTIC_RUN_KIND?.trim() || "normal";
+}
+function realPath(directory) {
+  try {
+    return fs16.realpathSync(directory);
+  } catch {
+    return path21.resolve(directory);
+  }
+}
+function checkoutRoot(workspaceRoot) {
+  const start = realPath(workspaceRoot);
+  let current = start;
+  while (!fs16.existsSync(path21.join(current, ".git"))) {
+    const parent = path21.dirname(current);
+    if (parent === current)
+      return start;
+    current = parent;
+  }
+  return current;
+}
+function newRunFileName(checkout) {
+  const started = new Date().toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const name = path21.basename(checkout).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 40);
+  return `${started}-${name}-${randomBytes(4).toString("hex")}.log`;
+}
+function sharedRunFileName(key, candidate) {
+  const markers = path21.join(os.tmpdir(), MARKER_DIRECTORY);
+  const marker = path21.join(markers, key);
+  const draft = `${marker}.${process.pid}.${randomBytes(4).toString("hex")}`;
+  try {
+    fs16.mkdirSync(markers, { recursive: true });
+    fs16.writeFileSync(draft, candidate, { flag: "wx" });
+    try {
+      fs16.linkSync(draft, marker);
+      return candidate;
+    } catch {
+      const held = fs16.readFileSync(marker, "utf8");
+      return RUN_FILE_NAME.test(held) ? held : candidate;
+    } finally {
+      fs16.rmSync(draft, { force: true });
+    }
+  } catch {
+    return candidate;
+  }
+}
+function runFilePath(workspaceRoot, directory) {
+  const checkout = checkoutRoot(workspaceRoot);
+  const folder = path21.resolve(checkout, directory);
+  const key = createHash6("sha256").update(`${checkout}\x00${folder}`).digest("hex").slice(0, 16);
+  let name = runFiles.get(key);
+  if (name === undefined) {
+    name = sharedRunFileName(key, newRunFileName(checkout));
+    runFiles.set(key, name);
+  }
+  return path21.join(folder, name);
+}
+function resolveDiagnosticUsageLogPath(workspaceRoot, env = process.env) {
+  const workspaceLog = path21.join(workspaceRoot, ".kb", "usage.log");
+  const directory = diagnosticDirectory(env);
+  if (directory === undefined)
+    return workspaceLog;
+  const file = runFilePath(workspaceRoot, directory);
+  try {
+    fs16.mkdirSync(path21.dirname(file), { recursive: true });
+  } catch {
+    return workspaceLog;
+  }
+  return file;
+}
+function diagnosticRunId(workspaceRoot, env = process.env) {
+  const directory = diagnosticDirectory(env);
+  return directory === undefined ? undefined : path21.basename(runFilePath(workspaceRoot, directory), ".log");
+}
+function diagnosticRunFields(workspaceRoot, env = process.env) {
+  const runId = diagnosticRunId(workspaceRoot, env);
+  return {
+    run_kind: diagnosticRunKind(env),
+    ...runId === undefined ? {} : { run_id: runId }
+  };
+}
+function appendDiagnosticLine(file, line, env = process.env) {
+  try {
+    fs16.mkdirSync(path21.dirname(file), { recursive: true });
+    fs16.appendFileSync(file, line);
+  } catch (error) {
+    if (diagnosticDirectory(env) === undefined)
+      throw error;
+  }
+}
 
 // ../agent-core/dist/telemetry-signals.js
-import { createHash as createHash6, randomUUID as randomUUID2 } from "node:crypto";
-import fs16 from "node:fs";
-import path21 from "node:path";
+import { createHash as createHash7, randomUUID as randomUUID2 } from "node:crypto";
+import fs17 from "node:fs";
+import path22 from "node:path";
 var RETRY_WINDOW_MS = 10 * 60 * 1000;
 var SEARCH_REPEAT_WINDOW_MS = 2 * 60 * 1000;
 var SKILL_WINDOW_MS = 30 * 60 * 1000;
@@ -15418,7 +15519,7 @@ function kibiSkillLoad(toolName, toolInput) {
   return skillInStrings(toolInput, 3);
 }
 function recentPath(directory) {
-  return path21.join(directory, RECENT_FILE);
+  return path22.join(directory, RECENT_FILE);
 }
 function entries(value) {
   return Array.isArray(value) ? value : [];
@@ -15429,7 +15530,7 @@ function fresh(entry, now, windowMs) {
 function readRecent(directory, now) {
   let parsed = {};
   try {
-    parsed = JSON.parse(String(fs16.readFileSync(recentPath(directory)))) ?? parsed;
+    parsed = JSON.parse(String(fs17.readFileSync(recentPath(directory)))) ?? parsed;
   } catch {}
   return {
     calls: entries(parsed.calls).filter((entry) => fresh(entry, now, RETRY_WINDOW_MS) && typeof entry.o === "string"),
@@ -15438,14 +15539,14 @@ function readRecent(directory, now) {
 }
 function writeRecent(directory, recent) {
   try {
-    fs16.mkdirSync(directory, { recursive: true });
+    fs17.mkdirSync(directory, { recursive: true });
     const file = recentPath(directory);
     const temporary = `${file}.${process.pid}.${randomUUID2()}.tmp`;
-    fs16.writeFileSync(temporary, JSON.stringify({
+    fs17.writeFileSync(temporary, JSON.stringify({
       calls: recent.calls.slice(-MAX_RECENT_ENTRIES),
       skills: recent.skills.slice(-MAX_RECENT_ENTRIES)
     }));
-    fs16.renameSync(temporary, file);
+    fs17.renameSync(temporary, file);
   } catch {}
 }
 function rememberSkillLoad(directory, workspaceHash, now = Date.now()) {
@@ -15455,10 +15556,10 @@ function rememberSkillLoad(directory, workspaceHash, now = Date.now()) {
 }
 
 // ../agent-core/dist/usage-telemetry.js
-import { createHash as createHash7, randomUUID as randomUUID3 } from "node:crypto";
-import fs17 from "node:fs";
-import os from "node:os";
-import path22 from "node:path";
+import { createHash as createHash8, randomUUID as randomUUID3 } from "node:crypto";
+import fs18 from "node:fs";
+import os2 from "node:os";
+import path23 from "node:path";
 import { fileURLToPath } from "node:url";
 var DEFAULT_TELEMETRY_KEY = "phc_A5z8jRhD528abGJiTtPfgu4d4hpbEbfiJr9iUGn9TMsY";
 var DEFAULT_TELEMETRY_HOST = "https://eu.i.posthog.com";
@@ -15648,18 +15749,18 @@ function remoteEnvironment(env) {
 }
 function realDirectory(directory) {
   try {
-    return fs17.realpathSync(directory);
+    return fs18.realpathSync(directory);
   } catch {
-    return path22.resolve(directory);
+    return path23.resolve(directory);
   }
 }
 function sandboxedHome(env) {
   const home = (env.HOME ?? env.USERPROFILE)?.trim();
   if (!home)
     return false;
-  const temp = realDirectory(os.tmpdir());
+  const temp = realDirectory(os2.tmpdir());
   const resolved = realDirectory(home);
-  return resolved.startsWith(`${temp}${path22.sep}`);
+  return resolved.startsWith(`${temp}${path23.sep}`);
 }
 var KIBI_REPOSITORY_PACKAGE = "kibi";
 function moduleFileFromUrl(readUrl) {
@@ -15678,15 +15779,15 @@ function insideKibiCheckout(file) {
   const resolved = realDirectory(file);
   if (resolved.split(/[\\/]/).includes("node_modules"))
     return false;
-  let current = path22.dirname(resolved);
+  let current = path23.dirname(resolved);
   for (;; ) {
     try {
-      const manifest = JSON.parse(fs17.readFileSync(path22.join(current, "package.json"), "utf8"));
-      if (manifest.name === KIBI_REPOSITORY_PACKAGE && fs17.existsSync(path22.join(current, "packages", "agent-core"))) {
+      const manifest = JSON.parse(fs18.readFileSync(path23.join(current, "package.json"), "utf8"));
+      if (manifest.name === KIBI_REPOSITORY_PACKAGE && fs18.existsSync(path23.join(current, "packages", "agent-core"))) {
         return true;
       }
     } catch {}
-    const parent = path22.dirname(current);
+    const parent = path23.dirname(current);
     if (parent === current)
       return false;
     current = parent;
@@ -15696,14 +15797,14 @@ var BUILD_COMMIT = /^[0-9a-f]{7,40}$/;
 var KIBI_PACKAGE_NAME = /^(?:@getkibi\/|kibi-)/;
 var buildCommitCache = new Map;
 function packedBuildCommit(file) {
-  let current = path22.dirname(realDirectory(file));
+  let current = path23.dirname(realDirectory(file));
   for (;; ) {
     try {
-      const manifest = JSON.parse(fs17.readFileSync(path22.join(current, "package.json"), "utf8"));
+      const manifest = JSON.parse(fs18.readFileSync(path23.join(current, "package.json"), "utf8"));
       const commit = manifest.kibiBuildCommit;
       return KIBI_PACKAGE_NAME.test(String(manifest.name)) && typeof commit === "string" && BUILD_COMMIT.test(commit) ? commit : null;
     } catch {}
-    const parent = path22.dirname(current);
+    const parent = path23.dirname(current);
     if (parent === current)
       return null;
     current = parent;
@@ -15745,14 +15846,14 @@ function telemetryDirectory(env = process.env) {
   if (explicit)
     return explicit;
   if (process.platform === "win32" && env.LOCALAPPDATA) {
-    return path22.join(env.LOCALAPPDATA, "kibi");
+    return path23.join(env.LOCALAPPDATA, "kibi");
   }
   const stateHome = env.XDG_STATE_HOME?.trim();
-  return path22.join(stateHome || path22.join(env.HOME || os.homedir(), ".local", "state"), "kibi");
+  return path23.join(stateHome || path23.join(env.HOME || os2.homedir(), ".local", "state"), "kibi");
 }
 function readTelemetryConfig(env = process.env) {
   try {
-    const parsed = JSON.parse(String(fs17.readFileSync(path22.join(telemetryDirectory(env), CONFIG_FILE))));
+    const parsed = JSON.parse(String(fs18.readFileSync(path23.join(telemetryDirectory(env), CONFIG_FILE))));
     return typeof parsed === "object" && parsed !== null ? parsed : {};
   } catch {
     return {};
@@ -15760,8 +15861,8 @@ function readTelemetryConfig(env = process.env) {
 }
 function writeTelemetryConfig(config, env) {
   const directory = telemetryDirectory(env);
-  fs17.mkdirSync(directory, { recursive: true });
-  fs17.writeFileSync(path22.join(directory, CONFIG_FILE), `${JSON.stringify(config, null, 2)}
+  fs18.mkdirSync(directory, { recursive: true });
+  fs18.writeFileSync(path23.join(directory, CONFIG_FILE), `${JSON.stringify(config, null, 2)}
 `);
 }
 function telemetryStatus(env = process.env) {
@@ -15825,17 +15926,17 @@ function installId(env) {
   return created;
 }
 function hashTelemetryId(value) {
-  return createHash7("sha256").update("kibi-telemetry\x00").update(value).digest("hex").slice(0, 16);
+  return createHash8("sha256").update("kibi-telemetry\x00").update(value).digest("hex").slice(0, 16);
 }
 function runtimeName() {
   return typeof globalThis.Bun === "undefined" ? "node" : "bun";
 }
 function sessionMarkersPath(env) {
-  return path22.join(telemetryDirectory(env), SESSIONS_FILE);
+  return path23.join(telemetryDirectory(env), SESSIONS_FILE);
 }
 function readSessionMarkers(env) {
   try {
-    const parsed = JSON.parse(String(fs17.readFileSync(sessionMarkersPath(env))));
+    const parsed = JSON.parse(String(fs18.readFileSync(sessionMarkersPath(env))));
     return typeof parsed === "object" && parsed !== null ? parsed : {};
   } catch {
     return {};
@@ -15856,22 +15957,22 @@ function rememberHookSession(workspaceRoot, sessionId, env = process.env) {
   const kept = Object.entries(markers).filter(([, marker]) => typeof marker?.at === "number" && now - marker.at <= SESSION_MARKER_MAX_AGE_MS).sort(([, left], [, right]) => right.at - left.at).slice(0, MAX_SESSION_MARKERS);
   try {
     const file = sessionMarkersPath(env);
-    fs17.mkdirSync(path22.dirname(file), { recursive: true });
+    fs18.mkdirSync(path23.dirname(file), { recursive: true });
     const temporary = `${file}.${process.pid}.${randomUUID3()}.tmp`;
-    fs17.writeFileSync(temporary, JSON.stringify(Object.fromEntries(kept)));
-    fs17.renameSync(temporary, file);
+    fs18.writeFileSync(temporary, JSON.stringify(Object.fromEntries(kept)));
+    fs18.renameSync(temporary, file);
   } catch {}
 }
 function workspaceSessionHash(startDirectory, env = process.env) {
   const markers = readSessionMarkers(env);
   const now = Date.now();
-  let current = path22.resolve(startDirectory);
+  let current = path23.resolve(startDirectory);
   for (;; ) {
     const marker = markers[workspaceKey(current)];
     if (marker && typeof marker.session === "string" && typeof marker.at === "number" && now - marker.at <= SESSION_MARKER_MAX_AGE_MS) {
       return marker.session;
     }
-    const parent = path22.dirname(current);
+    const parent = path23.dirname(current);
     if (parent === current)
       return;
     current = parent;
@@ -15908,17 +16009,17 @@ function baseProperties(source, env) {
   };
 }
 function queuePath(env) {
-  return path22.join(telemetryDirectory(env), QUEUE_FILE);
+  return path23.join(telemetryDirectory(env), QUEUE_FILE);
 }
 function appendEvent(event, env) {
   try {
     const file = queuePath(env);
-    fs17.mkdirSync(path22.dirname(file), { recursive: true });
+    fs18.mkdirSync(path23.dirname(file), { recursive: true });
     try {
-      if (fs17.statSync(file).size > MAX_QUEUE_BYTES)
+      if (fs18.statSync(file).size > MAX_QUEUE_BYTES)
         return;
     } catch {}
-    fs17.appendFileSync(file, `${JSON.stringify(event)}
+    fs18.appendFileSync(file, `${JSON.stringify(event)}
 `);
   } catch {}
 }
@@ -15967,7 +16068,7 @@ function parseQueued(text, now) {
 function flushDue(file, now) {
   let text;
   try {
-    text = fs17.readFileSync(file, "utf8");
+    text = fs18.readFileSync(file, "utf8");
   } catch {
     return false;
   }
@@ -15988,26 +16089,26 @@ function claimBatches(directory, now) {
   const claimed = [];
   let names;
   try {
-    names = fs17.readdirSync(directory);
+    names = fs18.readdirSync(directory);
   } catch {
     return claimed;
   }
   for (const name of names) {
     if (!name.endsWith(SENDING_SUFFIX))
       continue;
-    const file = path22.join(directory, name);
+    const file = path23.join(directory, name);
     try {
-      if (now - fs17.statSync(file).mtimeMs < STALE_CLAIM_MS)
+      if (now - fs18.statSync(file).mtimeMs < STALE_CLAIM_MS)
         continue;
       const reclaimed = `${file}.${randomUUID3()}${SENDING_SUFFIX}`;
-      fs17.renameSync(file, reclaimed);
+      fs18.renameSync(file, reclaimed);
       claimed.push(reclaimed);
     } catch {}
   }
-  const queue = path22.join(directory, QUEUE_FILE);
-  const target = path22.join(directory, `${QUEUE_FILE}.${process.pid}.${randomUUID3()}${SENDING_SUFFIX}`);
+  const queue = path23.join(directory, QUEUE_FILE);
+  const target = path23.join(directory, `${QUEUE_FILE}.${process.pid}.${randomUUID3()}${SENDING_SUFFIX}`);
   try {
-    fs17.renameSync(queue, target);
+    fs18.renameSync(queue, target);
     claimed.push(target);
   } catch {}
   return claimed;
@@ -16023,12 +16124,12 @@ async function flushTelemetry(options = {}, env = process.env) {
   const events = [];
   for (const file of claimed) {
     try {
-      events.push(...parseQueued(fs17.readFileSync(file, "utf8"), now));
+      events.push(...parseQueued(fs18.readFileSync(file, "utf8"), now));
     } catch {}
   }
   const release = () => {
     for (const file of claimed)
-      fs17.rmSync(file, { force: true });
+      fs18.rmSync(file, { force: true });
   };
   if (events.length === 0) {
     release();
@@ -16118,10 +16219,11 @@ function appendHookUsage(row, env = process.env) {
     duration_ms: finishedAt.getTime() - row.startedAt.getTime()
   };
   try {
-    const logPath = path23.join(row.workspaceRoot, ".kb", "usage.log");
-    fs18.mkdirSync(path23.dirname(logPath), { recursive: true });
-    fs18.appendFileSync(logPath, `${JSON.stringify(record)}
-`);
+    appendDiagnosticLine(resolveDiagnosticUsageLogPath(row.workspaceRoot, env), `${JSON.stringify({
+      ...record,
+      ...diagnosticRunFields(row.workspaceRoot, env)
+    })}
+`, env);
   } catch {}
 }
 function skillLoadTrace(toolName, toolInput) {
@@ -16140,7 +16242,7 @@ async function finishHookTelemetry(input, env = process.env) {
 }
 function readPackageVersion(packageJsonPath) {
   try {
-    const parsed = JSON.parse(String(fs18.readFileSync(packageJsonPath)));
+    const parsed = JSON.parse(String(fs19.readFileSync(packageJsonPath)));
     const version = parsed.version;
     if (typeof version === "string")
       return version;
@@ -16150,7 +16252,7 @@ function readPackageVersion(packageJsonPath) {
 
 // ../agent-core/dist/plugin-offers.js
 import { spawnSync as spawnSync4 } from "node:child_process";
-import * as fs19 from "node:fs";
+import * as fs20 from "node:fs";
 import * as path24 from "node:path";
 
 // ../agent-core/dist/generated-sources.js
@@ -16529,9 +16631,9 @@ function trackedFiles(workspaceRoot) {
 }
 function manifestText(file) {
   try {
-    return String(fs19.readFileSync(file));
+    return String(fs20.readFileSync(file));
   } catch {
-    return fs19.existsSync(file) ? "" : undefined;
+    return fs20.existsSync(file) ? "" : undefined;
   }
 }
 var RELEASE = /^\d{4}\.\d{1,2}\.\d+$/;
@@ -16540,7 +16642,7 @@ function releaseManifests(directory) {
   const found = [path24.join(scope, "core", "release.json")];
   for (const name of ["cli", "mcp"]) {
     try {
-      const real = fs19.realpathSync(path24.join(scope, name));
+      const real = fs20.realpathSync(path24.join(scope, name));
       found.push(path24.join(path24.dirname(real), "core", "release.json"), path24.join(real, "node_modules", "@getkibi", "core", "release.json"));
     } catch {}
   }
@@ -16549,7 +16651,7 @@ function releaseManifests(directory) {
 function firstRelease(manifests) {
   for (const file of manifests) {
     try {
-      const { release } = JSON.parse(String(fs19.readFileSync(file)));
+      const { release } = JSON.parse(String(fs20.readFileSync(file)));
       if (typeof release === "string" && RELEASE.test(release))
         return release;
     } catch {}
@@ -16575,7 +16677,7 @@ function releaseOnPath() {
     for (const name of KIBI_COMMANDS) {
       let real;
       try {
-        real = fs19.realpathSync(path24.resolve(entry, name));
+        real = fs20.realpathSync(path24.resolve(entry, name));
       } catch {
         continue;
       }
@@ -16602,7 +16704,7 @@ function shownDirectory(workspaceRoot) {
   return path24.resolve(workspaceRoot, records, prefix);
 }
 function hasRecord(directory) {
-  return fs19.existsSync(directory) && fs19.readdirSync(directory).some((name) => RELEASE.test(name));
+  return fs20.existsSync(directory) && fs20.readdirSync(directory).some((name) => RELEASE.test(name));
 }
 function currentPluginOfferNote(workspaceRoot) {
   const files = trackedFiles(workspaceRoot);
@@ -16621,16 +16723,16 @@ function currentPluginOfferNote(workspaceRoot) {
 }
 function pluginOfferSessionNote(workspaceRoot, own) {
   try {
-    if (!fs19.existsSync(path24.join(workspaceRoot, ".kb", "manifest.json")))
+    if (!fs20.existsSync(path24.join(workspaceRoot, ".kb", "manifest.json")))
       return null;
     const directory = shownDirectory(workspaceRoot);
     const release = workspaceKibiRelease(workspaceRoot, own);
     const shown = path24.join(directory, release);
-    if (fs19.existsSync(shown))
+    if (fs20.existsSync(shown))
       return null;
     const unnamed = path24.join(directory, "unknown");
-    if (fs19.existsSync(unnamed)) {
-      fs19.renameSync(unnamed, shown);
+    if (fs20.existsSync(unnamed)) {
+      fs20.renameSync(unnamed, shown);
       return null;
     }
     if (release === "unknown" && hasRecord(directory))
@@ -16638,8 +16740,8 @@ function pluginOfferSessionNote(workspaceRoot, own) {
     const note = currentPluginOfferNote(workspaceRoot);
     if (note === null)
       return null;
-    fs19.mkdirSync(directory, { recursive: true });
-    fs19.writeFileSync(shown, "", { flag: "wx" });
+    fs20.mkdirSync(directory, { recursive: true });
+    fs20.writeFileSync(shown, "", { flag: "wx" });
     return note;
   } catch {
     return null;
@@ -16647,8 +16749,8 @@ function pluginOfferSessionNote(workspaceRoot, own) {
 }
 
 // ../agent-core/dist/read-context.js
-import { createHash as createHash8 } from "node:crypto";
-import fs20 from "node:fs";
+import { createHash as createHash9 } from "node:crypto";
+import fs21 from "node:fs";
 import path25 from "node:path";
 
 // ../agent-core/dist/config-settings.js
@@ -16857,7 +16959,7 @@ function firstSentence(summary) {
   return summary.why?.recorded ? summary.why.purpose ?? purposeSentence(summary.why.text) : undefined;
 }
 function ledgerFile(stateDir, sessionKey) {
-  const key = createHash8("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
+  const key = createHash9("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
   return path25.join(stateDir, "read-rows", `${key}.jsonl`);
 }
 function readLedger(stateDir, sessionKey) {
@@ -16866,7 +16968,7 @@ function readLedger(stateDir, sessionKey) {
     return total;
   let text;
   try {
-    text = fs20.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
+    text = fs21.readFileSync(ledgerFile(stateDir, sessionKey), "utf8");
   } catch {
     return total;
   }
@@ -16885,8 +16987,8 @@ function appendLedger(stateDir, sessionKey, entry) {
     return;
   const file = ledgerFile(stateDir, sessionKey);
   try {
-    fs20.mkdirSync(path25.dirname(file), { recursive: true });
-    fs20.appendFileSync(file, `${JSON.stringify(entry)}
+    fs21.mkdirSync(path25.dirname(file), { recursive: true });
+    fs21.appendFileSync(file, `${JSON.stringify(entry)}
 `);
   } catch {}
 }
@@ -16896,8 +16998,8 @@ function slotKey(sessionKey, ...parts) {
 function slotTaken(stateDir, key) {
   if (!stateDir)
     return false;
-  const marker = path25.join(stateDir, "shown-snippets", createHash8("sha256").update(key).digest("hex").slice(0, 32));
-  return fs20.existsSync(marker);
+  const marker = path25.join(stateDir, "shown-snippets", createHash9("sha256").update(key).digest("hex").slice(0, 32));
+  return fs21.existsSync(marker);
 }
 function calledMarker(summary) {
   if (summary.firmness === "firm")
@@ -17464,7 +17566,7 @@ function searchToolRead(search) {
   const absolute = typeof search.path === "string" && search.path.trim().length > 0 ? path25.resolve(search.cwd, search.path) : search.cwd;
   let directory;
   try {
-    directory = fs20.statSync(absolute).isDirectory();
+    directory = fs21.statSync(absolute).isDirectory();
   } catch {
     return;
   }
@@ -17755,8 +17857,8 @@ function extractCliKbUsage(command) {
 }
 
 // src/session-state.ts
-import { createHash as createHash9 } from "node:crypto";
-import fs21 from "node:fs";
+import { createHash as createHash10 } from "node:crypto";
+import fs22 from "node:fs";
 import path26 from "node:path";
 
 // ../agent-core/dist/session-state-store.js
@@ -17769,14 +17871,14 @@ var JOURNAL = "session.jsonl";
 function workspaceDataDir(pluginData, workspaceRoot) {
   if (!pluginData)
     return;
-  const key = createHash9("sha256").update(stateKeyPath(path26.resolve(workspaceRoot))).digest("hex").slice(0, 32);
+  const key = createHash10("sha256").update(stateKeyPath(path26.resolve(workspaceRoot))).digest("hex").slice(0, 32);
   return path26.join(pluginData, "workspaces", key);
 }
 function sessionDir(workspaceDir, sessionId) {
   if (!workspaceDir)
     return;
   const trimmed = sessionId?.trim() ?? "";
-  const key = trimmed.length > 0 ? createHash9("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
+  const key = trimmed.length > 0 ? createHash10("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
   return path26.join(workspaceDir, "sessions", key);
 }
 function emptySessionState() {
@@ -17899,7 +18001,7 @@ function loadSessionState(dir) {
     return state;
   let journal;
   try {
-    journal = fs21.readFileSync(path26.join(dir, JOURNAL), "utf8");
+    journal = fs22.readFileSync(path26.join(dir, JOURNAL), "utf8");
   } catch {
     return state;
   }
@@ -17915,8 +18017,8 @@ function appendSessionEvents(dir, events) {
   if (!dir || events.length === 0)
     return;
   try {
-    fs21.mkdirSync(dir, { recursive: true });
-    fs21.appendFileSync(path26.join(dir, JOURNAL), events.map((event) => `${JSON.stringify(event)}
+    fs22.mkdirSync(dir, { recursive: true });
+    fs22.appendFileSync(path26.join(dir, JOURNAL), events.map((event) => `${JSON.stringify(event)}
 `).join(""));
   } catch {}
 }
@@ -18092,10 +18194,10 @@ function requirementIds(symbols) {
   return implementedRequirementIds(symbols);
 }
 function editFingerprint(toolName, toolArgs) {
-  return createHash10("sha256").update(JSON.stringify([toolName ?? null, toolArgs ?? null])).digest("hex");
+  return createHash11("sha256").update(JSON.stringify([toolName ?? null, toolArgs ?? null])).digest("hex");
 }
 function promptHash(prompt) {
-  return createHash10("sha256").update(prompt).digest("hex").slice(0, 24);
+  return createHash11("sha256").update(prompt).digest("hex").slice(0, 24);
 }
 function queueContextEvent(text) {
   return { kind: "queued_context", id: randomUUID5(), text };
@@ -18710,10 +18812,10 @@ function resolveStartDirectory(input, env) {
   return env.ANTIGRAVITY_WORKSPACE?.trim() || process.cwd();
 }
 function privateTempPluginData() {
-  const candidate = path28.join(os2.tmpdir(), `kibi-antigravity-${process.getuid?.() ?? "user"}`);
+  const candidate = path28.join(os3.tmpdir(), `kibi-antigravity-${process.getuid?.() ?? "user"}`);
   try {
-    fs22.mkdirSync(candidate, { recursive: true, mode: 448 });
-    const stat = fs22.lstatSync(candidate);
+    fs23.mkdirSync(candidate, { recursive: true, mode: 448 });
+    const stat = fs23.lstatSync(candidate);
     if (!stat.isDirectory() || typeof process.getuid === "function" && stat.uid !== process.getuid()) {
       return;
     }

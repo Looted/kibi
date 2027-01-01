@@ -1404,6 +1404,42 @@ them. The older CLI-only `KIBI_CLI_DIAGNOSTIC_MODE=1` still works.
 
 Opting out is removing the signal; no other state persists.
 
+### Keeping logs outside the checkout
+
+A checkout in a short-lived container takes `.kb/usage.log` with it. While
+diagnostic mode is on, two variables change where and how rows are written:
+
+- `KIBI_DIAGNOSTIC_DIR=/shared/kibi-logs` sends rows to one file per run in
+  that folder instead of `.kb/usage.log`, so runs sharing the folder never
+  write to the same file. A run is one checkout on one machine session: its
+  MCP server, CLI calls and host hooks find the same file through a marker in
+  the system temporary directory, and processes with a different temporary
+  directory get their own file. A relative folder is read from the checkout
+  root. `usage-metrics`, `usage-remediation` and the telemetry diagnostics of
+  `kb_check` read the current run's file. Each row carries `run_id` (the file
+  name without `.log`); order rows of a run by `timestamp`. If the folder cannot
+  be created, rows stay in `.kb/usage.log`.
+- `KIBI_DIAGNOSTIC_RUN_KIND=benchmark` (any text, `normal` when unset) is
+  written to every row as `run_kind`.
+
+### What a search row records
+
+Beside the fields every row has, a `kb_search` row holds:
+
+- `search_inputs`: `normalized_query`, `source_locations` as passed, and
+  `anchor_files`, the files the search ranked against;
+- `search_results`: the returned `{id, type, score}` in rank order;
+- `search_answer`: `kind` (`governing`, `candidates`, `weak`, `abstained` or
+  `none`), `governing_ids`, `subject_keys`, and `coverage` or `top_score`;
+- `search_ranking`: for a requirement and ADR search, the leading candidates
+  with `bm25_rank`, `meaning_score`, `meaning_rank`, `fused_rank`, `final_rank`
+  and `anchored` (raised by a linked file in play);
+- `search_versions`: the meaning-ranking plugin and its model, when one answered;
+- `kb_commit` and `kb_dirty`: the Git commit, and whether `.kb/` differs from
+  it; both `null` outside Git.
+
+Lists hold 30 entries at most.
+
 While opted in, every row carries `interface`, `host`, `package_version`, and
 `workspace_root` so rows stay attributable across worktrees, hosts, and Kibi
 versions. Host plugins set `KIBI_MCP_HOST` for attribution only; it is not an

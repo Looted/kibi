@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/cli/src/public/diagnostic-usage.ts",
+  "symbol": "currentUsageLogPath",
+  "verdict": "keeps",
+  "note": "In diagnostic mode the resolver returns the run file under KIBI_DIAGNOSTIC_DIR and answers .kb/usage.log itself when the folder is unset, so the dropped folder check changes no path.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:158357779dd38f1541ccedda80d0b2956076804367c89a0bf048271034cfcb5a",
+  "importsHash": "sha256:4ca555d31da7d32761b69d513f3f32486a7287449eb342a607b3ff71dd8db510",
+  "startLine": 305,
+  "endLine": 323,
+  "codeLines": 17,
+  "recordedAt": "2027-01-01T12:52:34.248Z"
+}

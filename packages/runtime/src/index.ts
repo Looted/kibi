@@ -275,6 +275,8 @@ export type {
   NormalizedResultPayload,
   RetryAction,
 } from "@getkibi/cli/operations/result-envelope";
+export { searchUsageFields } from "@getkibi/cli/search-usage";
+export type { SearchTrace } from "@getkibi/cli/search-usage";
 export * from "@getkibi/cli/public/branch-resolver";
 export {
   EngineClient,

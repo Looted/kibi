@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "diagnosticRunId",
+  "verdict": "not_applicable",
+  "note": "It names the run's file and adds nothing to what a search row records.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:31d41769ecdfa8624817aa2506e7d9e5e7aa457f2a6429faf1d0e9a860871f1d",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

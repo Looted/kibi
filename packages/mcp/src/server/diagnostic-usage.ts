@@ -1,7 +1,9 @@
+import { type SearchTrace, searchUsageFields } from "@getkibi/runtime";
 import {
   buildDiagnosticToolCall,
   deriveDiagnosticHints,
 } from "../diagnostics.js";
+import { resolveWorkspaceRoot } from "../workspace.js";
 import type { ToolsRuntime } from "./tool-types.js";
 
 type DiagnosticUsageBase<TProlog> = {
@@ -12,7 +14,23 @@ type DiagnosticUsageBase<TProlog> = {
   readonly businessArgs: Record<string, unknown>;
   readonly telemetry: Record<string, unknown> | null;
   readonly startedAt: Date;
+  /** What a kb_search recorded about its ranking. */
+  readonly searchTrace?: SearchTrace | undefined;
 };
+
+function searchFields<TProlog>(
+  input: DiagnosticUsageBase<TProlog>,
+  result?: unknown,
+): Record<string, unknown> {
+  return input.toolName === "kb_search"
+    ? searchUsageFields({
+        workspaceRoot: resolveWorkspaceRoot(),
+        args: input.businessArgs,
+        result,
+        trace: input.searchTrace,
+      })
+    : {};
+}
 
 type DiagnosticErrorResetState = {
   readonly resetAttempted: boolean;
@@ -55,6 +73,7 @@ export async function appendDiagnosticSuccessUsage<TProlog>(
     prolog_pid: processHandle?.getPid() ?? null,
     active_branch: branchName,
     ...diagnosticFields,
+    ...searchFields(input, input.result),
   });
 }
 
@@ -103,5 +122,6 @@ export async function appendDiagnosticErrorUsage<TProlog>(
     reset_error: input.resetState.resetError,
     diagnostic_hints: [diagnosticHints],
     ...diagnosticErrorFields,
+    ...searchFields(input),
   });
 }

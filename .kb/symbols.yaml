@@ -79400,6 +79400,197 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
+  - id: SYM-diagnostic-log-path-resolve-diagnostic-usage-log-path
+    title: resolveDiagnosticUsageLogPath
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:17:52.868Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-search-usage-search-usage-fields
+    title: searchUsageFields
+    sourceFile: packages/cli/src/public/search-usage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:20:00.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-search-rows
+      - type: implements
+        target: REQ-kibi-diagnostic-search-rows
+  - id: SYM-test-diagnostic-run-log-folder
+    title: diagnostic run log folder (end to end) suite
+    status: active
+    sourceFile: packages/mcp/tests/diagnostic-dir-e2e.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:21:28.526Z
+    relationships:
+      - type: executable_for
+        target: TEST-diagnostic-run-logs
+  - id: SYM-test-diagnostic-search-rows
+    title: diagnostic kb_search rows (end to end) suite
+    status: active
+    sourceFile: packages/mcp/tests/diagnostic-dir-e2e.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:21:45.980Z
+    relationships:
+      - type: executable_for
+        target: TEST-diagnostic-search-rows
+  - id: SYM-diagnostic-log-path-diagnostic-directory
+    title: diagnosticDirectory
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:25:58.984Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-diagnostic-run-id
+    title: diagnosticRunId
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:03.982Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-diagnostic-run-fields
+    title: diagnosticRunFields
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:09.019Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: covered_by
+        target: TEST-diagnostic-search-rows
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-append-diagnostic-line
+    title: appendDiagnosticLine
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:14.068Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-diagnostic-run-kind
+    title: diagnosticRunKind
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:19.042Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-search-rows
+      - type: implements
+        target: REQ-kibi-diagnostic-search-rows
+  - id: SYM-diagnostic-usage-current-usage-log-path
+    title: currentUsageLogPath
+    status: active
+    sourceFile: packages/cli/src/public/diagnostic-usage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:23.985Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-search-usage-kb-git-state
+    title: kbGitState
+    status: active
+    sourceFile: packages/cli/src/public/search-usage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:29.050Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-search-rows
+      - type: implements
+        target: REQ-kibi-diagnostic-search-rows
+  - id: SYM-retrieval-ranked-candidate
+    title: RankedCandidate
+    status: active
+    sourceFile: packages/agent-core/src/retrieval.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:48.210Z
+  - id: SYM-decision-search-decision-search-input
+    title: DecisionSearchInput
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:53.035Z
+  - id: SYM-diagnostic-usage-diagnostic-usage-input
+    title: DiagnosticUsageInput
+    status: active
+    sourceFile: packages/cli/src/public/diagnostic-usage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:26:57.897Z
+  - id: SYM-runtime-types-runtime-options
+    title: RuntimeOptions
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:27:02.671Z
+  - id: SYM-runtime-types-operation-context
+    title: OperationContext
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:27:07.518Z
+  - id: SYM-search-usage-search-trace
+    title: SearchTrace
+    status: active
+    sourceFile: packages/cli/src/public/search-usage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T10:27:12.254Z
   - id: SYM-cli-errors-install-git-hint
     title: INSTALL_GIT_HINT
     status: active

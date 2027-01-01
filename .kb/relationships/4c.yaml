@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a56ea8550b34
+  - type: executable_for
+    from: SYM-test-diagnostic-run-log-folder
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:21:30.761Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06d6968c2b90

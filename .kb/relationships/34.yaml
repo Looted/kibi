@@ -923,3 +923,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb7eb1441506
+  - type: implements
+    from: SYM-diagnostic-log-path-diagnostic-run-fields
+    to: REQ-diagnostic-mode-kibi-send-usage-rows
+    created_at: 2027-01-01T10:26:11.295Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17e6ed8361e3
+  - type: covered_by
+    from: SYM-diagnostic-log-path-diagnostic-run-fields
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:26:11.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b45c2e7f184
+  - type: covered_by
+    from: SYM-diagnostic-log-path-diagnostic-run-fields
+    to: TEST-diagnostic-search-rows
+    created_at: 2027-01-01T10:29:38.796Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25b234451968

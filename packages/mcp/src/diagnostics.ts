@@ -14,6 +14,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  appendDiagnosticLine,
+  diagnosticRunFields,
+  resolveDiagnosticUsageLogPath,
+} from "@getkibi/agent-core/diagnostic-log-path";
+import {
   appendPayloadCountField,
   normalizeResultPayload,
   redactCredentialValues,
@@ -71,10 +76,10 @@ export function initializeDiagnosticMode(
   // same fixture workspace after the model.  Allow that client to use a
   // separate receipt so model-originated usage can be reconciled without
   // accidentally treating verifier calls as model evidence.  Normal Kibi
-  // operation remains rooted at `.kb/usage.log`.
+  // operation logs to `.kb/usage.log`, or under `KIBI_DIAGNOSTIC_DIR`.
   diagnosticUsageLogPath =
     process.env.KIBI_MCP_DIAGNOSTIC_USAGE_LOG_PATH ??
-    path.join(workspaceRoot, ".kb", "usage.log");
+    resolveDiagnosticUsageLogPath(workspaceRoot);
   diagnosticOriginFields = resolveOriginFields(workspaceRoot);
   process.env.KIBI_MCP_DIAGNOSTIC_MODE = "1";
 }
@@ -92,6 +97,7 @@ function resolveOriginFields(workspaceRoot: string): Record<string, unknown> {
     host: process.env.KIBI_MCP_HOST?.trim() || "unknown",
     package_version: readMcpPackageVersion(),
     workspace_root: workspaceRoot,
+    ...diagnosticRunFields(workspaceRoot),
   };
 }
 
@@ -116,7 +122,6 @@ export function readMcpPackageVersion(): string | null {
 
 export function appendUsageLogLine(entry: Record<string, unknown>): void {
   if (!diagnosticUsageLogPath) return;
-  fs.mkdirSync(path.dirname(diagnosticUsageLogPath), { recursive: true });
   // A refused write is logged with its arguments; no secret value is kept.
   const redacted = redactCredentialValues(
     withoutFieldSecrets({ ...diagnosticOriginFields, ...entry }, "<redacted>"),
@@ -124,7 +129,7 @@ export function appendUsageLogLine(entry: Record<string, unknown>): void {
   );
   const row = withoutCopies(redacted, entry.business_args);
   // A string is appended as UTF-8.
-  fs.appendFileSync(diagnosticUsageLogPath, `${JSON.stringify(row)}\n`);
+  appendDiagnosticLine(diagnosticUsageLogPath, `${JSON.stringify(row)}\n`);
 }
 
 export const DIAGNOSTIC_TELEMETRY_SCHEMA = {

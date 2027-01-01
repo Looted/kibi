@@ -54,6 +54,33 @@ describe("executeOperation", () => {
     ]);
   });
 
+  test("puts the caller's search trace on the opened context", async () => {
+    const { context, runtime } = recordingRuntime();
+    const searchTrace = {};
+    let seen: unknown;
+    await executeOperation(
+      runtime,
+      spec(["kb-read"], async (_input, ctx) => {
+        seen = ctx.searchTrace;
+        return "ok";
+      }),
+      "in",
+      { searchTrace } as never,
+    );
+    expect(seen).toBe(searchTrace);
+    expect(context.searchTrace).toBe(searchTrace);
+  });
+
+  test("leaves the context without a trace when none is asked for", async () => {
+    const { context, runtime } = recordingRuntime();
+    await executeOperation(
+      runtime,
+      spec(["kb-read"], async () => "ok"),
+      "in",
+    );
+    expect(context).not.toHaveProperty("searchTrace");
+  });
+
   test("skips afterSuccess for operations that do not write the KB", async () => {
     const { calls, runtime } = recordingRuntime();
     await executeOperation(

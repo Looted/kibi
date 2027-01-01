@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f33317908f2d
+  - type: implements
+    from: SYM-diagnostic-log-path-diagnostic-run-id
+    to: REQ-diagnostic-mode-kibi-send-usage-rows
+    created_at: 2027-01-01T10:26:06.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2ed1b72a2d2
+  - type: covered_by
+    from: SYM-diagnostic-log-path-diagnostic-run-id
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:26:06.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ecdfca49bc7

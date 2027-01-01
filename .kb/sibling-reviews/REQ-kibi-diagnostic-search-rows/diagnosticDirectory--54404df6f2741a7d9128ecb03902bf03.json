@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "diagnosticDirectory",
+  "verdict": "not_applicable",
+  "note": "It only reads which folder the log goes to, not what rows hold.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:8fe8199ec77cf0219a836640184e441bbffea0942cf7d6bc9754014e7db6bc6c",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

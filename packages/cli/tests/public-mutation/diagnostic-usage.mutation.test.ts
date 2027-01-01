@@ -9,10 +9,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import packageJson from "../../package.json";
 import {
   appendCliDiagnosticUsage,
+  currentUsageLogPath,
   deriveDiagnosticUsageFields,
   diagnosticCliHost,
   diagnosticEnvOptIn,
@@ -614,6 +615,7 @@ describe("appendCliDiagnosticUsage", () => {
       error_message: "boom",
       telemetry_status: "missing",
       result_summary: "kb_status completed",
+      run_kind: "normal",
     });
     const second = JSON.parse(lines[1] as string);
     expect(second.request_id).toMatch(/^cli-[0-9a-f-]{36}$/);
@@ -647,6 +649,95 @@ describe("appendCliDiagnosticUsage", () => {
     expect(
       readFileSync(join(root, ".kb", "usage.log"), "utf8").split("\n"),
     ).toHaveLength(2);
+  });
+});
+
+describe("search fields of a usage row", () => {
+  test("are written for kb_search and for no other tool", () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-usage-search-"));
+    roots.push(root);
+    const logPath = join(root, "usage.log");
+    for (const tool of ["kb_search", "kb_status"])
+      appendCliDiagnosticUsage({
+        workspaceRoot: root,
+        tool,
+        businessArgs: {},
+        telemetry: null,
+        startedAt: new Date(0),
+        status: "success",
+        logPath,
+        result: envelope({ results: [{ id: "REQ-a", type: "req" }] }),
+        searchTrace: { normalizedQuery: "q" },
+      });
+    const [searched, other] = readFileSync(logPath, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(searched.search_results).toStrictEqual([
+      { id: "REQ-a", type: "req" },
+    ]);
+    expect(searched.search_inputs.normalized_query).toBe("q");
+    expect(other).not.toHaveProperty("search_results");
+    expect(other).not.toHaveProperty("search_inputs");
+  });
+});
+
+describe("currentUsageLogPath", () => {
+  function checkout() {
+    const root = mkdtempSync(join(tmpdir(), "kibi-usage-read-"));
+    const folder = mkdtempSync(join(tmpdir(), "kibi-usage-runs-"));
+    roots.push(root, folder);
+    return { root, folder, plain: join(root, ".kb", "usage.log") };
+  }
+
+  test("is the run's file in diagnostic mode with a folder", () => {
+    const { root, folder } = checkout();
+    const env = { KIBI_DIAGNOSTIC_DIR: folder };
+    for (const [extra, argv] of [
+      [{ KIBI_DIAGNOSTIC_MODE: "1" }, []],
+      [{ KIBI_MCP_DIAGNOSTIC_MODE: "1" }, []],
+      [{}, ["--diagnostic-mode"]],
+    ] as const)
+      expect(
+        dirname(currentUsageLogPath(root, { ...env, ...extra }, [...argv])),
+      ).toBe(folder);
+  });
+
+  test("is .kb/usage.log without diagnostic mode or without a folder", () => {
+    const { root, folder, plain } = checkout();
+    const env = { KIBI_DIAGNOSTIC_DIR: folder };
+    expect(currentUsageLogPath(root, env, [])).toBe(plain);
+    expect(
+      currentUsageLogPath(root, { ...env, KIBI_MCP_DIAGNOSTIC_MODE: "0" }, [
+        "--other",
+      ]),
+    ).toBe(plain);
+    expect(currentUsageLogPath(root, { KIBI_DIAGNOSTIC_MODE: "1" }, [])).toBe(
+      plain,
+    );
+  });
+
+  test("reads this process's environment and arguments by default", () => {
+    const { root, folder, plain } = checkout();
+    const saved = [
+      "KIBI_DIAGNOSTIC_DIR",
+      "KIBI_DIAGNOSTIC_MODE",
+      "KIBI_CLI_DIAGNOSTIC_MODE",
+      "KIBI_MCP_DIAGNOSTIC_MODE",
+    ].map((key) => [key, process.env[key]] as const);
+    const argv = process.argv;
+    try {
+      for (const [key] of saved) Reflect.deleteProperty(process.env, key);
+      process.env.KIBI_DIAGNOSTIC_DIR = folder;
+      expect(currentUsageLogPath(root)).toBe(plain);
+      process.argv = [...argv, "--diagnostic-mode"];
+      expect(dirname(currentUsageLogPath(root))).toBe(folder);
+    } finally {
+      process.argv = argv;
+      for (const [key, value] of saved)
+        if (value === undefined) Reflect.deleteProperty(process.env, key);
+        else process.env[key] = value;
+    }
   });
 });
 
