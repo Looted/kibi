@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-predicate-suggestion-thresholds",
+  "sourceFile": "packages/cli/src/utils/strict-modeling.ts",
+  "symbol": "normalizeSubjectKey",
+  "verdict": "not_applicable",
+  "note": "A key normalizer scores no predicate candidates against any threshold.",
+  "statementHash": "sha256:4a30dda7bb827bbcc9bf2716224ddef3a06ad33515644494d5a68b103eae6b35",
+  "codeHash": "sha256:e1b34a81d04b23a77084f99171b444904fdb687314cc3e638e3fdb420582cecf",
+  "recordedAt": "2026-12-31T23:38:10.041Z"
+}

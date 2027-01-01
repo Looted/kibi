@@ -18,6 +18,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
+import { noteCliErrorCategory } from "../usage-telemetry.js";
 import { resolveGitRepository } from "../utils/git-repository-context.js";
 import {
   MERGE_DRIVER_GAP,
@@ -241,6 +242,14 @@ export type HooksInstallOutcome =
   | "hook-manager"
   | "external-hooks-dir";
 
+/** Why no Git work tree was found, as a refusal code. */
+const NO_WORK_TREE_CATEGORIES = {
+  "not-a-repository": "GIT_REQUIRED",
+  "git-unavailable": "GIT_NOT_AVAILABLE",
+  "git-refused": "GIT_REPOSITORY_UNREADABLE",
+  unsupported: "GIT_REQUIRED",
+} as const;
+
 function isCi(env: NodeJS.ProcessEnv): boolean {
   const value = env.CI;
   return (
@@ -284,11 +293,14 @@ export async function hooksInstallCommand(
   const resolution = resolveGitRepository(process.cwd());
   if (resolution.status !== "ok") {
     note("No Git work tree here; no hooks to install.");
+    // A quiet run exits 0, where no category is sent.
+    noteCliErrorCategory(NO_WORK_TREE_CATEGORIES[resolution.status]);
     return done("not-a-repository", quiet ? 0 : 1);
   }
   const context = resolution.context;
   if (!existsSync(path.join(context.worktreeRoot, ".kb", "manifest.json"))) {
     note("Kibi is not initialized in this repository; run 'kibi init' first.");
+    noteCliErrorCategory("KIBI_NOT_INITIALIZED");
     return done("not-initialized", quiet ? 0 : 1);
   }
   // Not a hook: a fresh clone has the .gitattributes routing but not the
@@ -321,6 +333,7 @@ export async function hooksInstallCommand(
     note(
       `The Git hooks directory resolves outside this repository (${context.effectiveHooksDir}); Kibi installs no hooks there.`,
     );
+    noteCliErrorCategory("EXTERNAL_HOOKS_DIR");
     return done("external-hooks-dir", quiet ? 0 : 1);
   }
   const results = installGitHooks(context.effectiveHooksDir, {

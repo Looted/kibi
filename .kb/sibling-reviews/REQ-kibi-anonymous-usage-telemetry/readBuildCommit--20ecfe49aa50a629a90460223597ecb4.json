@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-anonymous-usage-telemetry",
+  "sourceFile": "packages/agent-core/src/usage-telemetry.ts",
+  "symbol": "readBuildCommit",
+  "verdict": "holds",
+  "testId": "TEST-kibi-anonymous-usage-telemetry",
+  "note": "readBuildCommit still reads only the commit from the installed Kibi package manifest; the module URL fallback changed in form, not in what is read.",
+  "statementHash": "sha256:957ce898e9c1a3d7eedcec2fb450fd1ec4cad26f10f2b61c0ee23e596b057850",
+  "codeHash": "sha256:de04a14fa25c3a8fceec15b5dbd596aeee3c30de567784757c64b0eeaa528a08",
+  "recordedAt": "2027-01-01T01:39:38.501Z"
+}

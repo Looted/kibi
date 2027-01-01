@@ -17,6 +17,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { OperationError } from "../cli-errors.js";
 import type { BaseEntity, FactFields } from "../types/entities.js";
 import type { BaseRelationship } from "../types/relationships.js";
 import { deriveTitle } from "./derive-title.js";
@@ -126,7 +127,8 @@ export function normalizeSubjectKey(value: string): string {
     .replace(/(^[._]+|[._]+$)/g, "");
 
   if (!normalized) {
-    throw new Error(
+    throw new OperationError(
+      "VALIDATION_FAILED",
       "Semantic claim subjectKey must normalize to a non-empty value",
     );
   }
@@ -153,7 +155,8 @@ export function normalizePropertyKey(value: string): string {
     .replace(/^_|_$/g, "");
 
   if (!normalized) {
-    throw new Error(
+    throw new OperationError(
+      "VALIDATION_FAILED",
       "Semantic claim propertyKey must normalize to a non-empty value",
     );
   }
