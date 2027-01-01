@@ -26,6 +26,9 @@ const source = path.resolve(import.meta.dir, "../src/diagnostic-log-path.ts");
 const RUN_FILE = /^\d{8}T\d{6}Z-[A-Za-z0-9._-]{1,40}-[0-9a-f]{8}\.log$/;
 const roots: string[] = [];
 const savedTmpdir = process.env.TMPDIR;
+const MARKERS = `kibi-diagnostic-runs-${
+  process.getuid?.() ?? os.userInfo().username.replace(/[^A-Za-z0-9._-]/g, "-")
+}`;
 
 afterEach(() => {
   setSystemTime();
@@ -135,7 +138,7 @@ describe("diagnostic log path", () => {
     const folder = temporary();
     const env = { KIBI_DIAGNOSTIC_DIR: folder, TMPDIR: tmp };
     const first = resolveElsewhere(workspace, env);
-    const markers = path.join(tmp, "kibi-diagnostic-runs");
+    const markers = path.join(tmp, MARKERS);
     const [marker] = fs.readdirSync(markers);
     fs.writeFileSync(path.join(markers, marker as string), "../../escape");
     const second = resolveElsewhere(workspace, env);
@@ -212,7 +215,7 @@ function session() {
   const folder = temporary();
   process.env.TMPDIR = temporary();
   setSystemTime(new Date(START));
-  const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
+  const markers = path.join(os.tmpdir(), MARKERS);
   const key = markerKey(workspace, folder);
   const env = { KIBI_DIAGNOSTIC_DIR: folder };
   return {
@@ -223,7 +226,7 @@ function session() {
     env,
     /** Write a marker last touched `idle` milliseconds ago. */
     marker(suffix: string, held: string, idle = 0): string {
-      fs.mkdirSync(markers, { recursive: true });
+      fs.mkdirSync(markers, { recursive: true, mode: 0o700 });
       const file = path.join(markers, `${key}.${suffix}`);
       fs.writeFileSync(file, held);
       const used = new Date(START - idle);
@@ -430,8 +433,8 @@ describe("a run another process already started", () => {
     const workspace = temporary();
     const folder = temporary();
     process.env.TMPDIR = temporary();
-    const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
-    fs.mkdirSync(markers);
+    const markers = path.join(os.tmpdir(), MARKERS);
+    fs.mkdirSync(markers, { mode: 0o700 });
     const key = markerKey(workspace, folder);
     fs.writeFileSync(path.join(markers, `${key}.0`), held);
     const file = resolveDiagnosticUsageLogPath(workspace, {
@@ -501,7 +504,7 @@ describe("a new run", () => {
 
   test("publishes no marker over a draft that is already there", () => {
     process.env.TMPDIR = temporary();
-    const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
+    const markers = path.join(os.tmpdir(), MARKERS);
     const write = fs.writeFileSync;
     const drafts: string[] = [];
     const spy = spyOn(fs, "writeFileSync").mockImplementation(((
@@ -526,5 +529,137 @@ describe("a new run", () => {
     expect(fs.readFileSync(path.join(markers, drafts[0] ?? ""), "utf8")).toBe(
       "held by someone else",
     );
+  });
+});
+
+describe("the marker folder", () => {
+  /** A run whose marker names `HELD`, which only a trusted folder hands on. */
+  const planted = () => {
+    const run = session();
+    run.marker("0", HELD);
+    return run;
+  };
+
+  /** What a run does with a folder it does not trust. */
+  function expectOwnRun(run: ReturnType<typeof session>): void {
+    const before = fs.readdirSync(run.markers);
+    const newest = `20260201T000000Z-${path.basename(run.workspace)}-0123abcd.log`;
+    fs.writeFileSync(path.join(run.folder, newest), "");
+    // Readers see no live run, so the newest file in the folder.
+    expect(run.read().file).toBe(path.join(run.folder, newest));
+    const own = run.write();
+    expect(own).toMatch(RUN_FILE);
+    expect(own).not.toBe(HELD);
+    expect(run.write()).toBe(own);
+    expect(fs.readdirSync(run.markers)).toEqual(before);
+  }
+
+  /** `lstat` of the marker folder, reporting what `change` says instead. */
+  function reporting(markers: string, change: Partial<fs.Stats>) {
+    const lstat = fs.lstatSync;
+    return spyOn(fs, "lstatSync").mockImplementation(((target: string) => {
+      const stat = lstat(target);
+      return target === markers ? Object.assign(stat, change) : stat;
+    }) as typeof fs.lstatSync);
+  }
+
+  /** As on Windows: no uid, and a user name to stand in for it. */
+  function withoutUid(username: string, body: () => void): void {
+    const { getuid } = process;
+    const info = os.userInfo();
+    const user = spyOn(os, "userInfo").mockImplementation((() => ({
+      ...info,
+      username,
+    })) as typeof os.userInfo);
+    process.getuid = undefined;
+    try {
+      body();
+    } finally {
+      process.getuid = getuid;
+      user.mockRestore();
+    }
+  }
+
+  test("is the user's own, made closed to everyone else", () => {
+    const run = session();
+    const mkdir = spyOn(fs, "mkdirSync");
+    try {
+      run.write();
+      expect(mkdir).toHaveBeenCalledWith(run.markers, {
+        recursive: true,
+        mode: 0o700,
+      });
+    } finally {
+      mkdir.mockRestore();
+    }
+    expect(path.basename(run.markers)).toBe(
+      `kibi-diagnostic-runs-${process.getuid?.()}`,
+    );
+    expect(fs.statSync(run.markers).mode & 0o777).toBe(0o700);
+  });
+
+  test("is not trusted as a link to a folder", () => {
+    const run = session();
+    const elsewhere = temporary();
+    fs.symlinkSync(elsewhere, run.markers);
+    run.marker("0", HELD);
+    expectOwnRun(run);
+  });
+
+  test("is not trusted when it is a link that reads as closed", () => {
+    const run = planted();
+    const lstat = reporting(run.markers, { isDirectory: () => false });
+    try {
+      expectOwnRun(run);
+    } finally {
+      lstat.mockRestore();
+    }
+  });
+
+  test("is not trusted when another user owns it", () => {
+    const run = planted();
+    const lstat = reporting(run.markers, {
+      uid: (process.getuid?.() ?? 0) + 1,
+    });
+    try {
+      expectOwnRun(run);
+    } finally {
+      lstat.mockRestore();
+    }
+  });
+
+  test("is not trusted when the group or others can use it", () => {
+    for (const mode of [0o710, 0o720, 0o740, 0o701, 0o702, 0o704]) {
+      const run = planted();
+      fs.chmodSync(run.markers, mode);
+      expectOwnRun(run);
+    }
+  });
+
+  test("is named after the user where there are no uids", () => {
+    withoutUid("DOMAIN\\some user", () => {
+      const run = session();
+      const markers = path.join(
+        os.tmpdir(),
+        "kibi-diagnostic-runs-DOMAIN-some-user",
+      );
+      const name = run.write();
+      expect(fs.readdirSync(markers)).toHaveLength(1);
+      // There are no owner or mode bits to judge it by.
+      fs.chmodSync(markers, 0o755);
+      expect(run.write()).toBe(name);
+      expect(run.read().file).toBe(path.join(run.folder, name));
+      expect(fs.readdirSync(markers)).toHaveLength(1);
+    });
+  });
+
+  test("is not trusted as a link where there are no uids either", () => {
+    withoutUid("someone", () => {
+      const run = session();
+      const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs-someone");
+      fs.symlinkSync(temporary(), markers);
+      fs.writeFileSync(path.join(markers, `${run.key}.0`), HELD);
+      expect(run.write()).not.toBe(HELD);
+    });
   });
 });

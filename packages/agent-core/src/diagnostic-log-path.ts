@@ -11,9 +11,10 @@ import path from "node:path";
  * it to a folder that outlives the checkout, with one file per run, so runs
  * sharing the folder never write to the same file. A run is one checkout on
  * one machine until it sits idle for six hours, or the temporary directory is
- * cleared: its file name is kept in a marker in that directory, which every
- * process of the run finds without help from any agent host. The marker's
- * modification time is the time of the run's latest row.
+ * cleared: its file name is kept in a marker in a folder of the user's own in
+ * that directory, which every process of the run finds without help from any
+ * agent host. The marker's modification time is the time of the run's latest
+ * row.
  */
 
 const MARKER_DIRECTORY = "kibi-diagnostic-runs";
@@ -86,8 +87,34 @@ function runLocation(workspaceRoot: string, directory: string) {
   return { checkout, folder, key };
 }
 
+/**
+ * One marker folder per user, as a temporary directory may be shared. Windows
+ * has no uid, so the user's name stands in.
+ */
 function markerDirectory(): string {
-  return path.join(os.tmpdir(), MARKER_DIRECTORY);
+  const user =
+    process.getuid?.() ??
+    os.userInfo().username.replace(/[^A-Za-z0-9._-]/g, "-");
+  return path.join(os.tmpdir(), `${MARKER_DIRECTORY}-${user}`);
+}
+
+/**
+ * The marker folder, if no other user can have put anything in it: a real
+ * directory, and where there are uids, this user's and closed to everyone
+ * else. Throws otherwise, since anyone could have made a folder of that name.
+ */
+function trustedMarkerDirectory(): string {
+  const directory = markerDirectory();
+  // lstat reports a symlink as such, so a link to a directory fails here too.
+  const stat = fs.lstatSync(directory);
+  const uid = process.getuid?.();
+  const shared =
+    uid !== undefined && (stat.uid !== uid || (stat.mode & 0o077) !== 0);
+  if (!stat.isDirectory() || shared) {
+    // Stryker disable next-line StringLiteral: every caller catches this
+    throw new Error(`Refusing to use the run marker folder: ${directory}`);
+  }
+  return directory;
 }
 
 /**
@@ -98,7 +125,8 @@ function markerDirectory(): string {
  */
 function latestMarker(key: string) {
   const prefix = `${key}.`;
-  const generations = fs.readdirSync(markerDirectory()).flatMap((entry) => {
+  const markers = trustedMarkerDirectory();
+  const generations = fs.readdirSync(markers).flatMap((entry) => {
     const number = entry.slice(prefix.length);
     return entry.startsWith(prefix) && /^\d+$/.test(number)
       ? [Number(number)]
@@ -106,7 +134,7 @@ function latestMarker(key: string) {
   });
   if (generations.length === 0) return undefined;
   const generation = Math.max(...generations);
-  const file = path.join(markerDirectory(), `${prefix}${generation}`);
+  const file = path.join(markers, `${prefix}${generation}`);
   const held = fs.readFileSync(file, "utf8");
   const idle = Date.now() - fs.statSync(file).mtimeMs;
   // A marker that is not a run file name could point anywhere.
@@ -130,7 +158,7 @@ function touch(marker: string): void {
  * is never seen half written and only one process can create it.
  */
 function sharedRunFileName(key: string, candidate: string): string {
-  fs.mkdirSync(markerDirectory(), { recursive: true });
+  fs.mkdirSync(markerDirectory(), { recursive: true, mode: 0o700 });
   const latest = latestMarker(key);
   if (latest?.run !== undefined) {
     touch(latest.file);
@@ -160,7 +188,7 @@ function runFilePath(workspaceRoot: string, directory: string): string {
   try {
     name = sharedRunFileName(key, candidate);
   } catch {
-    // Without a usable temporary directory each process is its own run.
+    // Without a usable marker folder each process is its own run.
     const own = processRuns.get(key);
     name =
       own !== undefined && now - own.usedAt <= IDLE_WINDOW_MS
@@ -184,7 +212,7 @@ function liveRun(key: string): string | undefined {
   try {
     latest = latestMarker(key);
   } catch {
-    // No readable marker directory: no run is live.
+    // No marker folder to read or trust: no run is live.
   }
   return latest?.run;
 }

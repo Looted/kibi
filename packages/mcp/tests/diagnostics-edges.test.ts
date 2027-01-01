@@ -155,7 +155,10 @@ describe("usage log rows", () => {
     // Opting in alone starts no run.
     expect(fs.existsSync(folder)).toBe(false);
     appendUsageLogLine({ tool: "kb_query" });
-    const markers = path.join(root, "kibi-diagnostic-runs");
+    const markers = path.join(
+      root,
+      `kibi-diagnostic-runs-${process.getuid?.()}`,
+    );
     const [marker] = fs.readdirSync(markers);
     const used = new Date(Date.now() - 7 * 60 * 60 * 1000);
     fs.utimesSync(path.join(markers, marker as string), used, used);

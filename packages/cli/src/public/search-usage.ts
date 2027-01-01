@@ -10,7 +10,6 @@ import { normalizeResultPayload } from "./operations/result-envelope.js";
 /** Longest list a row keeps. */
 const LIST_LIMIT = 30;
 const GIT_TIMEOUT_MS = 2000;
-/** How long a workspace's `.kb/` status is reused between rows. */
 
 /**
  * Filled by the search while it ranks. A caller passes one only in diagnostic

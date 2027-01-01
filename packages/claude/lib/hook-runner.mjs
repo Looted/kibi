@@ -16840,18 +16840,30 @@ function runLocation(workspaceRoot, directory) {
   return { checkout, folder, key };
 }
 function markerDirectory() {
-  return path23.join(os.tmpdir(), MARKER_DIRECTORY);
+  const user = process.getuid?.() ?? os.userInfo().username.replace(/[^A-Za-z0-9._-]/g, "-");
+  return path23.join(os.tmpdir(), `${MARKER_DIRECTORY}-${user}`);
+}
+function trustedMarkerDirectory() {
+  const directory = markerDirectory();
+  const stat = fs18.lstatSync(directory);
+  const uid = process.getuid?.();
+  const shared = uid !== undefined && (stat.uid !== uid || (stat.mode & 63) !== 0);
+  if (!stat.isDirectory() || shared) {
+    throw new Error(`Refusing to use the run marker folder: ${directory}`);
+  }
+  return directory;
 }
 function latestMarker(key) {
   const prefix = `${key}.`;
-  const generations = fs18.readdirSync(markerDirectory()).flatMap((entry) => {
+  const markers = trustedMarkerDirectory();
+  const generations = fs18.readdirSync(markers).flatMap((entry) => {
     const number = entry.slice(prefix.length);
     return entry.startsWith(prefix) && /^\d+$/.test(number) ? [Number(number)] : [];
   });
   if (generations.length === 0)
     return;
   const generation = Math.max(...generations);
-  const file = path23.join(markerDirectory(), `${prefix}${generation}`);
+  const file = path23.join(markers, `${prefix}${generation}`);
   const held = fs18.readFileSync(file, "utf8");
   const idle = Date.now() - fs18.statSync(file).mtimeMs;
   const live = idle <= IDLE_WINDOW_MS && RUN_FILE_NAME.test(held);
@@ -16864,7 +16876,7 @@ function touch(marker) {
   } catch {}
 }
 function sharedRunFileName(key, candidate) {
-  fs18.mkdirSync(markerDirectory(), { recursive: true });
+  fs18.mkdirSync(markerDirectory(), { recursive: true, mode: 448 });
   const latest = latestMarker(key);
   if (latest?.run !== undefined) {
     touch(latest.file);
