@@ -79840,3 +79840,96 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-test-cli-consumer-sql-schema-object-gate
+    title: sql-schema-object-gate.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/sql-schema-object-gate.test.ts
+    symbol_role: module
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:23:31.300Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-schema-object-gate
+  - id: SYM-gate-judge-staged-schemas
+    title: judgeStagedSchemas
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:23:44.013Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-gate-definition-change
+    title: definitionChange
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:23:49.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-schema-sources-entry-migrations
+    title: entryMigrations
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:23:55.393Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-object-code-names-schema-object
+    title: namesSchemaObject
+    status: active
+    sourceFile: packages/cli/src/schema-objects/object-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:24:00.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate
+  - id: SYM-schema-gate-schema-gate
+    title: SchemaGate
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:24:06.189Z
+  - id: SYM-schema-gate-no-schema-gate
+    title: NO_SCHEMA_GATE
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:24:11.733Z
+  - id: SYM-gate-with-schema-changes
+    title: withSchemaChanges
+    status: active
+    sourceFile: packages/cli/src/schema-objects/gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:39:02.016Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-schema-object-gate
+      - type: implements
+        target: REQ-kibi-staged-schema-object-gate

@@ -461,9 +461,6 @@ object itself:
   one by one, the folder was renamed along with its pattern, or two entries'
   patterns take the path. Remove the old record's links then.
 
-Kibi does not yet watch a linked object: a migration that changes or drops it
-raises nothing by itself.
-
 ### Reviewing an edit of a linked object
 
 `kibi review-firm-edit` takes a linked object as a symbol, with the record's
@@ -472,6 +469,49 @@ which the plugin reads from what a commit would hold: the index with
 `staged: true`, else the index with every change Git does not ignore added to
 it. Either way the files are read as Git stores them, so a review recorded before
 staging still counts.
+
+### The commit check
+
+`kibi check --staged` treats a linked object whose definition the staged
+migrations change, or that is gone after them, as edited code of its
+requirements. It compares the object's definition as the base of the commit and
+as the commit hold it, running the migrations of the object's entry. Where the
+commit only appends migrations to the entry's run and they neither made nor
+changed the object, only the staged migrations run; otherwise both sides do.
+Both sides, `package.json` among them, are read from Git, so what is not staged
+plays no part. For a merge commit the base is the one the other staged checks
+use. The plugin runs only when the change can alter a linked schema: it touches
+a migration or `package.json`'s `kibi.schemas` or `kibi.plugins`, adds a `.sql`
+file that no entry runs or excludes, moves a record, or needs a verdict on the
+object. A repository that links no object never runs any of this.
+
+A comment inside a linked function's body is part of its definition, so editing
+it asks for a review, while a comment elsewhere in a migration changes no
+definition and asks for nothing.
+
+Answer a change as you would for a function:
+
+- the rule still holds: record `keeps` with `kibi review-firm-edit` and stage the
+  receipt;
+- the rule changes: supersede it with the words of the person who changed it;
+- the object is dropped or no longer meant: supersede the rule, or remove the
+  link and record the review of the removed code.
+
+The check also blocks when it cannot judge:
+
+- `schema_plugin_missing`: the SQL plugin is not installed or not active. In CI,
+  install the project's dependencies, the plugin among them, before the check.
+- `schema_snapshot_failed`: the staged migrations or `package.json` cannot be
+  read, or the migrations do not run. A migration that Git ignores is not part
+  of a commit, and the message names those the entries take in.
+- `schema_entry_missing`: no entry runs the record's migration any longer.
+
+When the migrations of the base do not run but the staged ones do, the check
+does not block: it asks for a review of each linked object, so a repair can be
+committed. Edit hooks and `kb_check` do not run migrations.
+
+A commit that appends a migration pays for one schema read, about 10 seconds for
+200 PostgreSQL migrations; one that needs both sides pays for two.
 
 ## Search hints plugin
 

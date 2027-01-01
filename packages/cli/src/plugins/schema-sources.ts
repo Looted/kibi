@@ -1465,6 +1465,47 @@ export type EntryRead =
   | Readonly<{ ok: true; objects: readonly SchemaObjectV1[] }>
   | Readonly<{ ok: false; reason: string; plugin: boolean }>;
 
+/** The files one entry runs in `root`, in order, or why it cannot be read. */
+function checkedRun(
+  root: string,
+  schemas: readonly ProjectSchemaConfig[],
+  entry: ProjectSchemaConfig,
+  match: MatchFiles,
+): { files: string[] } | { problem: string } {
+  const entries = schemas.map((each) => ({
+    entry: each,
+    files: match(each.files, each.exclude),
+  }));
+  // rationale: equivalent, a claimed file that no pattern finds adds nothing.
+  // Stryker disable next-line ArrayDeclaration
+  const claimed: string[] = [];
+  const problem =
+    patternProblem(root, entry, match) ??
+    unaccountedProblem(root, entries, match, claimed, GATE_WORDING);
+  return problem === undefined ? runOrder(entry, match) : { problem };
+}
+
+/**
+ * The migrations an entry of `root` runs, in order, each with its text;
+ * undefined where the entry cannot be read. Nothing is run.
+ */
+export function entryMigrations(
+  root: string,
+  schemas: readonly ProjectSchemaConfig[],
+  entry: ProjectSchemaConfig,
+  match: MatchFiles,
+): { path: string; content: string }[] | undefined {
+  const run = checkedRun(root, schemas, entry, match);
+  if ("problem" in run) return undefined;
+  const files: { path: string; content: string }[] = [];
+  for (const file of run.files) {
+    const read = readMigrationFile(root, file);
+    if ("problem" in read) return undefined;
+    files.push({ path: file, content: read.content });
+  }
+  return files;
+}
+
 /**
  * The schema one `kibi.schemas` entry builds from the files `root` holds, which
  * may be a copy of a Git tree. The plugin is the one installed in `pluginRoot`,
@@ -1487,19 +1528,7 @@ export async function readEntrySchema(input: {
   );
   if ("problem" in reader)
     return { ok: false, reason: reader.problem, plugin: true };
-  const entries = input.schemas.map((each) => ({
-    entry: each,
-    files: match(each.files, each.exclude),
-  }));
-  // rationale: equivalent, a claimed file that no pattern finds adds nothing.
-  // Stryker disable next-line ArrayDeclaration
-  const claimed: string[] = [];
-  const problem =
-    patternProblem(root, entry, match) ??
-    unaccountedProblem(root, entries, match, claimed, GATE_WORDING);
-  if (problem !== undefined)
-    return { ok: false, reason: problem, plugin: false };
-  const run = runOrder(entry, match);
+  const run = checkedRun(root, input.schemas, entry, match);
   if ("problem" in run)
     return { ok: false, reason: run.problem, plugin: false };
   const read = await runEntry(

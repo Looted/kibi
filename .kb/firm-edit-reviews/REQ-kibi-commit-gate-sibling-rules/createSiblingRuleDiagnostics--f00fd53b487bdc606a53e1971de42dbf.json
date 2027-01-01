@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "It now waits for the confirmed renames and passes the declaration reader; every link that is not a confirmed rename still lists its siblings and blocks until each has a verdict.",
+  "note": "A newly linked symbol is listed and refused as before; only which records count as edited can now be told by the caller.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:610d36e3ec27b36187a79782509cd4084d06aa337fddda969833328e258f115c",
-  "startLine": 792,
-  "endLine": 1050,
-  "codeLines": 248,
-  "recordedAt": "2026-12-19T23:15:35.829Z"
+  "codeHash": "sha256:bb71b1d7ea99a543f30dd5dc78dc09fdb2280c94da4d2c073c50e1d64472ad8b",
+  "importsHash": "sha256:47379896aa18c384f1ff53042d69402cf4e4415371d0789568299eff8c50e23c",
+  "startLine": 808,
+  "endLine": 1067,
+  "codeLines": 249,
+  "recordedAt": "2027-01-01T16:40:54.235Z"
 }

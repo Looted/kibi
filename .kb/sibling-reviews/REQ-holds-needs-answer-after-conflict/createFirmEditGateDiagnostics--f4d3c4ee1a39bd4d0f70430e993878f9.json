@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "not_applicable",
-  "note": "createFirmEditGateDiagnostics builds the gate findings from the options it is given; it has no part in accepting holds verdicts.",
+  "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; it has no part in accepting a holds verdict.",
   "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
-  "codeHash": "sha256:fc8cb0814b00f0d1e956f2c6f329241d2e250be6b6b2ae24991c02203f1e57e4",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "codeHash": "sha256:5568de39885310e4b0e963f54c1be91c4e55eedf16f5ed47b229f1567f931dc0",
+  "recordedAt": "2027-01-01T16:40:43.693Z"
 }

@@ -42,7 +42,7 @@ import {
 import type { TreeReader } from "./tree.js";
 
 /** Whether a record can name a schema object: a title that starts with a kind. */
-function namesSchemaObject(title: string): boolean {
+export function namesSchemaObject(title: string): boolean {
   return objectNameParts(title).kind !== "";
 }
 

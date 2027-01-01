@@ -8,7 +8,9 @@ import {
 import * as replayBase from "../../../src/operations/proof/replay-base-commit.js";
 import * as firmEditGate from "../../../src/public/impact/firm-edit-gate.js";
 import * as impactManifest from "../../../src/public/impact/manifest.js";
+import * as siblingRules from "../../../src/public/impact/sibling-rules.js";
 import * as quarantine from "../../../src/public/operations/source-quarantine.js";
+import * as schemaGate from "../../../src/schema-objects/gate.js";
 import * as autoCompile from "../../../src/utils/auto-compile.js";
 import * as resolver from "../../../src/utils/branch-resolver.js";
 import * as gitBoundary from "../../../src/vcs/git-boundary.js";
@@ -693,5 +695,59 @@ describe("the firm-edit gate's readers", () => {
       (input.contradictedCodeNote as (value: unknown) => string)(record),
     ).toBe(" (current behaviour from abc1234)");
     expect(note.mock.calls).toEqual([[process.cwd(), record as never]]);
+  });
+});
+
+describe("linked schema objects", () => {
+  test("are judged over the captured trees, and their findings are the gate's", async () => {
+    withSymbols();
+    tree({});
+    h.world.git = () => "";
+    const changed = {
+      sourceFile: "db/001.sql",
+      symbol: "table a",
+      requirementIds: ["REQ-1"],
+    };
+    const edited = () => true;
+    const asked: Parameters<typeof schemaGate.judgeStagedSchemas>[0][] = [];
+    const firm = spyOn(firmEditGate, "createFirmEditGateDiagnostics");
+    const sibling = spyOn(
+      siblingRules,
+      "createSiblingRuleDiagnostics",
+    ).mockImplementation(async () => []);
+    const judge = spyOn(schemaGate, "judgeStagedSchemas").mockImplementation(
+      async (input) => {
+        asked.push(input);
+        return {
+          ...schemaGate.NO_SCHEMA_GATE,
+          changed: [changed],
+          notes: ["a schema note"],
+          edited,
+          hashOf: async () => "object",
+          unstaged: new Set(["db/001.sql"]),
+          diagnostics: () => [diagnostic(true) as never],
+        };
+      },
+    );
+    spies.push(firm, sibling, judge);
+    expect(await h.run()).toBe(1);
+    expect(h.output().messages as string[]).toContain("a schema note");
+    expect(String(h.output().messages)).toContain("[ERROR block] M");
+    expect(asked[0]?.workspaceRoot).toBe(process.cwd());
+    expect(asked[0]?.snapshot.inventory).toEqual(h.world.inventory as never);
+    expect(Array.isArray(asked[0]?.readBaseKnowledge())).toBe(true);
+    const gated = firm.mock.calls[0]?.[0];
+    expect(gated?.removedSymbols).toContainEqual(changed);
+    expect(gated?.hasUnstagedChanges?.("db/001.sql")).toBe(true);
+    expect(gated?.hasUnstagedChanges?.("db/002.sql")).toBe(false);
+    const options = sibling.mock.calls[0]?.[0];
+    expect(options?.edited).toBe(edited);
+    // The harness hands siblingCodeReader's input through as the reader.
+    const reader = options?.codeHash as unknown as {
+      schema: schemaGate.SchemaGate;
+    };
+    expect(await reader.schema.hashOf("db/001.sql", "table a")).toBe("object");
+    expect(options?.hasUnstagedChanges?.("db/001.sql")).toBe(true);
+    expect(options?.hasUnstagedChanges?.("db/002.sql")).toBe(false);
   });
 });

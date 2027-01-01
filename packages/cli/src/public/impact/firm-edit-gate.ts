@@ -246,6 +246,8 @@ export type RemovedFirmSymbol = {
    * file-level record rather than removing it; absent for a removal.
    */
   readonly codeHash?: string;
+  /** What changed, for a schema object, whose code is not in its file. */
+  readonly change?: string;
 };
 
 /**
@@ -537,6 +539,7 @@ type GatedSymbol = {
     /** No line of the symbol's own code is edited. */
     readonly only: boolean;
   };
+  change?: string | undefined;
 };
 
 /** A symbol whose edit touches only plain comments: named, never reviewed. */
@@ -657,6 +660,7 @@ export function createFirmEditGateDiagnostics(
         sourceFile: removed.sourceFile,
         name: removed.symbol,
         codeHash: () => removed.codeHash ?? FIRM_EDIT_REMOVED_CODE_HASH,
+        change: removed.change,
       });
   for (const record of options.plainCommentOnlyRecords ?? [])
     for (const id of record.requirementIds)
@@ -760,7 +764,7 @@ export function createFirmEditGateDiagnostics(
     const listed = open
       .map(
         ({ symbol, review }) =>
-          `${symbol.name} in ${symbol.sourceFile} (${symbol.codeHash() === FIRM_EDIT_REMOVED_CODE_HASH ? "removed, " : ""}${importsReason(symbol, review)})`,
+          `${symbol.name} in ${symbol.sourceFile} (${symbol.codeHash() === FIRM_EDIT_REMOVED_CODE_HASH ? "removed, " : ""}${importsReason(symbol, review)})${symbol.change === undefined ? "" : `, ${symbol.change}`}`,
       )
       .join("; ");
     const reviews = open.map(({ symbol }) => ({

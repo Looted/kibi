@@ -693,6 +693,10 @@ export function siblingCodeReader(input: {
     file: string,
     content: string,
   ) => Promise<readonly ExtractedSymbol[]>;
+  /** The hash of code no declaration holds; undefined for other code. */
+  schema?: {
+    hashOf: (file: string, symbol: string) => Promise<string | undefined>;
+  };
 }): (sourceFile: string, symbol: string) => Promise<string> {
   const files = new Map<
     string,
@@ -702,6 +706,8 @@ export function siblingCodeReader(input: {
     }>
   >();
   return async (sourceFile, symbol) => {
+    const object = await input.schema?.hashOf(sourceFile, symbol);
+    if (object !== undefined) return object;
     let entry = files.get(sourceFile);
     if (entry === undefined) {
       entry = (async () => {
@@ -748,6 +754,11 @@ export type SiblingRuleGateOptions = {
    * it, which the commit gate already judged.
    */
   codeHash?: (sourceFile: string, symbol: string) => Promise<string>;
+  /**
+   * Whether the change edits the code of a record whose file does not tell;
+   * undefined leaves the file to decide.
+   */
+  edited?: (result: ExtractionResult) => boolean | undefined;
   /** A requirement document's text in the change; undefined when absent. */
   readRequirementText: (requirement: ExtractedEntity) => string | undefined;
   /** A verdict file's text, by workspace-relative path; undefined when absent. */
@@ -844,7 +855,8 @@ export async function createSiblingRuleDiagnostics(
     for (const result of live)
       if (
         !entries.has(result.entity.id) &&
-        options.changedPaths.has(sourceFileOf(result)) &&
+        (options.edited?.(result) ??
+          options.changedPaths.has(sourceFileOf(result))) &&
         implementedBy(result).length > 0
       )
         entries.set(result.entity.id, {

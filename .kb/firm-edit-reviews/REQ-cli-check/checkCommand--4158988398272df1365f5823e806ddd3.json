@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still runs the validation rules, can be limited to rules or staged changes, and fails with a non-zero exit and violation logs.",
+  "note": "The staged check also judges linked schema objects; its findings still fail with a non-zero exit and a message that says what to do.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:1804d62c70f5a07bcc5d7c2bfe8b9217ac4f93286ff3205237c012ce07154ba7",
-  "importsHash": "sha256:6e114a99afb21efefc80328f50cf7e0454cfb127b3172b4924dd590ca68b0973",
-  "startLine": 1084,
-  "endLine": 2491,
-  "codeLines": 1312,
-  "recordedAt": "2027-01-01T04:07:51.414Z"
+  "codeHash": "sha256:1b55d62264196df6659db96725f07500f42e51cabd4b10505b09eb6c1a119e6c",
+  "importsHash": "sha256:6aca5885137bcaa815f420e6b5d04a69b9891574cf6ba03e29099e00063dbee4",
+  "startLine": 1089,
+  "endLine": 2513,
+  "codeLines": 1329,
+  "recordedAt": "2027-01-01T16:40:54.235Z"
 }

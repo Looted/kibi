@@ -248,7 +248,7 @@ describe("snapshot symbols for granularity", () => {
       return [];
     });
     await h.run();
-    expect(gate).toEqual({ marker: true });
+    expect(gate).toMatchObject({ marker: true, removedSymbols: [] });
     expect(input.knowledge).toBe(h.world.entities as never);
     expect([...(input.changedPaths as unknown as Set<string>)]).toEqual([
       "src/a.ts",

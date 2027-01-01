@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
   "symbol": "readEntrySchema",
   "verdict": "not_applicable",
-  "note": "It reads one entry of one folder with the plugins it is given and compares nothing.",
+  "note": "The run moved into a helper with the same refusals; it reads one entry of one folder with the plugins it is given and compares nothing.",
   "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
-  "codeHash": "sha256:b7aa1cacd04dd8f5fff675c4604a1b756917bdf540ec35edb2604c908cbf1c40",
-  "recordedAt": "2027-01-01T01:23:57.574Z"
+  "codeHash": "sha256:67c8a8b3db2d2df50d6eb493ff965e8dc300c5d2d98ffb2e92814a5d237ed095",
+  "recordedAt": "2027-01-01T16:40:43.693Z"
 }

@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e40a97b3154
+  - type: implements
+    from: SYM-gate-with-schema-changes
+    to: REQ-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:39:04.292Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-804c7dc97826
+  - type: covered_by
+    from: SYM-gate-with-schema-changes
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:39:04.319Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7890252de444
