@@ -1,5 +1,5 @@
 ---
-title: A comparison of a schema across two Git trees must use the plugins the base tree lists, or those…
+title: Comparing a schema across two Git trees uses the base tree's plugins
 status: open
 firmness: default
 origin:
