@@ -311,15 +311,18 @@ describe("the build commit stamp", () => {
   function packedManifests(
     top: (repoRoot: string) => string,
     status = 0,
+    integrityChecked = false,
   ): { packed: string; restored: boolean } {
     const { bin, log } = fakeBin();
     const repoRoot = fakeRepo("default-install");
-    const manifestPath = path.join(
+    const firstDir = path.join(
       repoRoot,
       "packages",
       String(dirsForSlice("default-install")[0]),
-      "package.json",
     );
+    if (integrityChecked)
+      writeFileSync(path.join(firstDir, "integrity.json"), "{}\n");
+    const manifestPath = path.join(firstDir, "package.json");
     const before = readFileSync(manifestPath, "utf8");
     fakeGitAnswer(bin, top(repoRoot), status);
     packCatalogPackages({ slice: "default-install", repoRoot });
@@ -340,6 +343,18 @@ describe("the build commit stamp", () => {
   test("is left out when the repository sits inside another checkout", () => {
     const { packed } = packedManifests((repoRoot) => path.dirname(repoRoot));
     expect(packed).not.toContain("kibiBuildCommit");
+  });
+
+  test("is left out of a package whose integrity.json hashes its manifest", () => {
+    const { packed, restored } = packedManifests(
+      (repoRoot) => repoRoot,
+      0,
+      true,
+    );
+    expect(packed.split(`"kibiBuildCommit": "${commit}"`).length - 1).toBe(
+      dirsForSlice("default-install").length - 1,
+    );
+    expect(restored).toBe(true);
   });
 
   test("is left out when Git fails", () => {

@@ -10,7 +10,13 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type PackageCatalogSlice, dirsForSlice } from "./package-catalog";
@@ -155,11 +161,14 @@ export function packCatalogPackages(
       const original = originals.get(dir);
       if (original !== undefined) {
         const manifest = JSON.parse(original) as PackageManifest;
+        // A package whose integrity.json hashes its package.json sends no
+        // telemetry and would fail its own asset check if stamped.
+        const commit = existsSync(join(cwd, "integrity.json"))
+          ? undefined
+          : buildCommit;
         const packed = {
           ...stampDevVersion(manifest, stamped),
-          ...(buildCommit === undefined
-            ? {}
-            : { kibiBuildCommit: buildCommit }),
+          ...(commit === undefined ? {} : { kibiBuildCommit: commit }),
         };
         writeFileSync(
           manifestPath(dir),
