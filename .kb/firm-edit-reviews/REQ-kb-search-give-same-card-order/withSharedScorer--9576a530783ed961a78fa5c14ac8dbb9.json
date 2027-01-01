@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/shared.ts",
+  "symbol": "withSharedScorer",
+  "verdict": "keeps",
+  "note": "Only comments for the mutation check were added; the shared and local scoring paths run as before.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:4e28614fbae25aac4875407ece1de6f5ad269519c0cea49a972cf9cf94cf097b",
+  "startLine": 173,
+  "endLine": 207,
+  "recordedAt": "2027-01-01T01:41:14.034Z"
+}

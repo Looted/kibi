@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This function builds the bundled provider itself and does not choose which provider kb_search consults.",
   "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
-  "codeHash": "sha256:fec6a3c15947b88e9589dd06751ed0e5c4714cfdae3f862490ad57ed98c6f016",
-  "recordedAt": "2026-12-31T20:01:18.060Z"
+  "codeHash": "sha256:5de428087965a44ea8c837dea67cb19c90860b44b379dbba4e30bd6c55fd365b",
+  "recordedAt": "2027-01-01T01:41:45.872Z"
 }

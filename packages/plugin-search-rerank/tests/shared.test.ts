@@ -167,11 +167,7 @@ describe("the scoring service", () => {
   test("loads the runtime from the directory it is given", async () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), "rerank-shared-"));
     try {
-      installFake(
-        directory,
-        undefined,
-        "exports.InferenceSession = { create: async () => { throw new Error('this runtime'); } };",
-      );
+      installFake(directory, undefined, "throw new Error('this runtime');");
       await expect(
         createScoringService()(
           request({
@@ -179,7 +175,7 @@ describe("the scoring service", () => {
             runtimeDirectory: directory,
           }),
         ),
-      ).rejects.toThrow("none");
+      ).rejects.toThrow("this runtime");
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

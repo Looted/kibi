@@ -5,8 +5,8 @@
   "symbol": "createSearchRerank",
   "verdict": "holds",
   "testId": "TEST-search-rerank-gating",
-  "note": "Only where the logits are computed changed; the clear-stage gate and the leading-cards order are the same code as before.",
+  "note": "Only a comment was added; a clear first stage still keeps its order and other cards are still ordered by rerankOrder on model scores.",
   "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
-  "codeHash": "sha256:fec6a3c15947b88e9589dd06751ed0e5c4714cfdae3f862490ad57ed98c6f016",
-  "recordedAt": "2026-12-31T20:00:20.228Z"
+  "codeHash": "sha256:5de428087965a44ea8c837dea67cb19c90860b44b379dbba4e30bd6c55fd365b",
+  "recordedAt": "2027-01-01T01:41:45.872Z"
 }

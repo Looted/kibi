@@ -302,6 +302,9 @@ export function createSearchRerank(
   const scorerFor = (directory: string): Scorer => {
     const local: Scorer = (query, documents) =>
       scoreWith(directory, query, documents);
+    // rationale: asking a scorer that is not there fails, and the search then
+    // scores here, as it does without one.
+    // Stryker disable next-line ConditionalExpression
     return options.shared === undefined
       ? local
       : withSharedScorer(

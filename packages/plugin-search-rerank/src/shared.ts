@@ -159,6 +159,9 @@ const poolKey = (modelDirectory: string, runtimeDirectory: string) =>
 
 /** The finite numbers a reply holds, one per document. */
 function scoresOf(reply: unknown, count: number): number[] | undefined {
+  // rationale: reading from no reply throws, and the caller falls back on that
+  // as it does on a reply without scores.
+  // Stryker disable next-line OptionalChaining
   const scores = (reply as { scores?: unknown } | null | undefined)?.scores;
   return Array.isArray(scores) &&
     scores.length === count &&
@@ -187,6 +190,8 @@ export function withSharedScorer(
           query,
           documents,
         });
+        // rationale: as in scoresOf, a null reply falls back either way.
+        // Stryker disable next-line OptionalChaining
         if ((reply as { tooLong?: unknown } | null)?.tooLong === true)
           throw new QueryTooLongError();
         const scores = scoresOf(reply, documents.length);
