@@ -6,7 +6,7 @@ tags:
   - negative-path
 origin:
   kind: agent
-  recorded_at: '2027-01-01T16:23:23.185Z'
+  recorded_at: '2027-01-01T19:57:21.580Z'
 id: SCEN-NEG-kibi-staged-schema-object-gate
 type: scenario
 ---
