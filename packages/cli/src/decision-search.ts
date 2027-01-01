@@ -21,13 +21,21 @@ import path from "node:path";
 
 import {
   type DecisionCard,
+  type RetrievalContext,
   type RetrievalIndex,
   type RetrievalResult,
   buildRetrievalIndex,
   decisionCoverage,
   retrieve,
 } from "@getkibi/agent-core/retrieval";
-import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
+import {
+  SEARCH_RERANK_MAX_CANDIDATES,
+  type SearchConfidence,
+  type SearchHintsEntity,
+  type SearchRerankCandidate,
+  type SearchRerankInput,
+  type SearchRerankRequirement,
+} from "@getkibi/plugin-sdk";
 
 import {
   type CorpusEdge,
@@ -98,6 +106,10 @@ export const WEAK_COVERAGE = 0.5;
 export const MEANING_WEIGHT = 0.5;
 /** A folded decision's seed score, as a share of its card's. */
 const FOLDED_SEED_SHARE = 0.9;
+/** Text a reranker reads per card: title, statement and linked context. */
+const RERANK_TEXT_CHARS = 900;
+/** Linked titles stop being added to a card's context past this length. */
+const RERANK_CONTEXT_CHARS = 400;
 /** Text an embedding provider sees per entity: title, statement, body. */
 const VECTOR_TEXT_CHARS = 2000;
 /**
@@ -131,6 +143,18 @@ export type DecisionSearchInput = Readonly<{
   limit?: number;
   offset?: number;
   meaning?: MeaningRanker;
+  /** Reorders the leading cards; used only when a meaning ranking is fused. */
+  reranker?: DecisionReranker;
+}>;
+
+/** What a reranker did with the candidates; undefined leaves them as ranked. */
+export type RerankDecision = Readonly<{
+  order: readonly string[];
+  confidence?: SearchConfidence;
+}>;
+
+export type DecisionReranker = Readonly<{
+  rerank(input: SearchRerankInput): Promise<RerankDecision | undefined>;
 }>;
 
 export type MeaningItem = Readonly<{
@@ -175,6 +199,8 @@ export type DecisionSearchResult = Readonly<{
   sources: Readonly<Record<string, string>>;
   /** Decisions in the corpus. */
   decisionCount: number;
+  /** The reranker's advisory label of the answer, on its first page. */
+  confidence?: SearchConfidence;
 }>;
 
 type Prepared = Readonly<{
@@ -184,6 +210,17 @@ type Prepared = Readonly<{
   vectorEntities: readonly SearchHintsEntity[];
   /** For each card position, the entity ids it is credited with. */
   credited: readonly (readonly string[])[];
+  /** Per decision, the titles of the entities it is credited with directly. */
+  linked: ReadonlyMap<string, string>;
+  /** Changes with the text of any entity the search reads. */
+  fingerprint: string;
+  /** Every requirement as a reranker reads it, built on first use. */
+  requirements: () => SearchRerankRequirement[];
+  /**
+   * The fingerprint a reranker caches by: it also changes with what decides
+   * which requirements count, their status, subject and supersession.
+   */
+  rerankFingerprint: () => string;
 }>;
 
 const prepared = new Map<string, Prepared>();
@@ -202,6 +239,84 @@ function vectorText(entity: CorpusEntity): string {
     0,
     VECTOR_TEXT_CHARS,
   );
+}
+
+const requirementStatement = (entity: CorpusEntity) =>
+  String(entity.semantic_text ?? entity.body ?? "").trim();
+
+/**
+ * What decides which requirements a reranker calibrates on and in which area,
+ * as sorted lines. Code links are left out: they move often and no
+ * calibration reads them.
+ */
+function calibrationFacts(
+  entities: readonly CorpusEntity[],
+  edges: readonly CorpusEdge[],
+): string[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  return [
+    ...entities
+      .filter((entity) => entity.type === "req")
+      .map((entity) =>
+        JSON.stringify([
+          entity.id,
+          entity.title,
+          requirementStatement(entity),
+          entity.status,
+        ]),
+      ),
+    ...edges.flatMap(({ relationship, from, to }) =>
+      relationship === "supersedes"
+        ? [JSON.stringify([from, relationship, to])]
+        : relationship === "constrains"
+          ? [JSON.stringify([from, relationship, byId.get(to)?.subject_key])]
+          : [],
+    ),
+  ].sort();
+}
+
+/** Every requirement, as a reranker calibrates on it. */
+export function rerankRequirements(
+  entities: readonly CorpusEntity[],
+  edges: readonly CorpusEdge[],
+): SearchRerankRequirement[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const subjects = new Map<string, Set<string>>();
+  const supersedes = new Map<string, Set<string>>();
+  const sourceFiles = new Map<string, Set<string>>();
+  const add = (map: Map<string, Set<string>>, id: string, value: unknown) => {
+    if (typeof value === "string" && value !== "")
+      map.set(id, (map.get(id) ?? new Set<string>()).add(value));
+  };
+  for (const { relationship, from, to } of edges) {
+    if (relationship === "constrains")
+      add(subjects, from, byId.get(to)?.subject_key);
+    else if (relationship === "supersedes") add(supersedes, from, to);
+    else if (relationship === "implements")
+      add(sourceFiles, to, byId.get(from)?.sourceFile);
+  }
+  return entities
+    .filter((entity) => entity.type === "req")
+    .map((entity) => ({
+      id: entity.id,
+      title: entity.title,
+      statement: requirementStatement(entity),
+      status: String(entity.status ?? "")
+        .trim()
+        .toLowerCase(),
+      subjects: [...(subjects.get(entity.id) ?? [])],
+      supersedes: [...(supersedes.get(entity.id) ?? [])],
+      sourceFiles: [...(sourceFiles.get(entity.id) ?? [])],
+    }));
+}
+
+/** Runs `build` on the first call only. */
+function once<T>(build: () => T): () => T {
+  let value: T | undefined;
+  return () => {
+    value ??= build();
+    return value;
+  };
 }
 
 function prepare(
@@ -256,11 +371,31 @@ function prepare(
       hash: tokenSourceHash([text]),
     };
   });
+  const linked = new Map<string, string>();
+  for (const edge of edges) {
+    if (!MEANING_LINKS.has(edge.relationship)) continue;
+    const other = byId.get(edge.to);
+    if (!other) continue;
+    const before = linked.get(edge.from) ?? "";
+    const title = String(other.title ?? other.semantic_text ?? "").trim();
+    if (title && before.length < RERANK_CONTEXT_CHARS)
+      linked.set(edge.from, before ? `${before}; ${title}` : title);
+  }
+  const fingerprint = tokenSourceHash(
+    vectorEntities.map((entity) => `${entity.id} ${entity.hash}`),
+  );
+  const requirements = once(() => rerankRequirements(entities, edges));
   const result: Prepared = {
     signature,
     index,
     vectorEntities,
     credited: credited.map((list) => [...new Set(list)]),
+    linked,
+    fingerprint,
+    requirements,
+    rerankFingerprint: once(() =>
+      tokenSourceHash([fingerprint, ...calibrationFacts(entities, edges)]),
+    ),
   };
   prepared.set(key, result);
   return result;
@@ -282,38 +417,98 @@ export async function searchDecisions(
   input: DecisionSearchInput,
 ): Promise<DecisionSearchResult> {
   const corpus = loadDecisionCorpus(workspaceRoot);
-  const { index, vectorEntities, credited } = prepare(
-    workspaceRoot,
-    corpus.entities,
-    corpus.edges,
-    corpus.signature,
-  );
+  const {
+    index,
+    vectorEntities,
+    credited,
+    linked,
+    requirements,
+    rerankFingerprint,
+  } = prepare(workspaceRoot, corpus.entities, corpus.edges, corpus.signature);
   const limit = input.limit ?? DECISION_CARD_LIMIT;
   const offset = input.offset ?? 0;
-  const scores =
-    input.meaning && vectorEntities.length > 0
-      ? await input.meaning(input.query, vectorEntities)
+  const creditedMeaning = async (
+    query: string,
+    ranker: MeaningRanker | undefined,
+  ) => {
+    const scores =
+      ranker && vectorEntities.length > 0
+        ? await ranker(query, vectorEntities)
+        : undefined;
+    return scores
+      ? credited.map((ids) =>
+          creditedScore(ids.map((id) => scores.get(id) ?? 0)),
+        )
       : undefined;
-  const meaningScores = scores
-    ? credited.map((ids) => creditedScore(ids.map((id) => scores.get(id) ?? 0)))
-    : undefined;
+  };
   // The ranking is fused with each decision's credited similarity, the same
   // score the meaning list orders by: a decision's scenarios, tests and facts
   // carry the user's wording more often than its own text, so a decision is
   // not outranked by a neighbour whose own text only happens to sound closer.
   // Scores below MIN_MEANING_SCORE are dropped so unrelated queries never
   // manufacture meaning-only cards.
-  const vectorScores = meaningScores
-    ? meaningScores.map((raw) => (raw >= MIN_MEANING_SCORE ? raw : 0))
-    : undefined;
-  const retrieval = retrieve(index, {
-    text: input.query,
+  const asked = (
+    query: string,
+    scores: readonly number[] | undefined,
+    narrowed: Pick<RetrievalContext, "paths" | "types">,
+  ): RetrievalContext => ({
+    text: query,
+    ...narrowed,
+    ...(scores
+      ? {
+          vectorScores: scores.map((raw) =>
+            raw >= MIN_MEANING_SCORE ? raw : 0,
+          ),
+          vectorWeight: MEANING_WEIGHT,
+        }
+      : {}),
+  });
+  const narrowed = {
     ...(input.paths && input.paths.length > 0 ? { paths: input.paths } : {}),
-    // At least one ranked card is read even for an empty page (limit 0), so
-    // whether the question matched is judged on the ranking, not the page.
-    limit: offset + Math.max(limit, 1),
-    ...(vectorScores ? { vectorScores, vectorWeight: MEANING_WEIGHT } : {}),
     ...(input.types ? { types: input.types } : {}),
+  };
+  const meaningScores = await creditedMeaning(input.query, input.meaning);
+  const query = asked(input.query, meaningScores, narrowed);
+  // At least one ranked card is read even for an empty page (limit 0), so
+  // whether the question matched is judged on the ranking, not the page.
+  const page = offset + Math.max(limit, 1);
+  const candidatesOf = (ctx: RetrievalContext): SearchRerankCandidate[] =>
+    retrieve(index, {
+      ...ctx,
+      limit: SEARCH_RERANK_MAX_CANDIDATES,
+    }).cards.map((card) => ({
+      id: card.id,
+      text: [card.title, card.statement, linked.get(card.id)]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, RERANK_TEXT_CHARS),
+      score: card.score,
+      coverage: card.coverage,
+      scope: card.scope,
+      // The evaluated configuration saw neither signal (a decision card holds
+      // no such field), so both stay off until an evaluation sets them.
+      nearFile: false,
+      superseded: false,
+      folded: card.folded,
+    }));
+  // Without a meaning ranking the search ranks by words alone, and nothing
+  // reorders it.
+  const reranker = meaningScores ? input.reranker : undefined;
+  const decision = await reranker?.rerank({
+    query: input.query,
+    candidates: candidatesOf(query),
+    corpusFingerprint: rerankFingerprint(),
+    // Read from the whole knowledge base, whatever narrowed this search.
+    requirements,
+    workspaceRoot: path.resolve(workspaceRoot),
+    ...(input.paths && input.paths.length > 0
+      ? { contextPaths: input.paths }
+      : {}),
+  });
+  const retrieval = retrieve(index, {
+    ...query,
+    limit: page,
+    ...(decision ? { order: decision.order } : {}),
   });
   const cards = retrieval.cards.slice(offset, offset + limit);
   const shown = new Set(
@@ -395,12 +590,15 @@ export async function searchDecisions(
     cards,
     retrieval,
     meaning,
-    fused: vectorScores !== undefined,
+    fused: meaningScores !== undefined,
     seeds: offset === 0 ? seeds : [],
     weak: seeds.length === 0,
     ambiguous,
     supersededBy,
     sources,
     decisionCount: index.cards.length,
+    ...(offset === 0 && decision?.confidence !== undefined
+      ? { confidence: decision.confidence }
+      : {}),
   };
 }

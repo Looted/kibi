@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-929b00a86015
+  - type: implements
+    from: SYM-store-refresh-lock
+    to: REQ-search-rerank-plugin-start-no-new
+    created_at: 2026-12-30T22:43:44.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5817a556cea
+  - type: covered_by
+    from: SYM-store-refresh-lock
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T22:43:44.898Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a308121bb82d

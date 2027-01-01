@@ -573,3 +573,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ef95bba4ef4
+  - type: specified_by
+    from: REQ-search-rerank-order-only
+    to: SCEN-search-rerank-reorders
+    created_at: 2026-12-30T10:24:31.659Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9df94ef6adb8
+  - type: specified_by
+    from: REQ-search-rerank-order-only
+    to: SCEN-NEG-search-rerank-drops-card
+    created_at: 2026-12-30T10:24:31.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0660ac6726f4
+  - type: verified_by
+    from: REQ-search-rerank-order-only
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:24:31.743Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa693d5d5971
+  - type: verified_by
+    from: REQ-search-rerank-order-only
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:24:31.785Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d382a0df2a61
+  - type: constrains
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-subject
+    created_at: 2026-12-30T17:45:44.104Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8327f43a30dc
+  - type: requires_property
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-keeps-every-card
+    created_at: 2026-12-30T17:45:44.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f7559e1cf55
+  - type: requires_property
+    from: REQ-search-rerank-order-only
+    to: FACT-search-rerank-keeps-order-unfused-or-failed
+    created_at: 2026-12-30T17:45:44.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a170ab3e8ed

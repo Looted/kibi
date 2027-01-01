@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/search-rerank.ts",
+  "symbol": "SEARCH_CONFIDENCE_LOW_BAND",
+  "verdict": "not_applicable",
+  "note": "A fixed label that is the same under the prior and under own null scores.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:40ff02f32f67e1745fa7f77452793bd791216e9995bc3dd0245b6370c59430bf",
+  "recordedAt": "2026-12-31T17:55:47.182Z"
+}

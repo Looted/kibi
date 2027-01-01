@@ -458,6 +458,12 @@ export type RetrievalContext = Readonly<{
   vectorWeight?: number;
   /** Only decisions of these types are returned (default: both). */
   types?: readonly DecisionCardData["type"][];
+  /**
+   * Decision ids to put first, in this order, after ranking and folding; a
+   * reranker's order of the leading cards. Other cards keep their place
+   * behind them.
+   */
+  order?: readonly string[];
 }>;
 
 export type DecisionCard = Readonly<{
@@ -823,6 +829,13 @@ export function retrieve(
     const row =
       shownById.get(head) ?? shown.find((entry) => entry.folded.includes(head));
     row?.folded.push(id);
+  }
+
+  if (context.order) {
+    const place = new Map(context.order.map((id, at) => [id, at]));
+    const placeOf = (entry: (typeof shown)[number]) =>
+      place.get((index.cards[entry.card] as DecisionCardData).id) ?? place.size;
+    shown.sort((a, b) => placeOf(a) - placeOf(b));
   }
 
   const total = [...questionIdf.values()].reduce((sum, w) => sum + w, 0);

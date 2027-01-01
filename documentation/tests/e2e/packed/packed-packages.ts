@@ -36,6 +36,7 @@ export const packagesForPack = [
   "plugin-jev",
   "plugin-ui",
   "plugin-search-hints",
+  "plugin-search-rerank",
   "plugin-local-semantic",
   "plugin-onboarding",
   "plugin-sql",

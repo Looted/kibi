@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "pseudoNulls",
+  "verdict": "not_applicable",
+  "note": "Only builds question pairs; how many scores are needed before they replace the prior is decided in knowledgeBaseStats.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:b7647c316b280c9d8bf9db52c597c93a0950672bfb16b67515d64a8e6a45763b",
+  "recordedAt": "2026-12-31T17:37:41.910Z"
+}

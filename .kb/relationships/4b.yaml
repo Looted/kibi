@@ -679,6 +679,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-995e29906fe7
   - type: covered_by
+    from: SYM-bands-read-band-params
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:34:44.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92933e1d36a9
+  - type: implements
+    from: SYM-bands-read-band-params
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d50e841f239
+  - type: covered_by
     from: SYM-code-scope-current-receipt-binding-hashes
     to: TEST-kibi-receipt-stale-inputs
     created_at: 2026-12-31T02:13:18.723Z

@@ -7,6 +7,7 @@ import {
 } from "./requirement-utils.js";
 
 const STRICT_FALLBACK_CONFIDENCE = 0.69;
+const MAX_POLARITY_PREDICATE_TOKENS = 6;
 
 function fallbackSubjectFromSource(source: string): string {
   const basename = path
@@ -14,6 +15,17 @@ function fallbackSubjectFromSource(source: string): string {
     .replace(/[-_]+/g, " ")
     .trim();
   return basename || "Requirement";
+}
+
+/**
+ * A predicate too long to read as one behaviour. Expiry sentences keep their
+ * polarity claim at any length.
+ */
+function isOverlongPredicate(predicate: string, statement: string): boolean {
+  const tokens = predicate.split(/[^a-z0-9]/i).filter(Boolean);
+  return (
+    tokens.length > MAX_POLARITY_PREDICATE_TOKENS && !/\bexpir/i.test(statement)
+  );
 }
 
 type HeuristicGroups = Readonly<
@@ -108,11 +120,16 @@ export function extractHeuristicClaim(
   );
   if (forbiddenMatch) {
     const { subject, predicate } = groupsOf(forbiddenMatch);
+    const propertyKey = cleanPredicate(predicate);
+    // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
+    if (isOverlongPredicate(propertyKey, statement)) {
+      return buildFallbackClaim(statement, source, confidence, provenance);
+    }
     return {
       claim: {
         source,
         subjectKey: cleanSubject(subject),
-        propertyKey: cleanPredicate(predicate),
+        propertyKey,
         operator: "polarity",
         value: "forbid",
         confidence,
@@ -128,11 +145,16 @@ export function extractHeuristicClaim(
   );
   if (requiredMatch) {
     const { subject, predicate } = groupsOf(requiredMatch);
+    const propertyKey = cleanPredicate(predicate);
+    // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
+    if (isOverlongPredicate(propertyKey, statement)) {
+      return buildFallbackClaim(statement, source, confidence, provenance);
+    }
     return {
       claim: {
         source,
         subjectKey: cleanSubject(subject),
-        propertyKey: cleanPredicate(predicate),
+        propertyKey,
         operator: "polarity",
         value: "require",
         confidence,

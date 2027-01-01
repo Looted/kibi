@@ -678,6 +678,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8973ec55a3eb
+  - type: executable_for
+    from: SYM-test-search-rerank-runtime
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:06:11.396Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b42f128be57
   - type: implements
     from: SYM-macro-reading-past-lone-macros
     to: REQ-cfamily-left-out-keeps-names

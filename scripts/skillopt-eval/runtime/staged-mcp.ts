@@ -97,6 +97,7 @@ const RUNTIME_REQUIRED_PACKAGES = [
   { name: "yaml", from: "packages/cli" },
   { name: "@getkibi/plugin-sdk", from: "packages/cli" },
   { name: "@getkibi/plugin-search-hints", from: "packages/cli" },
+  { name: "@getkibi/plugin-search-rerank", from: "packages/cli" },
 ] as const;
 
 /**
@@ -107,6 +108,7 @@ const RUNTIME_REQUIRED_PACKAGES = [
 const EXTERNAL_RUNTIME_PACKAGES = [
   "@getkibi/plugin-builtin",
   "@getkibi/plugin-search-hints",
+  "@getkibi/plugin-search-rerank",
 ] as const;
 
 function packageDirectory(name: string, fromDirectory: string): string {

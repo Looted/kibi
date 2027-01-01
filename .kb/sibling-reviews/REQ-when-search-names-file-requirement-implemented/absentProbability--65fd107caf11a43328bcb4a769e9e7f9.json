@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "absentProbability",
+  "verdict": "not_applicable",
+  "note": "Turns score features into the no-rule probability; the anchor only reads this value afterwards in anchorBand.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:5158f73dc0d76e419cc3ffa35e8a1f9fce1788452b337a430f62453379814612",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

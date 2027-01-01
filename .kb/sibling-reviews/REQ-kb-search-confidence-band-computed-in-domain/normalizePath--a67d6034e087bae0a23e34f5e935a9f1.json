@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "normalizePath",
+  "verdict": "not_applicable",
+  "note": "Normalises one path for matching; it computes and raises no band itself.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:6580c3cc4cb8267feb4a0cf664cbba0e1b846b08cfde95d70a6dd56172b4bfdc",
+  "recordedAt": "2027-01-01T09:43:23.648Z"
+}

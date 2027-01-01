@@ -545,3 +545,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef8bd6fd1b61
+  - type: verified_by
+    from: SCEN-search-rerank-download-once
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T18:18:54.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fb289fb865c
+  - type: verified_by
+    from: SCEN-search-rerank-download-once
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:54.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-539e85bc608e
+  - type: assumes
+    from: SCEN-search-rerank-download-once
+    to: FACT-search-rerank-download-once
+    created_at: 2026-12-30T18:18:54.562Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8f62e3254a8
+  - type: constrains
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: FACT-search-confidence-subject
+    created_at: 2026-12-31T17:21:32.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e791dbfb1066
+  - type: requires_property
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: FACT-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:21:33.063Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-608fab897be5
+  - type: specified_by
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: SCEN-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:21:33.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d6926be5d99
+  - type: specified_by
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: SCEN-NEG-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:21:33.096Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d8c6cc3116b
+  - type: depends_on
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T17:21:33.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-effcca61b58e
+  - type: verified_by
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T17:21:33.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-014efd352f13
+  - type: verified_by
+    from: REQ-kb-search-confidence-null-questions-other-areas
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T18:12:29.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c65b83fc4ac

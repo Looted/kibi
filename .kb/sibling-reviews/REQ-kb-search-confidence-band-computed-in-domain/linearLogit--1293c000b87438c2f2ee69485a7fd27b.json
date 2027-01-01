@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "linearLogit",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Applies the fitted coefficients, scaler and intercept to the features, as computing from fitted parameters requires.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:2d647f79b945483943005685c0370526e00eb1b5d2607f7c0839502bb5441bc3",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

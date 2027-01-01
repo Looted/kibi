@@ -115,6 +115,7 @@ comparison metadata only.
 | Symbol extractor v1 | Builtin first for supported files under `augment` | Legacy replacement and fallback behavior |
 | Symbol extractor v2 | Builtin first for supported files under `augment` | First claiming provider owns the result; partial, failed, or unsupported output never becomes a successful fallback |
 | Search hints | None from the builtin; the bundled `@getkibi/plugin-search-hints` is the default `replace` provider unless the project configures a provider or declines it | `replace` or `shadow` only; `augment` is rejected. Runs only from `kb_search`, and only when the intent answer abstained or its top score is below 0.44. A provider may name only the entities it was given, at most 20, scored in [0, 1] in score then id order; a failing, late (3 s first call, 0.5 s after) or invalid answer gives no hints and a diagnostic. Hints never change results, the answer layer or abstention |
+| Search rerank | None from the builtin; the bundled `@getkibi/plugin-search-rerank` is the default `replace` provider unless the project configures a provider or declines it | `replace` only. Runs only from `kb_search`, after a meaning ranking was fused. An order must name every candidate once, so a provider cannot add or drop a card, and may move only the leading ten (or the `limit` the capability declares, up to 30); the order of a `kept` answer is ignored; an unavailable, failing, late (10 s) or invalid answer leaves the order as ranked |
 | Vocabulary alignment | Builtin always runs first; fallback for `replace` failure | External providers run only from requirement modeling (`kb_model` mode `requirement`, CLI `model-requirement`). `augment` refines only clauses the builtin left as `new_subject` and pairs it did not judge duplicates (it can add candidates, never remove them). A provider may only choose among the builtin-ranked candidates or `new_subject`; any other answer is rejected and falls back to builtin with `fallbackUsed`. Results are advice in the modeling plan, never check outcomes |
 | Property alignment | Builtin always runs first (exact normalized key match); fallback for `replace` failure | External providers run only from requirement modeling (`kb_model` mode `requirement`, CLI `model-requirement`). `augment` refines only clauses the builtin left as `new_property`. A provider may only choose among the supplied existing property candidates on the resolved subject or `new_property`, and the host rejects any cross-dimension merge (e.g. `seconds` vs `bytes`) with `fallbackUsed`. Results are modeling advice, never check outcomes |
 
@@ -500,6 +501,57 @@ when another provider is configured instead, by listing the package in
 
 On every decision search, the host sends the question and each decision with the scenarios, tests and facts it links (title, statement and body, up to 2000 characters each; up to 50,000 entities), fuses the scores of the decisions with the word ranking, and lists up to seven decisions related by meaning as `queryAnalysis.hints`. Entity vectors are cached under Kibi's runtime directory and rebuilt only for entities whose text changed. The first call in a process may take 3 seconds while vectors are built; later calls get 0.5 seconds, and a slower provider leaves that search ranked by words alone.
 Bootstrap does not offer it: it is already active. See [packages/plugin-search-hints/README.md](../packages/plugin-search-hints/README.md).
+
+## Search rerank plugin
+
+`@getkibi/plugin-search-rerank` implements `kibi.search-rerank.v1` with
+mixedbread-ai/mxbai-rerank-xsmall-v1 (int8 ONNX, Apache-2.0). It ships with Kibi
+and is the default `replace` provider on the same terms as search hints. After the
+word and meaning rankings are fused, it reads the question next to each of the
+ten leading cards and reorders them, unless the first stage already leads
+clearly. `queryAnalysis.rerank` carries the provider stamp, `applied` and any
+diagnostics.
+
+Neither the model (about 96 MB with its tokenizer) nor the ONNX runtime is part
+of the install. The first search downloads both in a background process into the
+user's cache (`$XDG_CACHE_HOME/kibi` or `~/.cache/kibi`) and answers without
+them. CI and test runs start no download.
+
+- The model is pinned to one revision and each file verified by SHA-256.
+- The runtime is `onnxruntime-node` 1.31.1 and `onnxruntime-common` 1.31.1 from
+  the npm registry (`registry.npmjs.org`, whatever registry the package manager
+  is configured with), each tarball verified against its pinned sha512 before
+  anything is unpacked. Only the JavaScript and this platform's CPU binaries are
+  written, and no install script runs. The download is about 115 MB; what stays
+  is about 46 MB (macOS arm64), 48 MB (Linux x64), 26 MB (Linux arm64) or 33 MB
+  (Windows).
+
+The runtime has builds for Linux and Windows on x64 and arm64 and for macOS on
+arm64. Elsewhere (Intel Macs) nothing is downloaded and search answers as before.
+`kibi doctor` reports `runtime-missing`, `model-missing`, `downloading`,
+`ready`, `runtime-unavailable` or `disabled`.
+
+Turn it off with `KIBI_SEARCH_RERANK=0`, or per project:
+
+```json
+{
+  "kibi": {
+    "declinedPlugins": ["@getkibi/plugin-search-rerank"]
+  }
+}
+```
+
+The plugin also labels an answer `governing`, `weak` or `low confidence`. The
+label is advisory and hides nothing. It compares the model's best score with the
+scores the knowledge base's own requirement titles get from requirements of
+other areas, computed in the background; until those exist a fixed prior stands
+in, so every search is labelled. A leading requirement implemented in a file the
+search names raises the label, and the lack of such a link lowers nothing. See
+[packages/plugin-search-rerank/README.md](../packages/plugin-search-rerank/README.md).
+
+A provider gets `requirements()`, every requirement of the knowledge base with
+its subject keys, superseded ids and implementing files, and `contextPaths`, the
+files the search is about.
 
 ## Optional Jev provider
 

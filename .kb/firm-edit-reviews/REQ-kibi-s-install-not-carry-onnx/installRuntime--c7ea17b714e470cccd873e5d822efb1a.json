@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-s-install-not-carry-onnx",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime-store.ts",
+  "symbol": "installRuntime",
+  "verdict": "keeps",
+  "note": "The runtime is still downloaded on first use and nothing is added to the install; the change only makes publishing it safe against a second installer.",
+  "statementHash": "sha256:fed7ee9f64fa772fc83c556f896b4f21e7be60d9ca9d9c8c46a47b0a512c598a",
+  "codeHash": "sha256:65cdefeb8255274f931d25c856fa63fe980f5509c38da68caf9d594ca3f61423",
+  "startLine": 218,
+  "endLine": 268,
+  "codeLines": 50,
+  "recordedAt": "2026-12-30T22:54:07.141Z"
+}

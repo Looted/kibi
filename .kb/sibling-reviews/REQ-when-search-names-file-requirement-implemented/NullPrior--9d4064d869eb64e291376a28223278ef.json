@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "NullPrior",
+  "verdict": "not_applicable",
+  "note": "The mean, spread and percentile of null scores; it carries no file or code link.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:68fe21e5daf6d85573df01dac8322f8e4d48f6396b22534d89b4aa6f77813feb",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

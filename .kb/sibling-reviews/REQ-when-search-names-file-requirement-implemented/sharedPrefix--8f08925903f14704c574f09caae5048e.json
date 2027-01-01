@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "sharedPrefix",
+  "verdict": "not_applicable",
+  "note": "Reads subject keys only; it has no access to named files or code links.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:92ecdffccf08fc418d6735c9c0682fe42449a99e78c8c77cc5c9fdc27269f5e0",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

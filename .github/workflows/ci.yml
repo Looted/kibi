@@ -192,6 +192,7 @@ jobs:
           bun test ./packages/plugin-sdk/tests ./packages/plugin-builtin/tests
           bun run --cwd packages/plugin-treesitter test
           bun run --cwd packages/plugin-search-hints test
+          bun run --cwd packages/plugin-search-rerank test
           bun run --cwd packages/plugin-local-semantic test
           bun run --cwd packages/plugin-onboarding test
           bun run --cwd packages/plugin-sql test
@@ -1105,6 +1106,7 @@ jobs:
           bun run build:plugin-jev
           bun run build:plugin-ui
           bun run build:plugin-search-hints
+          bun run build:plugin-search-rerank
           bun run build:plugin-local-semantic
           bun run build:plugin-onboarding
           bun run build:plugin-sql

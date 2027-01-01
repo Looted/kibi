@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/search-rerank.ts",
+  "symbol": "SearchRerankRequirement",
+  "verdict": "not_applicable",
+  "note": "A record type carrying subject keys; the pairing rule is applied by the code that reads it.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:8bd382dca3a1e5d1f18261c1c35562fc4046284fabcd7a4bdefbd7dab45d7a27",
+  "recordedAt": "2026-12-31T18:03:48.566Z"
+}

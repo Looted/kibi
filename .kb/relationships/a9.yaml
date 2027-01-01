@@ -461,6 +461,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ccddb9dfd525
+  - type: implements
+    from: SYM-runtime-store-install-runtime
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:06:20.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-174ca2b23f74
+  - type: covered_by
+    from: SYM-runtime-store-install-runtime
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:06:20.561Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1f8071f9b4f
+  - type: implements
+    from: SYM-runtime-store-runtime-directory
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:09:49.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f6344ad7f37
+  - type: covered_by
+    from: SYM-runtime-store-runtime-directory
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:09:49.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c673bc2d8b16
   - type: covered_by
     from: SYM-import-bindings-symbol-imports-hash
     to: TEST-kibi-staged-firm-edit-import-change
