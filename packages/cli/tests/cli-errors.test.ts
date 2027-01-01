@@ -276,7 +276,7 @@ describe("BranchResolutionFailure", () => {
     });
     expect(failure.code).toBe("GIT_NOT_AVAILABLE");
     expect(failure.message).toBe(
-      "Failed to resolve active branch: Git is unavailable. Install Git (or put it on PATH), then retry.",
+      "Failed to resolve active branch: Git is unavailable. Install Git or put it on PATH, then retry.",
     );
   });
 

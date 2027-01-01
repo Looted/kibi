@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardCommand",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "It refuses only what assumptionGuardRefusal returns, which leaves closed assumptions out.",
+  "verdict": "not_applicable",
+  "note": "Closing an assumption is decided elsewhere; this command only reads which are open.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-27T17:55:35.372Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2026-12-31T23:30:09.058Z"
 }

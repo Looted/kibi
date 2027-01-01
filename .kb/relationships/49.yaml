@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad8de6baf464
+  - type: assumes
+    from: SCEN-NEG-kibi-answer-semantic-claim-whose-subject
+    to: FACT-NEG-unusable-claim-key-answered-as-fault
+    created_at: 2027-01-01T02:14:39.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5944f2a42cb9

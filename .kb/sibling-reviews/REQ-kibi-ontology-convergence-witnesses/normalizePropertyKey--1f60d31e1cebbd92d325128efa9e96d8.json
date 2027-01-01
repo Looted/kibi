@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-ontology-convergence-witnesses",
+  "sourceFile": "packages/cli/src/utils/strict-modeling.ts",
+  "symbol": "normalizePropertyKey",
+  "verdict": "not_applicable",
+  "note": "A key normalizer discovers no schemas and attaches no contradiction witnesses.",
+  "statementHash": "sha256:544adba7a37fa1497373b9a2b502f09e40d2b7267c64a50a6f1b69f90a7c6599",
+  "codeHash": "sha256:6235bd01c9ef323f95212315cd44dee5f2d0187c22ec61414d8d376a175213d2",
+  "recordedAt": "2026-12-31T23:38:10.041Z"
+}

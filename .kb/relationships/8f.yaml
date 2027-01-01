@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee3a2c584d81
+  - type: assumes
+    from: SCEN-NEG-usage-telemetry-event-carry-build-commit
+    to: FACT-NEG-telemetry-build-commit-from-workspace
+    created_at: 2027-01-01T02:13:41.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e03724d3551

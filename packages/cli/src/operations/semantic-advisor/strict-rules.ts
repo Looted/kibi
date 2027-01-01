@@ -293,7 +293,7 @@ const UNSTATED_EXPIRY =
 
 /** `must expire` states the value: the obligation is not part of the subject. */
 const OBLIGATION_BEFORE_EXPIRY =
-  /\s(?:must|shall|should|will)(?:\s+(?:always|also|[a-z]+ly))?\s*$/i;
+  /\b(?:must|shall|should|will)(?:\s+(?:always|also|[a-z]+ly))?\s*$/i;
 
 // What is left of a subject written in another script: nothing, or its article.
 const NAMELESS_SUBJECT = /^(?:the|a|an|each|every)?$/;

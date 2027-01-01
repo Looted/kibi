@@ -58,18 +58,21 @@ describe("recordMcpToolTelemetry, exact", () => {
       {
         packageName: "kibi-mcp",
         packageVersion: version,
+        buildCommit: null,
         host: "c",
         workspaceRoot: "/workspace",
       },
       {
         packageName: "kibi-mcp",
         packageVersion: version,
+        buildCommit: null,
         host: undefined,
         workspaceRoot: served,
       },
       {
         packageName: "kibi-mcp",
         packageVersion: version,
+        buildCommit: null,
         host: undefined,
         workspaceRoot: served,
       },
