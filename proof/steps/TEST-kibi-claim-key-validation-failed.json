@@ -6,7 +6,8 @@
       "test",
       "--timeout",
       "120000",
-      "./packages/cli/tests/utils/strict-modeling.test.ts"
+      "./packages/cli/tests/utils/strict-modeling.test.ts",
+      "./packages/cli/tests/usage-telemetry-refusal-routes-e2e.test.ts"
     ]
   ]
 }

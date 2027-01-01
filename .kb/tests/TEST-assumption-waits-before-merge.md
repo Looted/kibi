@@ -20,17 +20,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1cb787afa0ee0e904307c738
+    receipt_id: PR-30c43d616fe43d2b79bfd795
     test_id: TEST-assumption-waits-before-merge
     scope: end_to_end
     outcome: passed
-    code_snapshot: 90d0f75a7caec1e3c8f881e9e18c3e6a64e23dabcf38d15a93e7b778c642a6f4
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-31T17:25:04.310Z'
-    finished_at: '2026-12-31T17:55:37.296Z'
-    artifact_digest: 906bb92f8e0578c34e27d038b235591942d8a7c562f1f8ade2251a2770543c7d
+    code_snapshot: ccb7ca94ce874cbf969289ab6c449f0f27b561a60d03e13d47acbc0c9c83c912
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2027-01-01T01:54:26.750Z'
+    finished_at: '2027-01-01T01:56:43.106Z'
+    artifact_digest: 60db55da94ca878dc280f11f03e68925504be1dffe58df1ef3c96d4cfae0da4d
     contract_hash: 2f5d4683a93afe2db1a5ccd5b049b21676bdf249c3ed3d344b4c22864904a3c9
-    binding_hash: c4d86b236c78fb33ad89f903cbf5d67bed2bd6170caf2bbd1eaedd3f66e66aeb
+    binding_hash: 4cc030a8af8a544f2033ef7caf6127da4697d39030bf7ab4b4046dadf4313f46
     fingerprint: df5d2f1eb89831127a59ad5b92f6d7ffc9cede874a31573dec4b69251f2ab3cf
     fingerprint_components:
       contract: 2f5d4683a93afe2db1a5ccd5b049b21676bdf249c3ed3d344b4c22864904a3c9

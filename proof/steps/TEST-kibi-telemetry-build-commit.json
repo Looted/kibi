@@ -7,7 +7,8 @@
       "--timeout",
       "120000",
       "./packages/agent-core/tests/usage-telemetry.test.ts",
-      "./scripts/tests/pack-packages-cli.coverage.test.ts"
+      "./scripts/tests/pack-packages-cli.coverage.test.ts",
+      "./scripts/tests/pack-build-commit-e2e.test.ts"
     ]
   ]
 }

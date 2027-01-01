@@ -430,3 +430,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-470e52a58427
+  - type: specified_by
+    from: REQ-usage-telemetry-event-carry-build-commit
+    to: SCEN-usage-telemetry-event-carry-build-commit
+    created_at: 2027-01-01T01:59:45.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c845232ef6a9
+  - type: verified_by
+    from: REQ-usage-telemetry-event-carry-build-commit
+    to: TEST-kibi-telemetry-build-commit
+    created_at: 2027-01-01T01:59:45.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f19ef32f520
+  - type: specified_by
+    from: REQ-usage-telemetry-event-carry-build-commit
+    to: SCEN-NEG-usage-telemetry-event-carry-build-commit
+    created_at: 2027-01-01T02:13:43.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f3580ddeba7
