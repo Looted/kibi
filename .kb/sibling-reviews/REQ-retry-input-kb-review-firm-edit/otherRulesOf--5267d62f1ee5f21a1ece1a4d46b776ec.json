@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-input-kb-review-firm-edit",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It adds a listing beside a review result and refuses no review call.",
+  "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T18:54:52.869Z"
+}

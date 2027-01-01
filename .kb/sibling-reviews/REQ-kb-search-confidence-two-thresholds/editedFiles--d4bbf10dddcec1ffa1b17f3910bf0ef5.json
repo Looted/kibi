@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/edited-files.ts",
   "symbol": "editedFiles",
   "verdict": "not_applicable",
-  "note": "editedFiles lists files; it computes no probability and applies no threshold.",
-  "statementHash": "sha256:ba6148726b819885543bf088036b79df611624c6ec278ec014caf19ee85a6be4",
+  "note": "editedFiles lists files; it computes no probability and names no band before or after the code-link raise.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
   "codeHash": "sha256:38d6809db7a08e870357244009dc4ef36338bd6c4ce31e4c107b8a521b1c7715",
-  "recordedAt": "2027-01-01T11:25:18.426Z"
+  "recordedAt": "2027-01-01T18:54:52.869Z"
 }
