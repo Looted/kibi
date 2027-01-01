@@ -7,6 +7,6 @@
   "testId": "TEST-upsert-derives-fact-keys",
   "note": "Each handler returns the caller's input with Kibi's own fixes applied and a placeholder where only the caller can give the value, including the source file of a planned link.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:f22ad09e2d23e7cc5acc028471a4aa7123d08a810f157e1cce8c117cc3dc8551",
-  "recordedAt": "2026-12-31T09:39:06.991Z"
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }

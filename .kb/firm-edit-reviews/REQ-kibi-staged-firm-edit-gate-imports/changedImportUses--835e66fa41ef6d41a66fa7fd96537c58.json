@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "changedImportUses",
+  "verdict": "keeps",
+  "note": "Lists swapped names a declaration uses, moves excluded, over imports and direct require or await import variables, destructuring defaults included; casts and other wrappings are not read.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:cbbb98d0287efe1ed4c679b2eea17d63952dc7d4b6a622f42e1a160e1503f05b",
+  "importsHash": "sha256:4ff371c11371a45167f9195ec8250c01ee3d94ced36734acc54d7525922712e3",
+  "startLine": 421,
+  "endLine": 446,
+  "recordedAt": "2026-12-31T23:08:47.319Z"
+}

@@ -345,6 +345,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/extractors/markdown-mutation.test.ts",
   ],
   "packages/cli/src/extractors/symbols-coordinator.ts": [
+    "packages/cli/tests/operations-mutation/mutation/schema-links.test.ts",
     "packages/cli/tests/extractors/symbols-coordinator-mutation.test.ts",
   ],
   "packages/cli/src/extractors/symbol-coordinates.ts": [
@@ -895,6 +896,10 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/mutation/declarations.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
+  ],
+  "packages/cli/src/operations/mutation/schema-links.ts": [
+    "packages/cli/tests/operations-mutation/mutation/schema-links.test.ts",
+    "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
   ],
   "packages/cli/src/operations/mutation/implemented-by.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
@@ -1465,8 +1470,12 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/impact/analyzer-sibling-rules.test.ts",
     "packages/cli/tests/public/impact/dead-receipts.test.ts",
   ],
+  "packages/cli/src/public/impact/import-bindings.ts": [
+    "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
+  ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+    "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
     "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
     "packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",

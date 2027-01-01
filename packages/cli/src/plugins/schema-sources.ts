@@ -17,9 +17,8 @@
 */
 
 /**
- * How a proof reads a SQL schema: the SQL plugin runs the migrations of one
- * `kibi.schemas` entry, and the tables of the database it built are what is
- * read. Kibi reads no SQL itself. Only a release-qualified plugin is imported,
+ * How a proof or a link reads a SQL schema: the SQL plugin runs the migrations
+ * of one `kibi.schemas` entry, and the database it built is what is read. Kibi reads no SQL itself. Only a release-qualified plugin is imported,
  * because what it reads is evidence.
  */
 
@@ -80,6 +79,27 @@ type QualifiedSchemaReader = Readonly<{
   /** Changes with any byte of the plugin or its runtime. */
   fingerprint: string;
 }>;
+
+/** How a refusal names the read and what to change in the call that asked. */
+type Wording = Readonly<{
+  subject: string;
+  /** What to do when several entries run the files. */
+  several: string;
+  /** What to do when an "exclude" leaves a file out. */
+  excluded: string;
+}>;
+
+const PROOF_WORDING: Wording = {
+  subject: "format sql",
+  several: `narrow the claim's "files" to files that only one of them runs, or add to them a file that only the meant entry runs; entries of one database are narrowed by their patterns or "exclude" lists until one covers them`,
+  excluded: `name in the claim's "files" migrations that an entry runs`,
+};
+
+const LINK_WORDING: Wording = {
+  subject: "linking a schema object",
+  several: "name as sourceFile a migration that only the meant entry runs",
+  excluded: "name as sourceFile a migration that an entry runs",
+};
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -179,13 +199,14 @@ function qualifiedSchemaReader(
   workspaceRoot: string,
   config: ProjectKibiConfig,
   recheck: boolean,
+  wording: Wording,
 ): QualifiedSchemaReader | { problem: string } {
   const active = (config.plugins ?? []).filter(
     (entry) => entry.capabilities[SCHEMA_OBJECTS_CAPABILITY_ID],
   );
   if (active.length === 0)
     return {
-      problem: `format sql runs the migrations through the SQL plugin, which is not active here: run \`${installCommand(workspaceRoot)}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
+      problem: `${wording.subject} runs the migrations through the SQL plugin, which is not active here: run \`${installCommand(workspaceRoot)}\` and add ${PLUGIN_ROW} to package.json#kibi.plugins`,
     };
   const problems: string[] = [];
   let changed = "its copy in node_modules";
@@ -457,6 +478,7 @@ function unaccountedProblem(
   }>[],
   match: MatchFiles,
   wanted: readonly string[],
+  wording: Wording,
 ): string | undefined {
   // A link that leads nowhere is a migration that is not there to run.
   const find: MatchFiles = (patterns, exclude) => [
@@ -512,7 +534,7 @@ function unaccountedProblem(
     new Set(wanted.map((file) => path.posix.dirname(file))).size > 1
       ? ` If the claim's files belong to different databases, narrow its "files" to one of them.`
       : "";
-  return `format sql is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": ${named.join("; ")}. ${advice}${narrow}`;
+  return `${wording.subject} is refused while .sql files of the workspace are neither run by an entry of package.json#kibi.schemas nor named in an "exclude": ${named.join("; ")}. ${advice}${narrow}`;
 }
 
 /** Why a pattern of `entry` does not take in the files it means. */
@@ -907,6 +929,7 @@ function coveringSchemaEntry(
   config: ProjectKibiConfig,
   wanted: readonly string[],
   match: MatchFiles,
+  wording: Wording,
 ): SchemaEntry | { problem: string } {
   const entries = (config.schemas ?? []).map((entry) => ({
     entry,
@@ -921,7 +944,7 @@ function coveringSchemaEntry(
   const [only, ...others] = covering;
   if (others.length > 0)
     return {
-      problem: `${covering.length} entries of package.json#kibi.schemas run these files: narrow the claim's "files" to files that only one of them runs, or add to them a file that only the meant entry runs; entries of one database are narrowed by their patterns or "exclude" lists until one covers them`,
+      problem: `${covering.length} entries of package.json#kibi.schemas run these files: ${wording.several}`,
     };
   // The entries that are to be read for these files, or widened to them.
   const meant = only
@@ -940,7 +963,13 @@ function coveringSchemaEntry(
     only === undefined && outside !== undefined
       ? `no entry of package.json#kibi.schemas runs ${outside}`
       : undefined;
-  const unaccounted = unaccountedProblem(workspaceRoot, entries, match, wanted);
+  const unaccounted = unaccountedProblem(
+    workspaceRoot,
+    entries,
+    match,
+    wanted,
+    wording,
+  );
   if (unaccounted !== undefined)
     return {
       problem: unrun === undefined ? unaccounted : `${unrun}; ${unaccounted}`,
@@ -951,7 +980,7 @@ function coveringSchemaEntry(
   }
   return {
     problem: unrun
-      ? `${unrun}, and an "exclude" names it: name in the claim's "files" migrations that an entry runs, or take it out of that "exclude"`
+      ? `${unrun}, and an "exclude" names it: ${wording.excluded}, or take it out of that "exclude"`
       : `no single entry of package.json#kibi.schemas runs all these files: narrow the claim's "files" to the migrations of one database, and give each database its own entry`,
   };
 }
@@ -962,6 +991,7 @@ function schemaSources(
   wanted: readonly string[],
   match: MatchFiles,
   purpose: "read" | "compare",
+  wording: Wording = PROOF_WORDING,
 ): {
   reader: QualifiedSchemaReader | { problem: string };
   found: SchemaEntry | { problem: string };
@@ -977,8 +1007,13 @@ function schemaSources(
   return {
     reader: dependency
       ? declaredSchemaReader(config)
-      : qualifiedSchemaReader(workspaceRoot, config, purpose === "read"),
-    found: coveringSchemaEntry(workspaceRoot, config, wanted, match),
+      : qualifiedSchemaReader(
+          workspaceRoot,
+          config,
+          purpose === "read",
+          wording,
+        ),
+    found: coveringSchemaEntry(workspaceRoot, config, wanted, match, wording),
   };
 }
 
@@ -1069,7 +1104,7 @@ const reads = new Map<
   { key: string; read: Promise<SchemaSnapshotResultV1> }
 >();
 
-function refusal(reason: string): SourceCodeEvaluation {
+function refusal(reason: string): Readonly<{ ok: false; reason: string }> {
   return { ok: false, reason };
 }
 
@@ -1090,21 +1125,30 @@ function readMigrationFile(
   }
 }
 
-/**
- * The tables of the schema the files `patterns` match are a part of. `match`
- * is the source reader's file matching, so both read the same files.
- */
-export async function readSqlSchema(
+/** The schema of the one entry that runs `wanted`, as its migrations leave it. */
+type SchemaRead =
+  | Readonly<{
+      ok: true;
+      objects: readonly SchemaObjectV1[];
+      entry: ProjectSchemaConfig;
+      /** Every migration the entry runs. */
+      files: readonly string[];
+    }>
+  | Readonly<{ ok: false; reason: string }>;
+
+async function readSchema(
   workspaceRoot: string,
-  patterns: readonly string[],
+  wanted: readonly string[],
   match: MatchFiles,
-): Promise<SourceCodeEvaluation> {
-  const wanted = match(patterns);
-  if (wanted.length === 0) {
-    const broken = findBrokenLink(workspaceRoot, patterns);
-    return refusal(broken ?? `${patterns.join(", ")} matches no file`);
-  }
-  const { reader, found } = schemaSources(workspaceRoot, wanted, match, "read");
+  wording: Wording,
+): Promise<SchemaRead> {
+  const { reader, found } = schemaSources(
+    workspaceRoot,
+    wanted,
+    match,
+    "read",
+    wording,
+  );
   // Both are named at once, so one edit of package.json answers the refusal.
   if ("problem" in reader || "problem" in found)
     return refusal(
@@ -1163,14 +1207,164 @@ export async function readSqlSchema(
     const hint =
       extension === undefined
         ? ""
-        : `; list "${extension}" under "extensions" of the entry in package.json#kibi.schemas, and if the read then says PGlite does not bundle it, format sql cannot run these migrations`;
+        : `; list "${extension}" under "extensions" of the entry in package.json#kibi.schemas, and if the read then says PGlite does not bundle it, ${wording.subject} cannot run these migrations`;
     return refusal(`the migrations do not run${at}: ${result.message}${hint}`);
   }
-  const entities = schemaEntities(result.objects);
+  return {
+    ok: true,
+    objects: result.objects,
+    entry: found.entry,
+    files: found.files,
+  };
+}
+
+/**
+ * The tables of the schema the files `patterns` match are a part of. `match`
+ * is the source reader's file matching, so both read the same files.
+ */
+export async function readSqlSchema(
+  workspaceRoot: string,
+  patterns: readonly string[],
+  match: MatchFiles,
+): Promise<SourceCodeEvaluation> {
+  const wanted = match(patterns);
+  if (wanted.length === 0) {
+    const broken = findBrokenLink(workspaceRoot, patterns);
+    return refusal(broken ?? `${patterns.join(", ")} matches no file`);
+  }
+  const read = await readSchema(workspaceRoot, wanted, match, PROOF_WORDING);
+  if (!read.ok) return refusal(read.reason);
+  const entities = schemaEntities(read.objects);
   // A schema without a table would pass every subset_of and excludes fact.
   if (entities.length === 0)
     return refusal(
-      `the migrations leave no table (${files.length} file${files.length === 1 ? "" : "s"} run)`,
+      `the migrations leave no table (${read.files.length} file${read.files.length === 1 ? "" : "s"} run)`,
     );
   return { ok: true, entities };
+}
+
+/**
+ * Whether `file` is a migration a `kibi.schemas` entry names. Only a .sql file
+ * is looked at, so no configuration is read for code.
+ */
+export function isSchemaMigration(
+  workspaceRoot: string,
+  file: string,
+  match: MatchFiles,
+): boolean {
+  if (!/\.sql$/i.test(file)) return false;
+  const { schemas = [] } = readProjectKibiConfig(workspaceRoot);
+  return schemas.some((entry) => match(entry.files).includes(file));
+}
+
+/** The objects of the schema a migration belongs to, or why there are none. */
+export type MigrationSchema =
+  | Readonly<{
+      ok: true;
+      objects: readonly SchemaObjectV1[];
+      /** Every migration of its entry. */
+      files: ReadonlySet<string>;
+      /** Those that another entry runs too, which name no entry. */
+      shared: ReadonlySet<string>;
+      /** The entry these are the migrations of, as one text. */
+      entry: string;
+      /**
+       * Whether a path that is gone was a migration of this entry and of no
+       * other, as far as the patterns tell.
+       */
+      held: (file: string) => boolean;
+    }>
+  | Readonly<{ ok: false; reason: string }>;
+
+/**
+ * Whether the patterns of `entry` would run a file at `file`, which need not
+ * be there: fast-glob matches them over a folder tree that holds that path
+ * alone, so no disk is read.
+ */
+function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
+  const root = path.resolve(sep);
+  const full = path.join(root, file);
+  // A path that is not on the way to the file is a folder of nothing: a match
+  // only ever counts when it names the file.
+  const found = (at: string, name: string) => {
+    const here = path.resolve(at);
+    // rationale: equivalent, a method that answers nothing also says no.
+    // Stryker disable next-line ArrowFunction,BooleanLiteral
+    const no = () => false;
+    // fast-glob copies every one of these from the stats of a pattern that
+    // names a file, so all of them are there.
+    return {
+      name,
+      // rationale: equivalent, the match asks of no entry whether it is a
+      // file.
+      // Stryker disable next-line ArrowFunction,ConditionalExpression,EqualityOperator
+      isFile: () => here === full,
+      isDirectory: () => full.startsWith(path.join(here, sep)),
+      isSymbolicLink: no,
+      isBlockDevice: no,
+      isCharacterDevice: no,
+      isFIFO: no,
+      isSocket: no,
+    };
+  };
+  const stats = (at: string) => found(at, path.basename(at));
+  const readdirSync = (folder: string) => {
+    const [name] = path.relative(folder, full).split(sep) as [string];
+    return [found(path.join(folder, name), name)];
+  };
+  return fg
+    .sync([...entry.files], {
+      cwd: root,
+      // rationale: equivalent, no migration has the name a mutant adds.
+      // Stryker disable next-line ArrayDeclaration
+      ignore: [...DEFAULT_IGNORE, ...(entry.exclude ?? [])],
+      dot: true,
+      // rationale: equivalent, the tree holds one file and no link.
+      // Stryker disable next-line BooleanLiteral
+      onlyFiles: false,
+      // Stryker disable next-line BooleanLiteral
+      followSymbolicLinks: false,
+      fs: { lstatSync: stats, statSync: stats, readdirSync } as never,
+    })
+    .includes(file);
+}
+
+/**
+ * The schema `file` is a migration of, for a link to one of its objects:
+ * nothing when it is no migration of a `kibi.schemas` entry, so the file is
+ * read as code and no plugin is loaded.
+ */
+export async function readMigrationSchema(
+  workspaceRoot: string,
+  file: string,
+  match: MatchFiles,
+): Promise<MigrationSchema | undefined> {
+  try {
+    if (!isSchemaMigration(workspaceRoot, file, match)) return undefined;
+  } catch {
+    // The read below says why the configuration cannot be read.
+  }
+  const read = await readSchema(workspaceRoot, [file], match, LINK_WORDING);
+  if (!read.ok) return read;
+  // The read above found the entry, so the configuration lists some.
+  const schemas = readProjectKibiConfig(workspaceRoot)
+    .schemas as readonly ProjectSchemaConfig[];
+  const own = JSON.stringify(read.entry);
+  return {
+    ok: true,
+    objects: read.objects,
+    entry: own,
+    held: (gone) => {
+      const taking = schemas
+        .filter((entry) => takesPath(entry, gone))
+        .map((entry) => JSON.stringify(entry));
+      return taking.length === 1 && taking[0] === own;
+    },
+    files: new Set(read.files),
+    shared: new Set(
+      schemas
+        .filter((entry) => JSON.stringify(entry) !== own)
+        .flatMap((entry) => match(entry.files, entry.exclude)),
+    ),
+  };
 }

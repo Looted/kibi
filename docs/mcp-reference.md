@@ -1038,6 +1038,8 @@ Confirmation of entity creation/update and relationship creation counts. Success
 - an empty `symbol` is refused, because a whole file is never an `implements` link;
 - a file outside the workspace, or one that cannot be read, is refused.
 
+For a `.sql` migration of a `package.json#kibi.schemas` entry, `symbol` names an object of that schema, such as `policy documents.tenant_isolation`, read through `@getkibi/plugin-sql`; see [Linking a requirement to a schema object](plugin-development.md#linking-a-requirement-to-a-schema-object).
+
 The resolved declaration's symbol entity gets an `implements` link to the requirement. When the KB already has a symbol with that title and `sourceFile`, Kibi adds the link to it and keeps its status; otherwise it creates one (`status: active`, the inferred `symbol_role`) under the first free id of `SYM-<file>-<symbol>`, `SYM-<dir>-<file>-<symbol>` and `SYM-<path>-<symbol>`. The requirement and every symbol write are validated before anything is written, and a refusal (`VALIDATION_FAILED`, rule `implemented_by_unresolved`) writes nothing. On `dryRun` the result previews the links without writing them. The result's `implementedBy` lists each entry's `sourceFile`, `symbol`, `symbolId` and `created`. If a symbol write fails after the requirement was written, the error names what was written and gives the remaining symbol payloads to upsert. An entry's optional `coveredBy` lists test ids; each becomes a `covered_by` link from the same symbol, so one call records both links a production symbol needs. Without it, a new symbol still needs `covered_by` to a test (see the `symbol-coverage` warning below).
 
 #### Recording a rule with its reason

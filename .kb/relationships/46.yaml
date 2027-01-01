@@ -881,3 +881,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-358012b9a8ec
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: FACT-staged-firm-edit-swapped-import-ignored
+    created_at: 2026-12-31T22:29:51.101Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b5c9f2cf943
+  - type: verified_by
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:29:58.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea3cafa7b134
+  - type: assumes
+    from: SCEN-NEG-staged-firm-edit-import-swap
+    to: FACT-staged-firm-edit-stale-state-passes
+    created_at: 2026-12-31T22:54:03.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ea8831862f7
+  - type: covered_by
+    from: SYM-schema-sources-takes-path
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T13:44:18.963Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d60607f71a7f
+  - type: implements
+    from: SYM-schema-sources-takes-path
+    to: REQ-kibi-schema-object-link-record
+    created_at: 2026-12-31T15:18:49.816Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98a27846fefc

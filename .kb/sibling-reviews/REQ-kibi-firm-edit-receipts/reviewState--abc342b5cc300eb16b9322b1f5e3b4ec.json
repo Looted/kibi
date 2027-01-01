@@ -5,8 +5,8 @@
   "symbol": "reviewState",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Unchanged: a receipt stops matching once the statement or the code of the symbol changes.",
+  "note": "Statement and code mismatches are returned first as before; the imports check only makes a matching receipt stale.",
   "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

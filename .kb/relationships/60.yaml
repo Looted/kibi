@@ -455,13 +455,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-fe114ce8b8bf
   - type: implements
-    from: SYM-cli-staged-firm-edit-gate-options
-    to: REQ-kibi-staged-firm-edit-gate-v3
-    created_at: 2026-12-26T06:48:20.602Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-19a4107c567f
-  - type: implements
     from: SYM-store-writes-note-attached-store-writes
     to: REQ-kibi-sync-recompiles-direct-writes
     created_at: 2026-12-26T01:19:00.905Z
@@ -489,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-15955d2d24b2
+  - type: implements
+    from: SYM-cli-staged-firm-edit-gate-options
+    to: REQ-kibi-staged-firm-edit-gate-imports
+    created_at: 2026-12-31T22:08:37.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87a6626a53c2
+  - type: covered_by
+    from: SYM-cli-staged-firm-edit-gate-options
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:37:42.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ed7b62d9333

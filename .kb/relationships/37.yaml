@@ -727,3 +727,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ae878b6d8f33
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:02.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-101b1213bd80
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-NEG-kibi-schema-object-link
+    created_at: 2026-12-31T13:24:17.094Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eec1ecb826ca
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-kibi-schema-object-link-record
+    created_at: 2026-12-31T15:18:27.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-372810ffdeb4
+  - type: validates
+    from: TEST-kibi-schema-object-link
+    to: SCEN-NEG-kibi-schema-object-link-record
+    created_at: 2026-12-31T17:28:32.405Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58d42abdafb0

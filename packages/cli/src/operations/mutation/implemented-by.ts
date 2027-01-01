@@ -17,6 +17,7 @@ import {
   credentialValueFields,
   credentialValueRefusal,
 } from "../../credential-values.js";
+import { readMigrationSchema } from "../../plugins/schema-sources.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
   leftOutOfRetry,
@@ -39,6 +40,7 @@ import type {
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
+import { matchWorkspaceFiles } from "../../public/proof-sources.js";
 import {
   type GranularSymbolCandidate,
   getSymbolRole,
@@ -70,6 +72,12 @@ import {
 } from "./declarations.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonFieldsMisplacedRefusal } from "./reason-placement.js";
+import {
+  type MigrationSchema,
+  lookupObject,
+  objectNames,
+  recordsSchemaFile,
+} from "./schema-links.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
@@ -99,6 +107,12 @@ type ValidatedRequirement = Awaited<
 >["validated"];
 
 const ISSUE = { rule: "implemented_by_unresolved", field: "implementedBy" };
+
+/** A schema that cannot be read: no other symbol would help, so no retry. */
+export const SCHEMA_ISSUE = {
+  rule: "implemented_by_schema_unreadable",
+  field: "implementedBy",
+};
 
 function refuse(message: string): never {
   throw new KbRejection("VALIDATION_FAILED", message, [ISSUE]);
@@ -219,10 +233,75 @@ type Resolved = Readonly<{
   symbol: string;
   /** Every name the declaration goes by, to match stored symbols. */
   names: ReadonlySet<string>;
-  candidate: GranularSymbolCandidate;
+  /** Absent for a schema object, which no extractor declares. */
+  candidate?: GranularSymbolCandidate;
   coveredBy: readonly string[];
   pending: boolean;
+  /** For a schema object, the schema it is in. */
+  schema?: SchemaFile["schema"];
 }>;
+
+type SchemaFile = Readonly<{
+  relative: string;
+  schema: Extract<MigrationSchema, { ok: true }>;
+}>;
+
+/** The schema an entry's file is a migration of; nothing for a code file. */
+async function schemaFile(
+  sourceFile: string,
+  requirementId: string,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<SchemaFile | undefined> {
+  // A path outside the workspace is refused where the file is read.
+  if (
+    resolveWorkspaceSourceAbsolute(context.workspaceRoot, sourceFile) === null
+  )
+    return undefined;
+  const relative = normalizeRepoRelativePath(
+    context.workspaceRoot,
+    sourceFile,
+  ) as string;
+  const schema = await deps.schemaObjects(context.workspaceRoot, relative);
+  if (schema === undefined) return undefined;
+  if (!schema.ok)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      `Upsert of ${requirementId} rejected: implementedBy names ${relative}, a migration of a configured SQL schema, and that schema cannot be read: ${schema.reason}`,
+      [SCHEMA_ISSUE],
+    );
+  return { relative, schema };
+}
+
+/** Resolve one entry to exactly one object its schema holds. */
+function resolveSchemaObject(
+  entry: ImplementedByInput,
+  requirementId: string,
+  { relative, schema }: SchemaFile,
+): Resolved {
+  if (entry.planned === true)
+    refuse(
+      `Upsert of ${requirementId} rejected: implementedBy names ${relative}, a migration of a configured SQL schema, and a schema object cannot be planned. Write the migration that creates ${entry.symbol}, then link it without planned.`,
+    );
+  const found = lookupObject(schema.objects, entry.symbol);
+  if (found.kind !== "object")
+    refuse(
+      found.kind === "several"
+        ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${found.names.length} objects of the schema of ${relative}; name one by its kind too: ${listed(found.names)}.`
+        : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} is not an object the migrations leave in the schema of ${relative}. Nearest names: ${listed(found.names)}.`,
+    );
+  const { name, file } = found.object;
+  return {
+    // The record points at the migration that last changed the object, unless
+    // another schema runs that one too: then the named one says which schema.
+    sourceFile: schema.shared.has(file) ? relative : file,
+    symbol: name,
+    names: new Set([name]),
+    coveredBy: entry.coveredBy ?? [],
+    pending: false,
+    schema,
+  };
+}
 
 /** Reads the file's declarations; a file Kibi cannot read is refused. */
 async function readDeclarations(
@@ -323,6 +402,8 @@ export type FileDeclarations = Readonly<{
   behavioralCount?: number;
   /** A planned entry cannot wait for this path, whatever it names. */
   unplannable?: true;
+  /** The names a retry offers for `symbol`, when not all of `names`. */
+  choices?: (symbol: string) => readonly string[];
 }>;
 
 /**
@@ -344,6 +425,19 @@ export async function fileDeclarations(
     resolves: () => false,
     unplannable: true,
   });
+  const migration = await schemaFile(file, requirementId, context, deps);
+  if (migration !== undefined) {
+    const { objects } = migration.schema;
+    return {
+      file: migration.relative,
+      names: objectNames(objects),
+      resolves: (symbol) => lookupObject(objects, symbol).kind === "object",
+      choices: (symbol) => {
+        const found = lookupObject(objects, symbol);
+        return found.kind === "object" ? [found.object.name] : found.names;
+      },
+    };
+  }
   if (planned) {
     const target = await unwrittenTarget(file, context, deps);
     if (target !== undefined)
@@ -422,6 +516,14 @@ export async function resolveEntry(
     coveredBy: entry.coveredBy ?? [],
     pending: true,
   });
+  const migration = await schemaFile(
+    entry.sourceFile,
+    requirementId,
+    context,
+    deps,
+  );
+  if (migration !== undefined)
+    return resolveSchemaObject(entry, requirementId, migration);
   if (entry.planned === true) {
     const absolute = resolveWorkspaceSourceAbsolute(
       context.workspaceRoot,
@@ -472,7 +574,7 @@ export async function resolveEntry(
   refuse(
     meaning.kind === "several"
       ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${meaning.candidates.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(meaning.candidates)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(rankCandidates(linkable.names, entry.symbol, linkable.behavioralCount))}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(rankCandidates(linkable.names, entry.symbol, linkable.behavioralCount))}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}${/\.sql$/i.test(relative) ? " To link an object of a SQL schema, such as a table or a policy, list its migrations in an entry of package.json#kibi.schemas." : ""}`,
   );
 }
 
@@ -484,6 +586,23 @@ function payloadOf(result: OperationResult<UpsertPayload>): UpsertPayload {
 }
 
 type SymbolStep = Readonly<{ link: ImplementedByLink; input: UpsertInput }>;
+
+/**
+ * Whether a stored record's file is where `entry` was resolved: the same file,
+ * or for a schema object any migration of its schema.
+ */
+function sameDeclarationFile(
+  stored: string,
+  entry: Resolved,
+  workspaceRoot: string,
+): boolean {
+  const file = normalizeRepoRelativePath(workspaceRoot, stored);
+  return entry.schema === undefined
+    ? file === entry.sourceFile
+    : // rationale: equivalent, a path outside the workspace records nothing.
+      // Stryker disable next-line ConditionalExpression
+      file !== null && recordsSchemaFile(workspaceRoot, file, entry.schema);
+}
 
 /**
  * The symbol upsert each resolved entry needs: the stored symbol entity of
@@ -504,8 +623,7 @@ async function symbolSteps(
       (entity) =>
         entry.names.has(entity.title as string) &&
         typeof entity.sourceFile === "string" &&
-        normalizeRepoRelativePath(context.workspaceRoot, entity.sourceFile) ===
-          entry.sourceFile,
+        sameDeclarationFile(entity.sourceFile, entry, context.workspaceRoot),
     );
     if (matches.length > 1)
       refuse(
@@ -525,6 +643,14 @@ async function symbolSteps(
         entry.pending &&
         !isAllowedGranularityReason(existing.granularity_reason);
       const status = awaits ? "pending" : existing.status;
+      // A schema object's record follows the object to the migration that
+      // last changed it, so its file does not tell when it was linked.
+      // A code record is only found in the file its entry names.
+      const moved =
+        normalizeRepoRelativePath(
+          context.workspaceRoot,
+          existing.sourceFile as string,
+        ) !== entry.sourceFile;
       steps.push({
         link: {
           sourceFile: entry.sourceFile,
@@ -539,6 +665,7 @@ async function symbolSteps(
           properties: {
             title: String(existing.title),
             ...(typeof status === "string" ? { status } : {}),
+            ...(moved ? { sourceFile: entry.sourceFile } : {}),
           },
           relationships: links.map((link) => ({
             type: link.type,
@@ -550,7 +677,10 @@ async function symbolSteps(
       continue;
     }
     const id = mintSymbolId(entry.sourceFile, entry.symbol, taken);
-    const role = getSymbolRole(entry.candidate);
+    const role =
+      entry.candidate === undefined
+        ? "unknown"
+        : getSymbolRole(entry.candidate);
     steps.push({
       link: {
         sourceFile: entry.sourceFile,
@@ -667,6 +797,11 @@ export type ImplementedByDeps = Readonly<{
   quantityWarnings: typeof quantityWarnings;
   /** Declarations of a non-TypeScript file, read by the project's plugin. */
   pluginDeclarations: typeof pluginDeclarations;
+  /** The schema a file is a migration of, read by the SQL plugin. */
+  schemaObjects: (
+    workspaceRoot: string,
+    file: string,
+  ) => Promise<MigrationSchema | undefined>;
 }>;
 
 export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
@@ -674,6 +809,12 @@ export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
   validate: validateUpsertForCommit,
   quantityWarnings,
   pluginDeclarations,
+  schemaObjects: (workspaceRoot, file) =>
+    readMigrationSchema(
+      workspaceRoot,
+      file,
+      matchWorkspaceFiles.bind(null, workspaceRoot),
+    ),
   // kb_upsert requires Prolog, so the operation runtime always supplies it.
   storedSymbols: (context) =>
     loadEntitiesPaged(context.prolog as PrologPort, "symbol"),
@@ -1149,15 +1290,25 @@ async function executeLinkedUpsert(
   const wanted = entries(input);
   const { implementedBy: _implementedBy, ...requirement } = input;
   const resolved: Resolved[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   for (const entry of wanted) {
     const declaration = await resolveEntry(entry, input.id, context, deps);
     // Two entries naming one declaration (another spelling of the path or
-    // of a method name) record one link.
-    const key = `${declaration.sourceFile}\0${declaration.symbol}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    resolved.push(declaration);
+    // of a method name) record one link. A schema object is one declaration
+    // of its entry, whichever of its migrations was named.
+    const key =
+      declaration.schema === undefined
+        ? `${declaration.sourceFile}\0${declaration.symbol}`
+        : JSON.stringify([declaration.schema.entry, declaration.symbol]);
+    const at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, resolved.length);
+      resolved.push(declaration);
+    } else if (declaration.schema !== undefined) {
+      const first = resolved[at] as Resolved;
+      const coveredBy = [...first.coveredBy, ...declaration.coveredBy];
+      resolved[at] = { ...first, coveredBy: [...new Set(coveredBy)] };
+    }
   }
   const steps = await symbolSteps(input.id, resolved, context, deps);
 
