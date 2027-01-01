@@ -1171,7 +1171,7 @@ describe("a preposition other than of narrows the subject", () => {
   test.each([
     "The size of the upload must be at most 10 MB.",
     "The sign-in timeout must be 30 seconds.",
-    "The `timeout in ms` setting must be 30.",
+    "The `timeout in ms` value must be 30.",
     "Every currency in GBP, ILS and ZAR must be ISO-4217.",
   ])("keeps %s", (statement) => {
     expect(isScopedOrConditional(statement)).toBe(false);
@@ -1211,5 +1211,135 @@ describe("a value the typed patterns cannot state", () => {
     ["The job must check in no fewer than 5 files.", { value_int: 5 }],
   ])("still reads %s", (statement, claim) => {
     expect(claimOf(statement)).toMatchObject(claim);
+  });
+});
+
+describe("a subject that ends in a qualifier names no property", () => {
+  test.each([
+    "The maximum file size allowed must be 25 MB.",
+    "The minimum password length required must be 12 characters.",
+    "The maximum size supported must be 4 GB.",
+    "The max attachment size permitted must be 20 MB.",
+    "The maximum payload accepted must be 1 MB.",
+    "The response time expected must be at most 200 ms.",
+    "The timeout configured must be 30 seconds.",
+    "The timeout setting must be 30 seconds.",
+    "Files stored locally must be at most 1 GB.",
+    "The total response time including retries must be at most 5 seconds.",
+    "The page weight including images must be at most 2 MB.",
+    "The request size including headers must be at most 8 kB.",
+    "The build time excluding tests must be at most 10 minutes.",
+    "The bundle size excluding vendor code must be at most 250 kB.",
+    "The latency vs baseline must be at most 5 ms.",
+    "The latency vs. baseline must be at most 5 ms.",
+    "The latency versus baseline must be at most 5 ms.",
+    "The total time plus retries must be at most 5 seconds.",
+    "The total time minus retries must be at most 5 seconds.",
+    "The total time w/ retries must be at most 5 seconds.",
+    "The timeout using TLS must be 30 seconds.",
+    "The timeout assuming warm caches must be 30 seconds.",
+    "The timeout given cold caches must be 30 seconds.",
+    "The timeout regardless of load must be 30 seconds.",
+    "The timeout irrespective of load must be 30 seconds.",
+    "The timeout instead of default must be 30 seconds.",
+    "The timeout on-prem must be 30 seconds.",
+    "The timeout off-peak must be 30 seconds.",
+    "The quota per-tenant must be 5.",
+    "It must be at most 64 characters.",
+    "This must be at most 64 characters.",
+    "That must be 5.",
+    "They must be at most 64 characters.",
+    "These must be 5.",
+    "Those must be 5.",
+    "Both must be 5.",
+    "Today timeouts must be 30 seconds.",
+    "Also the timeout must be 30 seconds.",
+    "Then the timeout must be 30 seconds.",
+    "Even the timeout must be 30 seconds.",
+    "Given defaults timeouts must be 30 seconds.",
+    "Zero uploads must be 30.",
+    "Now the timeout must be 30 seconds.",
+    "(Optional) Timeouts must be 30 seconds.",
+    "- [Draft] Timeout must be 30 seconds.",
+    "TODO timeout must be 30 seconds.",
+  ])("%s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(true);
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "The per-test report version must be 2.",
+    "The on-call rota size must be 5.",
+    "The zero-downtime window must be 5 minutes.",
+    "The nowrap width must be 80 characters.",
+    "The edge timeout must be 30 seconds.",
+    "The bedside alarm delay must be 30 seconds.",
+    "Users are capped at 5 sessions.",
+    "The usage of itemized plans must be 5.",
+    "The re-using limit must be 5.",
+    "The givens limit must be 5.",
+    "The even split width must be 5.",
+    "The on-prem server count must be 5.",
+  ])("keeps %s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(false);
+  });
+
+  test("a sentence with no modal or verb has no closing word", () => {
+    expect(isScopedOrConditional("Audit logs are retained")).toBe(false);
+  });
+
+  test("a list of fields is read from the start of the subject only", () => {
+    expect(isScopedOrConditional("Nullable user a, b columns must be 1.")).toBe(
+      true,
+    );
+  });
+
+  test("a reported code may follow any ending", () => {
+    expect(
+      claimOf("A decision that was edited shall be reported as edit-found."),
+    ).toMatchObject({ property_key: "reported_code" });
+  });
+});
+
+describe("a decimal after default to", () => {
+  test("is the number that be states", () => {
+    expect(claimOf("The timeout must default to 1.5.")).toMatchObject({
+      property_key: "default_value",
+      value_type: "number",
+      value_number: 1.5,
+    });
+    expect(claimOf("The ratio must default to 0.5.")).toMatchObject({
+      value_number: 0.5,
+    });
+  });
+
+  test.each([12.5, 1.25])("reads every digit of %s", (value) => {
+    expect(claimOf(`The ratio must default to ${value}.`)).toMatchObject({
+      value_number: value,
+    });
+  });
+
+  test.each([
+    ["The TLS version must default to 1.2.", "1.2"],
+    ["The token expiry must default to 1.5.", "1.5"],
+    ["The build number must default to 007.5.", "007.5"],
+    ["The build number must default to 1.5.2.", "1.5.2"],
+    ["The build name must default to v1.5.", "v1.5"],
+    ["The build name must default to 1.5x.", "1.5x"],
+    ["The mismatch shall be reported as 1.5.", "1.5"],
+  ])("stays a string in %s", (statement, value) => {
+    expect(claimOf(statement)).toMatchObject({
+      value_type: "string",
+      value_string: value,
+    });
+  });
+});
+
+describe("a dotted name", () => {
+  test("is one word in a property key", () => {
+    expect(claimOf("The Node.js version must be 20.")).toMatchObject({
+      subject_key: "node.js.version",
+      property_key: "nodejs_version",
+    });
   });
 });

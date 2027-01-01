@@ -584,6 +584,22 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert stores no size under a key made of a qualifier", async () => {
+    const text = "The maximum file size allowed must be 25 MB.";
+    expect(
+      extractRequirementClaim({ text, source: "docs/a.md" }).claim,
+    ).toMatchObject({
+      operator: "polarity",
+      subjectKey: "maximum file size allowed",
+    });
+    await withKb(async (upsertAll) => {
+      expect(await upsertAll(text, "docs/a.md")).not.toContain("error");
+      expect(
+        await upsertAll("The maximum file size must be 50 MB.", "docs/b.md"),
+      ).not.toContain("error");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(

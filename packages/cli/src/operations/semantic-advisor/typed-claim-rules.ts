@@ -133,6 +133,20 @@ const NARROWED_SUBJECT =
 // production", "for admins", "per tenant"), with or without an article.
 const PREPOSITION_SCOPE =
   / (?:in|on|for|per|under|at|after|before|during|from|to|with|without|within|by|into|onto|over|upon|behind|inside|outside|until|since|between|among|across|through|throughout|via|against|near|around|about|toward|towards|beyond|below|above|beside|besides|except|like|unlike|as|off|past|amid|alongside|regarding|concerning|following) \S/i;
+// Words and hyphenated forms that qualify a subject the way a preposition does
+// ("including retries"), so its last word is not the quantity.
+const SUBJECT_QUALIFIER =
+  /(?<![-\w])(?:including|excluding|vs|versus|plus|minus|using|assuming|given|regardless of|irrespective of|instead of)(?![-\w])| w\//i;
+// A closing "on-prem" or "per-tenant" narrows the subject; "per-test report"
+// only modifies the word after it.
+const SCOPE_TAIL = / (?:on|off|per)-[\w-]+$/i;
+// "size allowed", "files stored locally": a subject that ends in a participle
+// or an adverb names no property with its last word.
+const QUALIFIED_TAIL = /(?:ed|ing|ly)$/i;
+const PRONOUN_SUBJECT = /^(?:it|this|that|they|these|those|both)$/i;
+// A bracketed tag or a discourse word would become part of the subject key.
+const TAGGED_SUBJECT =
+  /^(?:[([]|(?:todo|also|today|then|even|given|zero|now)(?![-\w]))/i;
 // A number of an expiry states no plain value: the modeler takes no expiry.
 const EXPIRY_WORD = /\bexpir(?:e|es|ed|y|ation)\b/i;
 // "1.000 MB" is a thousand in some locales and one in others.
@@ -169,6 +183,8 @@ const NAMING_NOUNS: ReadonlySet<string> = new Set([
 const ADJECTIVE_VALUE =
   /-(?:only|readable|sensitive|insensitive|safe|free|based|specific|aware|friendly|compatible|local|closed|deleted|wide|level|time|formed|terminated|column|case|bit|byte|encoded)$|-(?:to|of|by|and|or)-|^(?:utf|iso)-\d|^\d+-[a-z]/i;
 const NEGATIVE_NUMBER = /^-\.?\d/;
+const DECIMAL_VALUE = /^(?:0|[1-9]\d*)\.\d+$/;
+const VERSION_WORD = /\bversion\b/i;
 const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
 const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
 const FILE_EXTENSION = /\.[a-z][a-z0-9]*$/i;
@@ -225,13 +241,22 @@ export function isScopedOrConditional(statement: string): boolean {
     .replace(/[ \t]+/g, " ")
     .replace(VALUES_AFTER_IN, "$1")
     .replace(VALUES_BEFORE_FIELDS, "$1");
+  const named = subject.trim();
   return (
     LEADING_SCOPE.test(unquoted) ||
     CONDITION.test(unquoted) ||
     LABEL.test(lead) ||
     UNCLEAR_SUBJECT.test(subject) ||
+    PRONOUN_SUBJECT.test(named) ||
+    TAGGED_SUBJECT.test(subject) ||
     (!REPORTED_AS.test(unquoted) &&
-      (NARROWED_SUBJECT.test(subject) || PREPOSITION_SCOPE.test(subject)))
+      (NARROWED_SUBJECT.test(subject) ||
+        PREPOSITION_SCOPE.test(subject) ||
+        SUBJECT_QUALIFIER.test(subject) ||
+        SCOPE_TAIL.test(named) ||
+        // Without a modal or verb to end it, the lead is the whole sentence
+        // and has no last word of its own.
+        (lead !== unquoted && QUALIFIED_TAIL.test(named))))
   );
 }
 
@@ -276,7 +301,11 @@ const GENERIC_HEAD_NOUNS: ReadonlySet<string> = new Set([
 ]);
 
 function headTokens(subject: string): string[] {
-  const head = stripDeterminer(subject).split(/ of /i)[0] as string;
+  // A dotted product or file name ("Node.js") is one word.
+  const head = (stripDeterminer(subject).split(/ of /i)[0] as string).replace(
+    /(?<=[a-z])\.(?=[a-z])/gi,
+    "",
+  );
   return normalizeKey(head).split("_");
 }
 
@@ -502,8 +531,14 @@ export function detectTypedStrictSuggestion(
           subject_key: normalizeSubjectKey(stripDeterminer(subject)),
           property_key: propertyKey,
           operator: "eq",
-          value_type: "string",
-          value_string: value,
+          // "default to 1.5" states the number "be 1.5" does; a version
+          // stays as written.
+          ...(numeric &&
+          verbLower.endsWith("to") &&
+          DECIMAL_VALUE.test(value) &&
+          !VERSION_WORD.test(subject)
+            ? numericValueFields(Number(value))
+            : { value_type: "string" as const, value_string: value }),
         },
         "An exact identifier or path requirement value is a string strict property.",
         0.86,
