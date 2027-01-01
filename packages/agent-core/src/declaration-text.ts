@@ -303,7 +303,7 @@ function prose(body: string): boolean {
  * is a comment this cannot read as prose, so an unfamiliar directive is kept
  * in the code.
  */
-function plainLineComment(comment: string, marker = "//"): boolean {
+function plainLineComment(comment: string, marker: string): boolean {
   if (!comment.startsWith(`${marker} `)) return false;
   return prose(comment.slice(marker.length + 1));
 }
@@ -671,7 +671,7 @@ function strip(
     const marker = LINE_MARKERS.find((each) => source.startsWith(each));
     const plain = comment.block
       ? plainBlockComment(source)
-      : plainLineComment(source, marker);
+      : plainLineComment(source, marker as string);
     if (!plain) continue;
     if (documentation(raw, language, line, from, commentLines, go)) continue;
     if (!script && alone && splitsContinuation(raw[line - 1])) continue;
