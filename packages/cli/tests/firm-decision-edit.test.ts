@@ -4,6 +4,7 @@ import {
   type DecisionDocument,
   decisionClaimChanges,
   firmEditGuidance,
+  isKibiRetitle,
   unapprovedFirmEdit,
 } from "../src/firm-decision-edit.js";
 import { evaluateFirmDecisionEdits } from "../src/public/operations/decision-firmness.js";
@@ -320,5 +321,50 @@ describe("firm decision edits", () => {
     expect(firmEditGuidance("adr")).toBe(
       "With the words of the person who stated it, either write the change with origin.ref pointing at them, or supersede it with a new firmness: firm decision that cites them. That origin.ref must quote the person's new words agreeing to this change, not the words already recorded. Without their words, leave it and propose the change at the end of your work",
     );
+  });
+});
+
+describe("Kibi's own retitle", () => {
+  const statement =
+    "Carts hold at most 50 items, so one picker can carry a whole order.";
+  const cut: DecisionDocument = {
+    type: "req",
+    data: { title: "Carts hold at most…", status: "open" },
+    body: `${statement}\n`,
+  };
+  const titled = (
+    title: string,
+    over: Partial<DecisionDocument> = {},
+  ): DecisionDocument => ({
+    ...cut,
+    ...over,
+    data: { ...cut.data, title },
+  });
+
+  test("is a cut title replaced by the one derived from the unchanged statement", () => {
+    expect(isKibiRetitle(cut, titled(statement.slice(0, -1)))).toBe(true);
+    // A title somebody wrote is not Kibi's.
+    expect(isKibiRetitle(cut, titled("Small carts"))).toBe(false);
+    // Only a cut title is Kibi's to replace.
+    expect(
+      isKibiRetitle(titled("Small carts"), titled(statement.slice(0, -1))),
+    ).toBe(false);
+    // Only a requirement's.
+    expect(
+      isKibiRetitle(
+        { ...cut, type: "adr" },
+        titled(statement.slice(0, -1), { type: "adr" }),
+      ),
+    ).toBe(false);
+    // Nothing else of the claim may change with it.
+    expect(
+      isKibiRetitle(
+        cut,
+        titled("Carts hold at most 60 items", {
+          body: "Carts hold at most 60 items.\n",
+        }),
+      ),
+    ).toBe(false);
+    expect(isKibiRetitle(cut, cut)).toBe(false);
   });
 });

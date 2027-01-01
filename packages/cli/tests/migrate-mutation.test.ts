@@ -3335,3 +3335,65 @@ describe("migration plan details", () => {
     ]);
   });
 });
+
+describe("titles Kibi wrote badly", () => {
+  const line =
+    "1 requirement(s) whose title was cut with an ellipsis, from their unchanged statements, and 2 fact(s) whose title named a key or a clause number, from their claim text. Only title lines change.";
+  const skipped =
+    "Cannot retitle .kb/facts/FACT-c.md: it holds no text to take a title from.";
+  const write = (file: string, frontmatter: string) => {
+    mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+    writeFileSync(path.join(cwd, file), `---\n${frontmatter}\n---\nBody.\n`);
+  };
+  const badTitles = () => {
+    write(
+      ".kb/requirements/REQ-a.md",
+      'title: "Keys must…"\nsemantic_text: Keys must rotate yearly.',
+    );
+    write(
+      ".kb/facts/FACT-a.md",
+      "title: keys.age = 1\nclaim_text: Keys rotate yearly.",
+    );
+    write(
+      ".kb/facts/FACT-b.md",
+      "title: REQ-a clause 2\nclaim_text: Logs are kept.",
+    );
+    write(".kb/facts/FACT-c.md", "title: keys.size = 2");
+  };
+  const requirement = () =>
+    fs.readFileSync(path.join(cwd, ".kb/requirements/REQ-a.md"), "utf8");
+
+  test("are reported on a dry run and written on an applied one", async () => {
+    badTitles();
+    expect((await dry()).exitCode).toBe(0);
+    expect(logs).toContain(`dry run: would retitle ${line}`);
+    expect(logs).toContain(`Warning: ${skipped}`);
+    expect(requirement()).toContain("Keys must…");
+    logs = [];
+    expect((await yes()).exitCode).toBe(0);
+    expect(logs).toContain(`Retitled ${line}`);
+    expect(requirement()).toContain('title: "Keys must rotate yearly"\n');
+    // Nothing is left to write, so nothing is said.
+    logs = [];
+    await yes();
+    expect(logs.filter((row) => row.startsWith("Retitled"))).toEqual([]);
+  });
+
+  test("are reported on an upgrade dry run and written by the upgrade", async () => {
+    atVersion(23);
+    badTitles();
+    await dry();
+    expect(logs).toContain(`dry run: would retitle ${line}`);
+    expect(requirement()).toContain("Keys must…");
+    logs = [];
+    await yes();
+    expect(logs).toContain(`Retitled ${line}`);
+    expect(requirement()).toContain('title: "Keys must rotate yearly"\n');
+  });
+
+  test("count as work of a knowledge base that is otherwise current", async () => {
+    badTitles();
+    await yes();
+    expect(logs.join("\n")).not.toContain("No migration needed");
+  });
+});

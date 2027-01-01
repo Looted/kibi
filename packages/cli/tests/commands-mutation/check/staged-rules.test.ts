@@ -983,7 +983,7 @@ describe("impact evidence", () => {
       expect(readApproval("missing.json")).toBeUndefined();
 
       // Also verify empty fallback when renameResolved is undefined.
-      delete h.world.snapshot.renameResolved;
+      h.world.snapshot.renameResolved = undefined;
       await h.run();
       const opts2 = collectSpy.mock.calls[1]?.[2] as { relocated: string[] };
       expect(opts2.relocated).toStrictEqual([]);
@@ -991,5 +991,34 @@ describe("impact evidence", () => {
       collectSpy.mockRestore();
       approvalsSpy.mockRestore();
     }
+  });
+});
+
+describe("staged titles", () => {
+  const firm = (title: string) =>
+    `---\nid: REQ-1\ntitle: ${title}\ntype: req\nstatus: open\nfirmness: firm\norigin:\n  kind: human\n  ref: msg-1\n---\nKeys rotate.\n`;
+
+  test("a firm title changed by hand blocks unless dry-run", async () => {
+    h.world.inventory = [md(REQ, { content: firm("Keys rotate monthly") })];
+    h.world.git = (args) => {
+      if (args[0] === "show") return firm("Keys rotate yearly");
+      if (args[0] === "ls-tree") return "";
+      throw new Error(`unexpected git ${args.join(" ")}`);
+    };
+    expect(await h.run()).toBe(1);
+    const output = h.output() as unknown as {
+      violations: Array<{ rule: string; source: string; message: string }>;
+      messages: string[];
+    };
+    expect(output.violations.map((row) => [row.rule, row.source])).toEqual([
+      ["decision-firm-edited", REQ],
+    ]);
+    expect(output.messages).toEqual([
+      "1 staged title(s) cannot be committed:",
+      `  ${output.violations[0]?.message}`,
+    ]);
+    expect(h.calls.assertUnchanged).toHaveLength(1);
+    expect(h.calls.extractSymbolsFromStagedFileAsync).toBeUndefined();
+    expect(await h.run({ dryRun: true })).toBe(0);
   });
 });

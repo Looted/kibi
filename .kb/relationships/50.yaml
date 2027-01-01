@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eea3950fc9ba
+  - type: implements
+    from: SYM-migrate-retitle-bad-titles
+    to: REQ-kibi-migrate-write-again-unchanged-text
+    created_at: 2026-12-31T22:17:59.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0525c43b5e6
+  - type: covered_by
+    from: SYM-migrate-retitle-bad-titles
+    to: TEST-kibi-short-title-migration
+    created_at: 2026-12-31T22:22:01.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d30aa7d0b36

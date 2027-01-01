@@ -419,6 +419,29 @@ export function groundedSubjectsNote(dryRun: boolean): string {
   return `${dryRun ? "dry run: " : ""}Schema 24: every fact a current requirement constrains or grounds on must be on a subject an active subject fact defines; an archived or missing subject is now a claim-subject-undefined finding. Run kibi check to list them, then reactivate or define the subject, or move the fact to an existing one. Nothing is written.`;
 }
 
+/**
+ * Write again the titles Kibi itself wrote badly, at any schema version, and
+ * say what was done. Returns how many were retitled.
+ */
+export async function retitleBadTitles(
+  cwd: string,
+  dryRun: boolean,
+): Promise<number> {
+  const { applyShortTitles, planShortTitles } = await import(
+    "../operations/migration/short-titles.js"
+  );
+  const plan = dryRun ? planShortTitles(cwd) : applyShortTitles(cwd);
+  const count = (type: string) =>
+    plan.targets.filter((target) => target.type === type).length;
+  if (plan.targets.length > 0)
+    console.log(
+      `${dryRun ? "dry run: would retitle" : "Retitled"} ${count("req")} requirement(s) whose title was cut with an ellipsis, from their unchanged statements, and ${count("fact")} fact(s) whose title named a key or a clause number, from their claim text. Only title lines change.`,
+    );
+  for (const skip of plan.skipped)
+    printWarning(`Cannot retitle ${skip.path}: ${skip.reason}.`);
+  return plan.targets.length;
+}
+
 function migrationStepsFor(
   fromVersion: number | null,
 ): readonly SchemaMigrationStep[] {
@@ -1191,6 +1214,7 @@ export async function migrateCommand(
       ? planPolarityValueBackfill(cwd).length
       : applyPolarityValueBackfill(cwd);
     const typesStated = stateFolderImpliedTypes(cwd, options.dryRun === true);
+    const retitled = await retitleBadTitles(cwd, options.dryRun === true);
     // Delivery statuses keep requirements out of the store at any version;
     // map them before the drift check, which only sees compiled requirements.
     const statuses = mapLegacyRequirementStatuses(cwd, options.dryRun === true);
@@ -1203,6 +1227,7 @@ export async function migrateCommand(
       receiptsFolded > 0 ||
       polarityCount > 0 ||
       typesStated > 0 ||
+      retitled > 0 ||
       statuses.mapped > 0 ||
       legacyLinks > 0 ||
       drift.rederived > 0 ||
@@ -1525,6 +1550,7 @@ export async function migrateCommand(
       }
     }
     stateFolderImpliedTypes(cwd, true);
+    await retitleBadTitles(cwd, true);
     mapLegacyRequirementStatuses(cwd, true);
     rederiveDriftedInventories(cwd, true);
     repairLifecycleFindings(cwd, true);
@@ -1631,6 +1657,9 @@ export async function migrateCommand(
   const notStated = domainSubjectsStep
     ? applySubjectDefinitionPlaceholders(cwd)
     : { written: [], skipped: [] };
+
+  // After the pins above, so a title is derived from the statement they pin.
+  await retitleBadTitles(cwd, false);
 
   const existingManifest = readKbManifest(cwd) ?? defaultKbManifest();
   writeKbManifest(cwd, {

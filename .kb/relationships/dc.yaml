@@ -405,3 +405,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b98d0bb6d060
+  - type: implements
+    from: SYM-short-titles-apply-short-titles
+    to: REQ-kibi-migrate-write-again-unchanged-text
+    created_at: 2026-12-31T22:17:55.937Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31fbc0992cbe
+  - type: covered_by
+    from: SYM-short-titles-apply-short-titles
+    to: TEST-kibi-short-title-migration
+    created_at: 2026-12-31T22:21:53.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04156badfb37

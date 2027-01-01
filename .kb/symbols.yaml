@@ -78720,3 +78720,96 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T21:56:34.338Z
+  - id: SYM-firm-decision-edit-is-kibi-retitle
+    title: isKibiRetitle
+    sourceFile: packages/cli/src/firm-decision-edit.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:15:57.357Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-accept-own-retitle-firm-rule
+  - id: SYM-short-titles-plan-short-titles
+    title: planShortTitles
+    sourceFile: packages/cli/src/operations/migration/short-titles.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:17:49.765Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-migrate-write-again-unchanged-text
+  - id: SYM-short-titles-apply-short-titles
+    title: applyShortTitles
+    sourceFile: packages/cli/src/operations/migration/short-titles.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:17:53.847Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-migrate-write-again-unchanged-text
+  - id: SYM-migrate-retitle-bad-titles
+    title: retitleBadTitles
+    sourceFile: packages/cli/src/commands/migrate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:17:57.195Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-migrate-write-again-unchanged-text
+  - id: SYM-staged-title-rules-staged-title-violations
+    title: stagedTitleViolations
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:18:54.889Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-changes
+  - id: SYM-staged-title-rules-staged-title-violation
+    title: StagedTitleViolation
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:19:48.057Z
+  - id: SYM-short-titles-retitle-plan
+    title: RetitlePlan
+    status: active
+    sourceFile: packages/cli/src/operations/migration/short-titles.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:19:56.458Z
+  - id: SYM-test-short-titles-migration
+    title: the commit gate takes Kibi's retitle of a firm rule and refuses a hand-written one
+    status: active
+    sourceFile: packages/cli/tests/consumer/short-titles-migration.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T22:22:20.295Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-short-title-migration

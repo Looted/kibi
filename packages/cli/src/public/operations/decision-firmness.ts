@@ -30,6 +30,7 @@ import {
 } from "../../decision-firmness.js";
 import {
   firmEditGuidance,
+  isKibiRetitle,
   unapprovedFirmEdit,
 } from "../../firm-decision-edit.js";
 import {
@@ -421,6 +422,7 @@ export function evaluateFirmDecisionEdits(
       !isCurrentAuthoredEntity(before, superseded)
     )
       continue;
+    if (isKibiRetitle(before, entity)) continue;
     const fields = unapprovedFirmEdit(before, entity);
     if (fields.length === 0) continue;
     findings.push({

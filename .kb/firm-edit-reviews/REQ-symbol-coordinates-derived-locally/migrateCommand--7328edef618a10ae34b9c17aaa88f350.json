@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "Adds a schema 24 step and its note; the schema 13 gitignore step and coordinate handling are unchanged.",
+  "note": "Only adds the title retitle step, which rewrites title lines in requirement and fact files. The schema 13 gitignore and untracking step, the coordinate refresh and symbols.yaml handling are unchanged; migrate is not a sync.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:0683bdfb12bd0ef156dafa25d9202030458fea6c49e178fc96702533e41f8cc9",
-  "startLine": 1061,
-  "endLine": 1834,
-  "codeLines": 747,
-  "recordedAt": "2026-12-26T08:51:18.349Z"
+  "codeHash": "sha256:27de99eae4e931ecef230310dc8c57802ffb6446159a397e6a1b5ee5ee1b3b95",
+  "startLine": 1081,
+  "endLine": 1860,
+  "codeLines": 752,
+  "recordedAt": "2026-12-31T22:22:46.296Z"
 }

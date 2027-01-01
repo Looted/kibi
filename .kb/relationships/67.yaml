@@ -1070,3 +1070,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57a500a50e7f
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-accept-own-retitle-firm-rule
+    created_at: 2026-12-31T22:21:02.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2d9aa7ae09e
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-migrate-write-again-unchanged-text
+    created_at: 2026-12-31T22:21:02.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec7b45662d12
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-changes
+    created_at: 2026-12-31T22:21:03.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f41f2ef5860e

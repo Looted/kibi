@@ -965,3 +965,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c146603501b2
+  - type: exempts
+    from: REQ-kibi-accept-own-retitle-firm-rule
+    to: REQ-kb-firm-decision-edit
+    created_at: 2026-12-31T22:17:32.992Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ab6eba4b59d

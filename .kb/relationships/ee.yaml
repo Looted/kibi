@@ -1007,3 +1007,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7000a6986ed9
+  - type: executable_for
+    from: SYM-test-short-titles-migration
+    to: TEST-kibi-short-title-migration
+    created_at: 2026-12-31T22:22:22.413Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-790d7a92b447
