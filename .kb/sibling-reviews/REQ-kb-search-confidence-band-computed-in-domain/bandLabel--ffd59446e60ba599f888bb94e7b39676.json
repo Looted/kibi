@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "bandLabel",
+  "verdict": "not_applicable",
+  "note": "Only renames the lowest band for the answer; nothing is computed from parameters or scores here.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:ed5ae18d790f67d252e6e6257a22d626bec12678d051264b0f2e8f2ee0e9f1d5",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

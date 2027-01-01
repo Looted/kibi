@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "MIN_NULL_VALUES",
+  "verdict": "not_applicable",
+  "note": "Only chooses the baseline of the label; no result is read, removed or reordered by it.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:c91edee00920ad287c6f2de5f39ce7879eade4e82549b1a0fb30950c9bad3c31",
+  "recordedAt": "2026-12-31T17:49:02.530Z"
+}

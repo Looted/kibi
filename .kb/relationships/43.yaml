@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d1faba01cf54
+  - type: executable_for
+    from: SYM-test-fake-runtime-installfake
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:36:46.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbdcb30d4e56
   - type: verified_by
     from: SCEN-NEG-kibi-dead-review-receipts
     to: TEST-kibi-dead-review-receipts

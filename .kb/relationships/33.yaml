@@ -573,3 +573,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0890ad6d5add
+  - type: assumes
+    from: SCEN-NEG-search-confidence-calibration
+    to: FACT-NEG-search-confidence-calibration-c01
+    created_at: 2026-12-30T18:15:29.753Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69406b75d6d7
+  - type: executable_for
+    from: SYM-test-search-confidence-bands
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-30T18:18:21.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bd1ed3436f9
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-calibration
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T18:18:27.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-498567d936bc
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-calibration
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:27.369Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0f9fa7389c7
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-calibration
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-30T18:18:27.421Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e00dce4bb10

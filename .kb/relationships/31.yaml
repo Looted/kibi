@@ -976,3 +976,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3cdb99c0f451
+  - type: covered_by
+    from: SYM-registry-capability-registry-resolve-search-rerank
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:19.983Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc0e68cc1a57
+  - type: covered_by
+    from: SYM-registry-capability-registry-resolve-search-rerank
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:20.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3ef8304a9ef
+  - type: implements
+    from: SYM-registry-capability-registry-resolve-search-rerank
+    to: REQ-search-rerank-provider-consulted-only-bundled
+    created_at: 2026-12-30T18:12:21.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2945c683ba9

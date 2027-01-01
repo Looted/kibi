@@ -867,3 +867,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ac8e29c4cbcd
+  - type: verified_by
+    from: SCEN-search-rerank-provider
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T18:18:44.130Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86ed18913426
+  - type: verified_by
+    from: SCEN-search-rerank-provider
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T18:18:44.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b85e2e85faf
+  - type: assumes
+    from: SCEN-search-rerank-provider
+    to: FACT-search-rerank-provider
+    created_at: 2026-12-30T18:18:44.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab6c6f176639

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/search-rerank.ts",
+  "symbol": "SEARCH_CONFIDENCE_LOW_BAND",
+  "verdict": "not_applicable",
+  "note": "The text of the lowest label; no parameter or score enters this constant.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:40ff02f32f67e1745fa7f77452793bd791216e9995bc3dd0245b6370c59430bf",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

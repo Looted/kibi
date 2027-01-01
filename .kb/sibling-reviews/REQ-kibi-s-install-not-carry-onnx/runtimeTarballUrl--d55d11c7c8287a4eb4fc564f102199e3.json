@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-s-install-not-carry-onnx",
+  "sourceFile": "packages/plugin-search-rerank/src/config.ts",
+  "symbol": "runtimeTarballUrl",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-runtime",
+  "note": "It is a step of the first-use download into the user's cache and adds no package dependency.",
+  "statementHash": "sha256:fed7ee9f64fa772fc83c556f896b4f21e7be60d9ca9d9c8c46a47b0a512c598a",
+  "codeHash": "sha256:2e6d725a4bd24d3265fef939809e2312ce5bb59debcf76262e21359715376b9c",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

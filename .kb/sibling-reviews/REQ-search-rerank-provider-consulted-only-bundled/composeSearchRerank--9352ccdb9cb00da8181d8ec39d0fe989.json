@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/cli/src/plugins/compose-search-rerank.ts",
+  "symbol": "composeSearchRerank",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "Only the resolved replace provider is asked; the change passes its declared limit to result validation.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:781a9c639b4a91619c06a9828eef77983428f912d4173af2411e1ba24800b4f6",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "anchorBand",
+  "verdict": "not_applicable",
+  "note": "Not the probability's naming step: it takes the thresholded band and may raise it under the code-link rule.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:d214d8fce8ac2ddbffb8e2c77fb1dfd750ed0238e02275a3dbaa1da906ce999b",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

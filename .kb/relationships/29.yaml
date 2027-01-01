@@ -524,3 +524,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b28c27c578d
+  - type: implements
+    from: SYM-store-download-model
+    to: REQ-search-rerank-model-pin
+    created_at: 2026-12-30T10:34:20.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31920b4ea6c7
+  - type: covered_by
+    from: SYM-store-download-model
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:34:20.378Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c13c86006b72
+  - type: covered_by
+    from: SYM-store-download-model
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:34:20.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62285c3ead43
+  - type: implements
+    from: SYM-runtime-store-unsupported-platform
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:09:53.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4af7d384784d
+  - type: covered_by
+    from: SYM-runtime-store-unsupported-platform
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:09:53.125Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1e992bf9453
+  - type: covered_by
+    from: SYM-bands-linear-logit
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T10:46:18.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e6698719906
+  - type: implements
+    from: SYM-bands-linear-logit
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:19.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5f9736b17f3

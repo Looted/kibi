@@ -131,3 +131,15 @@ export function allowsExternalSearchHints(operationName: string): boolean {
     operationName,
   );
 }
+
+/**
+ * Operations that may call external kibi.search-rerank.v1 providers. A
+ * reranker only orders the cards of a search answer.
+ */
+export const EXTERNAL_SEARCH_RERANK_OPERATIONS = ["kb_search"] as const;
+
+export function allowsExternalSearchRerank(operationName: string): boolean {
+  return (EXTERNAL_SEARCH_RERANK_OPERATIONS as readonly string[]).includes(
+    operationName,
+  );
+}

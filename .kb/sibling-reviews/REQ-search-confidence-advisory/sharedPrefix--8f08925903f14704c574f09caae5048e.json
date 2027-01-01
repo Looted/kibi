@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "sharedPrefix",
+  "verdict": "not_applicable",
+  "note": "Finds subject-key segments common to the knowledge base so areas differ; it touches no result.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:92ecdffccf08fc418d6735c9c0682fe42449a99e78c8c77cc5c9fdc27269f5e0",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

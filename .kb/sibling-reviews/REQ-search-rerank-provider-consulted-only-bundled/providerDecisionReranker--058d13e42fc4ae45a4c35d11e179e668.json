@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "providerDecisionReranker",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "It still consults only the resolved replace provider; only the unused probe ranker was removed.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:bb631860d50ec342bbef8ec8b948bbc9cdff88481b7d18336ed109eb83ae2703",
+  "recordedAt": "2026-12-31T11:47:01.835Z"
+}

@@ -542,3 +542,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad833978c993
+  - type: covered_by
+    from: SYM-store-recent-failure
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:34:17.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbd1ccfa6843
+  - type: covered_by
+    from: SYM-store-recent-failure
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:34:17.472Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1ce42dcd6af
+  - type: implements
+    from: SYM-store-recent-failure
+    to: REQ-search-rerank-plugin-start-no-new
+    created_at: 2026-12-30T18:13:22.855Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71f0e460d881

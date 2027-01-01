@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_VERSION",
+  "verdict": "not_applicable",
+  "note": "Names the probe construction in the null-score cache key; it has no part in results.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:38d252fbe341c3cb286aaa1a63bf2c3c51771d11dae8d501a011c0f409078a25",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

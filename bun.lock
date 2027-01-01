@@ -11,6 +11,7 @@
         "@getkibi/mcp": "workspace:*",
         "@getkibi/plugin-jev": "workspace:*",
         "@getkibi/plugin-search-hints": "workspace:*",
+        "@getkibi/plugin-search-rerank": "workspace:*",
         "@hughescr/stryker-bun-runner": "^1.7.2",
         "@stryker-mutator/core": "^10.1.1",
         "@types/node": "^25.9.8",
@@ -89,6 +90,7 @@
         "@getkibi/plugin-builtin": "^1.0.1",
         "@getkibi/plugin-sdk": "^0.10.1",
         "@getkibi/plugin-search-hints": "^3.0.0",
+        "@getkibi/plugin-search-rerank": "^0.1.0",
         "@getkibi/swipl": "^1.2.0",
         "ajv": "^8.12.0",
         "cli-table3": "^0.6.5",
@@ -416,6 +418,21 @@
         "@getkibi/plugin-sdk": "^0.10.0",
       },
     },
+    "packages/plugin-search-rerank": {
+      "name": "@getkibi/plugin-search-rerank",
+      "version": "0.1.0",
+      "dependencies": {
+        "@huggingface/tokenizers": "0.3.0",
+      },
+      "devDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+        "@types/node": "25.9.8",
+        "typescript": "^5.7.0",
+      },
+      "peerDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+      },
+    },
     "packages/plugin-sql": {
       "name": "@getkibi/plugin-sql",
       "version": "0.0.0",
@@ -538,6 +555,7 @@
         "@getkibi/plugin-builtin": "^1.0.1",
         "@getkibi/plugin-sdk": "^0.10.1",
         "@getkibi/plugin-search-hints": "^3.0.0",
+        "@getkibi/plugin-search-rerank": "^0.1.0",
         "@getkibi/swipl": "^1.2.0",
       },
       "devDependencies": {
@@ -1034,6 +1052,8 @@
 
     "@getkibi/plugin-search-hints": ["@getkibi/plugin-search-hints@workspace:packages/plugin-search-hints"],
 
+    "@getkibi/plugin-search-rerank": ["@getkibi/plugin-search-rerank@workspace:packages/plugin-search-rerank"],
+
     "@getkibi/plugin-sql": ["@getkibi/plugin-sql@workspace:packages/plugin-sql"],
 
     "@getkibi/plugin-treesitter": ["@getkibi/plugin-treesitter@workspace:packages/plugin-treesitter"],
@@ -1057,6 +1077,8 @@
     "@google/genai": ["@google/genai@3.6.1", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.6.5", "ws": "^8.21.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg=="],
 
     "@hono/node-server": ["@hono/node-server@1.19.15", "", { "peerDependencies": { "hono": "^4" } }, "sha512-Za2ai6TLdKjUvnur+eenO6nuYYipVAEhyCAdaV8IRvmU9kK8crOZUSYvIXn72E4f8fJqyAbpcJuTsYYmZp9Deg=="],
+
+    "@huggingface/tokenizers": ["@huggingface/tokenizers@0.3.0", "", {}, "sha512-QcDF5ptcpX7hy2UBY2cMfNXnixwlvnIfEb8KQQU+UrrpPJZ9DCCuD5aBYfhrAQB0Q/IL7R3aOOXKoCWEUUJkUA=="],
 
     "@hughescr/stryker-bun-runner": ["@hughescr/stryker-bun-runner@1.7.2", "", { "dependencies": { "@stryker-mutator/api": "^9.0.0 || ^10.0.0", "picomatch": "^4.0.4", "smol-toml": "^1.7.0", "tinyglobby": "^0.2.17", "ws": "^8.21.0" }, "peerDependencies": { "@stryker-mutator/core": "^9.0.0 || ^10.0.0", "typescript": "<7" } }, "sha512-F7zvjcr24wl6WPzvBTuGIJ0X8aFtfhLjRqazrb+E/DaRPjsr3WtHruOoKkPZhsNJfy4ss1Ofx54Dng+xw/OQcg=="],
 
