@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "fileDeclarations",
   "verdict": "not_applicable",
-  "note": "It only reads which declarations a file offers an implements link; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "note": "It only reads the names a file offers an implements link, declarations or schema objects; it decides no record shape, capture, duplicate, modeling or reason handling.",
   "statementHash": "sha256:fddf16b7029f18989f127349a263daaf0295fc192c8db3860cc6a7cb8db6a2bf",
-  "codeHash": "sha256:162b88e955235b76400c7246b5b96d170684bd999989e8325d87534a1d9dc4bc",
-  "recordedAt": "2026-12-31T09:39:06.991Z"
+  "codeHash": "sha256:96afe4466450909f8bc40f00a55f1defa504bdde6cdb6faf6b84b50602941a9c",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }

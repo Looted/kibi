@@ -78734,6 +78734,243 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-test-cli-consumer-sql-schema-object-links
+    title: sql-schema-object-links.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/sql-schema-object-links.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:03.765Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-object-link
+  - id: SYM-schema-links-object-name-parts
+    title: objectNameParts
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:33.551Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-links-records-schema-file
+    title: recordsSchemaFile
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:38.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
+  - id: SYM-schema-links-distance
+    title: distance
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:41.684Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-links-nearest-names
+    title: nearestNames
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:44.498Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-links-lookup-object
+    title: lookupObject
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:47.369Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-links-object-names
+    title: objectNames
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:50.172Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol
+  - id: SYM-schema-sources-is-schema-migration
+    title: isSchemaMigration
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:55.386Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
+  - id: SYM-schema-sources-read-migration-schema
+    title: readMigrationSchema
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:09:58.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
+  - id: SYM-schema-sources-read-schema
+    title: readSchema
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:10:00.960Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: covered_by
+        target: TEST-kibi-sql-schema-layouts
+      - type: covered_by
+        target: TEST-kibi-sql-source-proofs
+      - type: implements
+        target: REQ-kibi-sql-source-proof-reading
+  - id: SYM-implemented-by-schema-file
+    title: schemaFile
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:10:03.665Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-implemented-by-resolve-schema-object
+    title: resolveSchemaObject
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:10:06.364Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-implemented-by-same-declaration-file
+    title: sameDeclarationFile
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:10:12.030Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
+  - id: SYM-implemented-by-schema-issue
+    title: SCHEMA_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:40:46.375Z
+  - id: SYM-schema-links-object-lookup
+    title: ObjectLookup
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:40:51.668Z
+  - id: SYM-schema-sources-migration-schema
+    title: MigrationSchema
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T11:40:56.322Z
+  - id: SYM-schema-links-is-migration-file
+    title: isMigrationFile
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:07.815Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
+  - id: SYM-schema-links-without-schema-planned
+    title: withoutSchemaPlanned
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:12.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets
+  - id: SYM-schema-sources-takes-path
+    title: takesPath
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:16.466Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-record
   - id: SYM-plugin-sql-failure
     title: failure
     status: active
@@ -78760,3 +78997,16 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
+  - id: SYM-schema-links-retry-symbol
+    title: retrySymbol
+    sourceFile: packages/cli/src/operations/mutation/schema-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:55:17.411Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-object-link
+      - type: implements
+        target: REQ-kibi-schema-object-link-targets

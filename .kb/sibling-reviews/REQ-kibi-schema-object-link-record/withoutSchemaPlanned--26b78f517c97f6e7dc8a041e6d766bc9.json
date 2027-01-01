@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-record",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "withoutSchemaPlanned",
+  "verdict": "not_applicable",
+  "note": "It drops the planned flag from a retry offered after a refusal and chooses no symbol record.",
+  "statementHash": "sha256:ed2425a29145cabaca905cc86529e3dfb7ff181e8c69795011217ecb3c12c147",
+  "codeHash": "sha256:f9840df2c76e2acd593e78a0e9c1045b138dbf7d1663231e88f72f845730f61d",
+  "recordedAt": "2026-12-31T17:58:02.783Z"
+}
