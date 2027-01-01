@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16b5dd0c2670
+  - type: validates
+    from: TEST-kibi-dead-review-receipts
+    to: SCEN-kibi-dead-review-receipts
+    created_at: 2026-12-30T23:06:05.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c9a9ae5d04e

@@ -4,11 +4,11 @@
   "sourceFile": "packages/plugin-builtin/src/semantic/builtin-classifier.ts",
   "symbol": "detectSignals",
   "verdict": "keeps",
-  "note": "Classification stays deterministic and offline: only the fixed patterns changed.",
+  "note": "Signals are still fixed regular expressions with the same lane precedence; the added cues are deterministic and use no network.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
   "codeHash": "sha256:7d5db8a07220700a333c530867d226880e1b794c2dd906ddd785de93e1aa92c3",
-  "startLine": 220,
-  "endLine": 241,
+  "startLine": 244,
+  "endLine": 265,
   "codeLines": 19,
-  "recordedAt": "2026-12-31T20:08:58.572Z"
+  "recordedAt": "2026-12-31T23:12:21.937Z"
 }

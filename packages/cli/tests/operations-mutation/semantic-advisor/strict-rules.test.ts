@@ -3,7 +3,6 @@ import { strictSuggestion } from "../../../src/operations/semantic-advisor/share
 import {
   detectSourceShape,
   detectStrictSuggestion,
-  isConditionalExpiry,
 } from "../../../src/operations/semantic-advisor/strict-rules.js";
 
 /** The confidence, evidence, claim and rationale opening of a reading. */
@@ -20,14 +19,6 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
     '0.88 | expire after 30 days | {"subject_key":"session.token","property_key":"expiry_days","operator":"eq","value_type":"int","value_int":30,"unit":"days"} | Expiry duration is a scalar stri',
   ],
   [
-    "Session lifetime must expire after 30 minutes of idle time.",
-    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
-  ],
-  [
-    "Session  lifetime  must  expire  after  30  minutes  of  idle  time.",
-    '0.88 | expire after 30 minutes | {"subject_key":"session.lifetime","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":30,"unit":"minutes"} | Expiry duration is a scalar stri',
-  ],
-  [
     "The Jev timeout must be at least 1 millisecond.",
     '0.88 | at least 1 millisecond | {"subject_key":"jev.timeout","property_key":"timeout","operator":"gte","value_type":"int","value_int":1,"unit":"ms"} | Comparative numeric prose with u',
   ],
@@ -42,10 +33,6 @@ const READINGS: ReadonlyArray<readonly [string, string]> = [
   [
     "An edit snippet shall hold at most 1200 characters.",
     '0.9 | at most 1200 | {"subject_key":"characters","property_key":"count","operator":"lte","value_type":"int","value_int":1200} | Bounded cardinality is a strict ',
-  ],
-  [
-    "The session shall expire after 15 minutes of inactivity.",
-    '0.88 | expire after 15 minutes | {"subject_key":"the.session","property_key":"expiry_minutes","operator":"eq","value_type":"int","value_int":15,"unit":"minutes"} | Expiry duration is a scalar stri',
   ],
   [
     "Session  tokens  expire  after  30  days",
@@ -2194,119 +2181,14 @@ describe("expiry statements with a modal or negation", () => {
       "Neither token nor session expires after 30 minutes.",
       "Sessions will not expire after 30 minutes.",
       "Sessions that must be renewed expire after 30 minutes.",
-    ]) {
-      expect(reading(statement), statement).not.toContain("expiry_");
-    }
-  });
-
-  test("keep the value of an affirmative modal out of the subject", () => {
-    for (const statement of [
       "Sessions must expire after 30 minutes.",
       "Sessions should always expire after 30 minutes.",
       "Sessions shall expire after 30 minutes.",
       "Sessions will expire after 30 minutes.",
-      "Sessions  will  always  expire  after  30  minutes",
-    ]) {
-      expect(reading(statement), statement).toContain(
-        '"subject_key":"session","property_key":"expiry_minutes"',
-      );
-    }
-  });
-});
-
-test("reads no source shape from a scoped sentence", () => {
-  expect(
-    detectSourceShape({}, "A job where possible can never become done."),
-  ).toBeNull();
-});
-
-test("reads no waypoint claim from a machine named with a condition", () => {
-  expect(
-    reading(
-      "In the billing flow when offline, every path from draft to paid must pass through approved.",
-    ),
-  ).toBe("null");
-});
-
-describe("expiry statements that are more than one plain clause", () => {
-  test("state no expiry value", () => {
-    for (const statement of [
-      "If MFA is off, sessions expire after 30 minutes.",
-      "If MFA is off sessions expire after 30 minutes.",
-      "Sessions when idle expire after 30 minutes.",
-      "Sessions whenever idle expire after 30 minutes.",
-      "Sessions unless pinned expire after 30 minutes.",
-      "Tokens until revoked expire after 7 days.",
-      "Sessions while idle expire after 7 days.",
-      "Once signed in sessions expire after 7 days.",
-      "Sessions provided by SSO expire after 7 days.",
-      "Sessions where idle expire after 7 days.",
-      "Sessions created before launch expire after 7 days.",
-      "Sessions created after launch expire after 7 days.",
-      "In staging, sessions expire after 5 minutes.",
-      "In staging sessions expire after 5 minutes.",
-      "On mobile sessions expire after 5 minutes.",
-      "For admins sessions expire after 5 minutes.",
-      "During setup sessions expire after 5 minutes.",
-      "Under load sessions expire after 5 minutes.",
-      "With SSO sessions expire after 5 minutes.",
-      "Without SSO sessions expire after 5 minutes.",
-      "As configured sessions expire after 5 minutes.",
-      "Upon login sessions expire after 5 minutes.",
-      "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
-      "Sessions expire after 30 minutes and tokens expire after 2 days.",
-      "Sessions are cached; tokens expire after 2 days.",
-      "Sessions rotate. Tokens expire after 2 days.",
-      "Users sign out but sessions expire after 2 days.",
-      "Guests stay whereas sessions expire after 2 days.",
-      "Users sign out then sessions expire after 2 days.",
-      "Users sign out yet sessions expire after 2 days.",
-      "Logins fail because sessions expire after 2 days.",
-      "Users sign out and sessions expire after 2 days.",
-      "The users sign out or sessions expire after 2 days.",
-      "Cookies expire daily so tokens expire after 2 days.",
     ]) {
       expect(reading(statement), statement).not.toContain("expiry_");
     }
   });
-
-  test("keep the value of one coordinated noun phrase", () => {
-    for (const statement of [
-      "Refresh and access tokens expire after 30 days.",
-      "The refresh and access tokens expire after 30 days.",
-      "All guest or admin sessions expire after 30 days.",
-      "Refresh  and access tokens expire after 30 days.",
-      "The  refresh and access tokens expire after 30 days.",
-      "Sessions in the mobile app expire after 30 days.",
-    ]) {
-      expect(reading(statement), statement).toContain("expiry_days");
-    }
-  });
-
-  test("marks only the conditional ones as conditional", () => {
-    for (const statement of [
-      "If MFA is off, sessions expire after 30 minutes.",
-      "While signed out, sessions expire after 30 minutes.",
-      "Sessions whenever idle expire after 30 minutes.",
-    ]) {
-      expect(isConditionalExpiry(statement), statement).toBe(true);
-    }
-    for (const statement of [
-      "In staging, sessions expire after 5 minutes.",
-      "Sessions expire after 5 minutes.",
-      "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
-      "Guests stay while sessions expire after 2 days.",
-      "If MFA is off, sessions are closed.",
-    ]) {
-      expect(isConditionalExpiry(statement), statement).toBe(false);
-    }
-  });
-});
-
-test("reads no expiry from a value list after in", () => {
-  expect(reading("Every session in web, mobile expires after 5 days.")).toBe(
-    "null",
-  );
 });
 
 describe("a decimal ending in zero", () => {
@@ -2331,4 +2213,45 @@ describe("a decimal ending in zero", () => {
   ])("leaves the claim of %s", (statement) => {
     expect(reading(statement)).not.toBe("null");
   });
+});
+
+test("reads no source shape from a scoped sentence", () => {
+  expect(
+    detectSourceShape({}, "A job where possible can never become done."),
+  ).toBeNull();
+});
+
+test("reads no waypoint claim from a machine named with a condition", () => {
+  expect(
+    reading(
+      "In the billing flow when offline, every path from draft to paid must pass through approved.",
+    ),
+  ).toBe("null");
+});
+
+test.each([
+  "If MFA is off, sessions expire after 30 minutes.",
+  "In staging sessions expire after 5 minutes.",
+  "Sessions in the mobile app expire after 30 days.",
+  "Sessions whenever idle expire after 30 minutes.",
+])("reads no expiry value from a scoped sentence: %s", (statement) => {
+  expect(reading(statement)).toBe("null");
+});
+
+test.each([
+  "Every environment variable the app reads must be one of DATABASE_URL or PORT.",
+  "Each flag the code uses shall be one of alpha or beta.",
+  "All settings the project reads should be one of alpha or beta.",
+])("keeps the set claim of members the code reads: %s", (statement) => {
+  expect(reading(statement)).toContain('"operator":"subset_of"');
+});
+
+test.each([
+  "Every variable the app reads in the sandbox must be one of alpha or beta.",
+  "Every variable the admin reads must be one of alpha or beta.",
+  "Today every variable the app reads must be one of alpha or beta.",
+  "Every variable the app reads must be one of alpha or beta when debugging.",
+  "Every variable the app reads at startup the server must be one of alpha or beta.",
+])("reads no set claim from a narrowed subject: %s", (statement) => {
+  expect(reading(statement)).toBe("null");
 });

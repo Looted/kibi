@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-stop-reminder",
+  "sourceFile": "packages/claude/src/snippets.ts",
+  "symbol": "stopReminder",
+  "verdict": "keeps",
+  "note": "Literal 8 replaced by the shared MAX_REMINDER_PATHS (8); the reminder still names each unchecked file at most once.",
+  "statementHash": "sha256:d3867f663b4d5b0d578e84aa00ebefaad6b0ac105e04d441bf83682208d184b2",
+  "codeHash": "sha256:5bcafe22c58e72c4fc0341b6f8e4192903281dc952c989bd7da83abce3b0642e",
+  "startLine": 57,
+  "endLine": 65,
+  "recordedAt": "2026-12-30T08:38:33.471Z"
+}

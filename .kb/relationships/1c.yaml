@@ -447,6 +447,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1b40e6b14390
+  - type: constrains
+    from: REQ-refusal-retry-issue-order
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-29T14:59:03.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db02ababf076
+  - type: requires_property
+    from: REQ-refusal-retry-issue-order
+    to: FACT-PROP-refusal-retry-issue-order
+    created_at: 2026-12-29T14:59:03.893Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f09659734679
+  - type: specified_by
+    from: REQ-refusal-retry-issue-order
+    to: SCEN-refusal-retry-issue-order
+    created_at: 2026-12-29T14:59:03.919Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1964b61187a
+  - type: verified_by
+    from: REQ-refusal-retry-issue-order
+    to: TEST-upsert-derives-fact-keys
+    created_at: 2026-12-29T14:59:03.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b5a1fbb8328
+  - type: specified_by
+    from: REQ-refusal-retry-issue-order
+    to: SCEN-NEG-refusal-retry-issue-order
+    created_at: 2026-12-29T16:57:54.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd1f0d5df37d
   - type: assumes
     from: SCEN-cfamily-installed-reads-objective-c
     to: FACT-PROP-CFAMILY-UNREPORTED-BRANCH-DECLARATIONS

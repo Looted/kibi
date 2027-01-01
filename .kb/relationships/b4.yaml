@@ -846,3 +846,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06759749542e
+  - type: covered_by
+    from: SYM-proof-sources-script-imports
+    to: TEST-kibi-receipt-stale-inputs
+    created_at: 2026-12-31T02:12:58.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8191b67d9b80
+  - type: implements
+    from: SYM-proof-sources-script-imports
+    to: REQ-kibi-receipt-stale-on-input-change
+    created_at: 2026-12-31T02:18:07.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-860e82e7830d
+  - type: implements
+    from: SYM-proof-sources-source-dependencies
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-29T05:07:24.646Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4dda04fb434c
+  - type: covered_by
+    from: SYM-proof-sources-source-dependencies
+    to: TEST-kibi-source-proof-kinds
+    created_at: 2026-12-29T05:07:24.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db7ccac0ee08
+  - type: covered_by
+    from: SYM-proof-sources-source-dependencies
+    to: TEST-kibi-sql-source-proofs
+    created_at: 2026-12-29T05:07:32.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49cee8c042d5
+  - type: covered_by
+    from: SYM-proof-sources-source-dependencies
+    to: TEST-kibi-sql-source-proofs-consumer
+    created_at: 2026-12-29T05:44:02.902Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb1b4d514957

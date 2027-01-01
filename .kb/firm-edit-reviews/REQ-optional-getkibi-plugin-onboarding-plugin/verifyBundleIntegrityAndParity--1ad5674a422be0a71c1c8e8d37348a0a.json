@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/runtime.ts",
+  "symbol": "verifyBundleIntegrityAndParity",
+  "verdict": "keeps",
+  "note": "The plugin now checks the assets' SHA-256 digests before loading the model; still offline, no secrets, parity check unchanged.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:e77e7b795bdd377d3716306aea43edfc2baf3c149297619bea7320214b4ae669",
+  "startLine": 615,
+  "endLine": 675,
+  "recordedAt": "2026-12-30T08:38:33.471Z"
+}

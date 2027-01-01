@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ranCommitGate } from "@getkibi/agent-core/kb-mcp-tools";
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 
 const stateFileName = "hook-state.json";
 const journalFileName = "hook-state.events.jsonl";
@@ -40,7 +41,7 @@ export function resolveWorkspaceStateDir(
   }
 
   const workspaceKey = createHash("sha256")
-    .update(path.resolve(workspaceRoot))
+    .update(stateKeyPath(path.resolve(workspaceRoot)))
     .digest("hex");
   return path.join(pluginData, workspaceStateRoot, workspaceKey);
 }

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/runtime.ts",
+  "symbol": "loadVerifiedKlomBundle",
+  "verdict": "keeps",
+  "note": "New loader requires integrity.json to list the model and checks every assets/ digest before loading; offline, no secrets, adds to verified asset integrity.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:7e4cca0bcd0515f711de0ff67cda159eb563ce5153f6d97758134d70cb428961",
+  "startLine": 601,
+  "endLine": 613,
+  "recordedAt": "2026-12-30T09:05:51.828Z"
+}

@@ -931,6 +931,9 @@ describe("isScopedOrConditional", () => {
     "On failure the code must be 1.",
     "Today the session expires after 5 days.",
     "Jobs that run expire after 5 days.",
+    "Sessions in the mobile app expire after 30 days.",
+    "A session in a sandbox expires after 5 days.",
+    "Sessions in an app in the cloud expire after 5 days.",
     "Jobs in the queue must be 5.",
     "At startup the code must be 1.",
     "  -  On failure, the code must be 1.",
@@ -966,9 +969,6 @@ describe("isScopedOrConditional", () => {
 
   test.each([
     "At most 10 search hints must be shown.",
-    "Sessions in the mobile app expire after 30 days.",
-    "A session in a sandbox expires after 5 days.",
-    "Sessions in an app in the cloud expire after 5 days.",
     "At  least one input must be present.",
     "The must-have list must be 5.",
     "The maximum size of a payload shall be 10 MB.",

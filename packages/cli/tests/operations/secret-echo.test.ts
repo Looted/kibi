@@ -615,12 +615,12 @@ describe("a payload Kibi prints to be sent", () => {
       warnings: [],
       nextActions: [
         {
-          operation: "kb_upsert",
+          operation: "kb_query",
           input: {
-            type: "req",
             id: "REQ-key-expiry",
+            includeBody: true,
             // Any field a step could carry, to be judged like the others.
-            properties: held as unknown as { title: string; status: string },
+            ...{ properties: held },
           },
           reason: "r",
           required: true,

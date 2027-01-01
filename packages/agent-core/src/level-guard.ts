@@ -711,7 +711,12 @@ function kbCallWorkspace(
     : workspaceRoot;
 }
 
-const LEVEL_SHELL_HINT = /\b(?:level|remember|test)\b/i;
+// The level setting by name (`"level"`, `.kibi.level`), the settings object
+// that holds it (`"kibi"`, `del(.kibi)`, `pkg delete kibi`) or one of its
+// values: `remember`, or `test` as a quoted string that is no key. A bare
+// `test` or a `"test":` script is part of an ordinary package.json edit.
+const LEVEL_SHELL_HINT =
+  /\blevel\b|\bremember\b|\\?["']test\\?["'](?!\s*:)|["']kibi["']|\.kibi\b|\bpkg\s+(?:set|delete)\s+["']?kibi\b/i;
 const EVIDENCE_SHELL_HINT =
   /\b(?:required_evidence|firmness|origin|approved_by|unverified|asserted|tested)\b/i;
 const DESTRUCTIVE_OR_REWRITE_SHELL =

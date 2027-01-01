@@ -272,8 +272,9 @@ describe("perContractTestBindings", () => {
       { "tests/T-1.md": doc, "tests/T-2.md": linked },
     );
     const value = await perContractTestBindings(ctx);
+    // The hash written now and the one before; links add a third.
     expect(value).toMatch(
-      /^_\{'T-1': '[0-9a-f]{64}', 'T-2': \['[0-9a-f]{64}', '[0-9a-f]{64}'\]\}$/,
+      /^_\{'T-1': \['[0-9a-f]{64}', '[0-9a-f]{64}'\], 'T-2': \['[0-9a-f]{64}', '[0-9a-f]{64}', '[0-9a-f]{64}'\]\}$/,
     );
     expect(prolog.goals.some((goal) => goal.includes("covered_by"))).toBe(true);
     const { ctx: noFs } = setup(
@@ -282,6 +283,20 @@ describe("perContractTestBindings", () => {
       false,
     );
     expect(await perContractTestBindings(noFs)).toBeNull();
+  });
+
+  test("hands the engine current and earlier hashes apart for steps", async () => {
+    Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
+    const { ctx } = setup(
+      [["T-1", { source: "tests/T-1.md", proof_contract: contract }]],
+      {
+        "tests/T-1.md": "---\nid: T-1\n---\nBody.\n",
+        "proof/steps.json": '{"test_id":"T-1","steps":[]}',
+      },
+    );
+    expect(await perContractTestBindings(ctx)).toMatch(
+      /^_\{'T-1': _\{current: \['[0-9a-f]{64}'\], earlier: \['[0-9a-f]{64}'\]\}\}$/,
+    );
   });
 
   test("carries the code-read domain members under the reserved key", async () => {
@@ -320,7 +335,8 @@ describe("perContractTestBindings", () => {
       ".kb/proof/integrations.json": integrations,
     });
     const value = await perContractTestBindings(ctx);
-    const hex = "'[0-9a-f]{64}'";
+    const hex = "\\['[0-9a-f]{64}', '[0-9a-f]{64}'\\]";
+    const one = "'[0-9a-f]{64}'";
     const components = [
       "contract",
       "integration",
@@ -328,7 +344,7 @@ describe("perContractTestBindings", () => {
       "bindings",
       "producer",
     ]
-      .map((name) => `${name}: ${hex}`)
+      .map((name) => `${name}: ${one}`)
       .join(", ");
     expect(value).toMatch(
       new RegExp(
@@ -337,7 +353,7 @@ describe("perContractTestBindings", () => {
     );
     const { ctx: unconfigured } = setup(rows, { "tests/T-1.md": doc });
     expect(await perContractTestBindings(unconfigured)).toMatch(
-      /^_\{'T-1': '[0-9a-f]{64}', 'T-2': '[0-9a-f]{64}'\}$/,
+      /^_\{'T-1': \['[0-9a-f]{64}', '[0-9a-f]{64}'\], 'T-2': \['[0-9a-f]{64}', '[0-9a-f]{64}'\]\}$/,
     );
   });
 
@@ -385,7 +401,7 @@ describe("perContractTestBindings", () => {
         integrations: [{ id: "bun", producer: "bun", command: ["bun"] }],
       }),
     };
-    const hex = "'[0-9a-f]{64}'";
+    const hex = "\\['[0-9a-f]{64}', '[0-9a-f]{64}'\\]";
     const reads = `'\\$source_reads': _\\{'T-2': ${hex}, 'T-3': ${hex}\\}`;
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
     const { ctx } = setup(rows, files);
@@ -625,8 +641,8 @@ describe("executeCoverage", () => {
       goal.replace(/'[0-9a-f]{64}'/g, "HASH"),
     );
     expect([perContract, filtered, byType]).toEqual([
-      "discovery:coverage_report_json('req', [], false, per_contract, _{'T-1': HASH}, true, 3, 0, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString))",
-      "discovery:coverage_report_json('req', [], false, ['tested'], per_contract, _{'T-1': HASH}, true, 3, 0, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString))",
+      "discovery:coverage_report_json('req', [], false, per_contract, _{'T-1': [HASH, HASH]}, true, 3, 0, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString))",
+      "discovery:coverage_report_json('req', [], false, ['tested'], per_contract, _{'T-1': [HASH, HASH]}, true, 3, 0, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString))",
       "discovery:coverage_report_json('type', [], false, true, 3, 0, 'unknown', '2026-03-04T05:15:00.000Z', 604800, JsonString))",
     ]);
   });

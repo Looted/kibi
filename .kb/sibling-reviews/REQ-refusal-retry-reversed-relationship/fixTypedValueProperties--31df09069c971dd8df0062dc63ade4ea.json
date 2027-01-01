@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "It touches no relationship rows, implementedBy entries or plannedFacts of a retry for reversed relationships.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

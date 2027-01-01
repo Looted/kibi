@@ -244,59 +244,6 @@ describe("semantic-advisor --input", () => {
     }
   }, 60_000);
 
-  test("model-requirement keeps conditional and compound expiry sentences out of the strict facts", async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-compound-"));
-    const run = async (text: string) => {
-      const inputPath = path.join(root, "in.json");
-      await writeFile(
-        inputPath,
-        JSON.stringify({ text, source: "docs/policy.md" }),
-      );
-      const proc = Bun.spawnSync(
-        ["bun", "run", BIN, "model-requirement", "--input", inputPath],
-        { cwd: root },
-      );
-      expect(proc.exitCode, proc.stderr.toString()).toBe(0);
-      return JSON.parse(proc.stdout.toString()).data;
-    };
-    const warningKinds = (data: { warnings?: { kind: string }[] }) =>
-      (data.warnings ?? []).map((warning) => warning.kind);
-
-    try {
-      for (const [text, operator, conditional] of [
-        ["If MFA is off, sessions expire after 30 minutes.", "eq", true],
-        [
-          "If MFA is off, sessions must expire after 30 minutes.",
-          "polarity",
-          true,
-        ],
-        ["Until the migration ships, tokens expire after 7 days.", "eq", true],
-        ["When a user logs out, sessions expire after 0 minutes.", "eq", true],
-        ["In staging, sessions expire after 5 minutes.", "eq", false],
-        [
-          "Guest sessions expire after 30 minutes but admin sessions expire after 8 hours.",
-          "eq",
-          false,
-        ],
-        [
-          "Sessions expire after 30 minutes and tokens expire after 2 days.",
-          "eq",
-          false,
-        ],
-      ] as const) {
-        const data = await run(text);
-        expect(data.claim.operator, text).toBe(operator);
-        expect(data.claim.propertyKey, text).not.toStartWith("expiry_");
-        expect(
-          warningKinds(data).includes("unresolved_conditional_clause"),
-          text,
-        ).toBe(conditional);
-      }
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  }, 120_000);
-
   test("model-requirement downgrades long unmatched polarity clauses to fallback while preserving retention and enabled keys", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "kibi-model-req-"));
     const run = async (payload: Record<string, unknown>) => {
@@ -349,12 +296,11 @@ describe("semantic-advisor --input", () => {
         source: "docs/policy.md",
       });
       expect(expiry.extractionMode).toBe("heuristic");
-      expect(expiry.writeSet.isStrict).toBe(true);
       expect(expiry.claim).toMatchObject({
-        subjectKey: "session.lifetime",
-        propertyKey: "expiry_minutes",
-        operator: "eq",
-        value: 30,
+        subjectKey: "Session lifetime",
+        propertyKey: "expire after 30 minutes of idle time",
+        operator: "polarity",
+        value: "require",
       });
     } finally {
       await rm(root, { recursive: true, force: true });

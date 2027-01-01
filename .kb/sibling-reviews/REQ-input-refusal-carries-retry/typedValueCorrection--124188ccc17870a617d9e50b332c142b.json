@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "typedValueCorrection",
+  "verdict": "holds",
+  "testId": "TEST-input-refusal-carries-retry",
+  "note": "The reason names each typed field the caller still has to correct, so the retry that keeps the value as sent says what only the caller can supply.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:d6ee39f73a6197241dda9293d75ce845e3d9a4223be0e27e81098917403ac1ef",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

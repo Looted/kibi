@@ -307,6 +307,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b5a3f3357ffc
+  - type: assumes
+    from: SCEN-mcp-text-host-retry-line
+    to: FACT-PROP-mcp-text-host-retry-line
+    created_at: 2026-12-29T14:45:15.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4674d8fd36c
   - type: verified_by
     from: SCEN-ts-declaration-index-views-refused
     to: TEST-ts-declaration-views-consumer
@@ -321,17 +328,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e6ac1bf5e46f
-  - type: implements
-    from: SYM-strict-rules-is-conditional-expiry
-    to: REQ-kibi-conditional-requirement-authoring
-    created_at: 2026-12-31T20:10:12.358Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3dbe868ab894
-  - type: covered_by
-    from: SYM-strict-rules-is-conditional-expiry
-    to: TEST-kibi-conditional-requirement-authoring
-    created_at: 2026-12-31T20:10:12.367Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e0aabaa14dfc

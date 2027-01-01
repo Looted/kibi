@@ -654,7 +654,7 @@ list anything. The contract names the source:
 | `glob` | the files `pattern` matches (`capture: true` reads what each `*` and `**` matched, joined with `/`: `i18n/**/*.json` reads `finance/de` from `i18n/finance/de.json`) | |
 | `openapi` | `file`'s operations (`GET /invoices`) | `operations`, `unsecured_operations`, `security_schemes`, `responses` |
 | `references` | the code in `files` (TypeScript, JavaScript, Python, SWI-Prolog; Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through `@getkibi/plugin-treesitter`): `extract` `env`, `imports`, `calls`, `string_args` (with `callee`), `thrown` (the class of `throw new X()`, or the factory of `throw createX()`) or `property` (with `key`; not in Prolog) | |
-| `schema` | `format: drizzle` or `prisma` (`file`), or `sql` migrations replayed in order (`files`); `table` filters by name or glob | `tables`, `columns`, `required_columns`, `nullable_columns`, `foreign_keys` |
+| `schema` | `format: drizzle` or `prisma` (`file`), or `sql` migrations (`files`) as the database they build, read through `@getkibi/plugin-sql`; `table` filters by name or glob | `tables`, `columns`, `required_columns`, `nullable_columns`, `foreign_keys` |
 | `routes` | a Hono or Express app's route table, with the middleware that runs before each route (mounted routers included); `path_prefix` keeps the routes under a prefix | `routes`, `middleware` |
 | `validator` | a zod or valibot object (or one wrapped in refine, transform or pipe; any field that is a Standard Schema), or a pydantic model | `fields`, `required_fields`, `optional_fields` |
 | `prolog` | `file`'s facts with `functor` (`requires/1` in `pack.pl`): argument `arg` (or the only one) of each, a list contributing its items, in file order | |
@@ -686,16 +686,70 @@ Details that decide what a reader sees:
   `new Function`, `vm`) fail the read.
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
-- **SQL migrations.** The replay reads `CREATE TABLE` (quoted and
-  schema-qualified names such as `"public"."messages"` included), `DROP TABLE`
-  and the `ALTER TABLE` actions that change columns, nullability or foreign
-  keys, one or several per statement. Actions that change none of them (row
-  level security, triggers, ownership, defaults, column types, statistics,
-  replica identity, other constraints) are skipped. Function bodies in
-  `$$ ... $$` stay whole. Dropping a foreign key by a name the replay never
-  saw fails the read, unless the statement says `IF EXISTS`. A set of files
-  with no `CREATE TABLE` fails the read, as does a glob that matches no file,
-  so a mistyped pattern never proves a negative.
+- **SQL migrations.** Kibi reads no SQL itself. `@getkibi/plugin-sql` runs
+  the migrations in an embedded PostgreSQL (PGlite), or in SQLite for an entry
+  whose `dialect` is `sqlite`, and the proof is decided on the tables, columns
+  and foreign keys of the database they leave. Install
+  it, activate it and name the migrations in `package.json`:
+
+  ```json
+  {
+    "kibi": {
+      "schemas": [{ "files": ["migrations/*.sql"], "dialect": "postgresql" }],
+      "plugins": [
+        {
+          "package": "@getkibi/plugin-sql",
+          "capabilities": { "kibi.schema-objects.v1": { "mode": "augment" } }
+        }
+      ]
+    }
+  }
+  ```
+
+  The whole `kibi.schemas` entry that lists the claim's `files` is run, with its
+  `extensions` and without its `exclude`d files; one entry has to list them all.
+  The files run in the order of the patterns in `files`, each pattern's matches
+  in path order, a literal path where it stands. Where two paths first differ in
+  a number, or one name there starts the other (`1.0`, `1.0.1`), the files must
+  run in the names' order (numbers as numbers), unless both are listed by their
+  own paths. Elsewhere the patterns' order, or one glob's path order, stands.
+  The plugin also holds a migration tool's names to that tool's order.
+
+  Every `.sql` file of the workspace has to be run by some entry or named in
+  some entry's `exclude`, also queries, seeds and test data far from the
+  migrations; `node_modules`, `.git` and `.kb` do not count, but Git-ignored
+  files do: exclude a build folder that holds `.sql` files. An `exclude` in one
+  entry accounts for files anywhere, so keep it narrow. Only files ending in
+  `.sql` (any letter case) are seen. While one is neither, every SQL proof is
+  refused: Kibi cannot tell migrations from other SQL, and a schema built
+  without a migration is another schema. The refusal lists such files as
+  patterns, with how many files each matches and one of them. Look at the files:
+  each pattern goes in `files` of the entry for its database, or in an `exclude`
+  if those files never run, as down migrations (`"**/*.down.sql"`). An entry is
+  one database. A folder per migration is written `"prisma/migrations/*/*.sql"`.
+  A pattern of the entry that matches no file, and a linked folder or a dangling
+  link that a pattern meets, refuse the read; so does a dangling `.sql` link
+  that no `exclude` names. A linked folder with no migration behind it is named
+  in `exclude`. A table outside `public` is named with its schema (`auth.users`,
+  `auth.users.email`), and a name that holds a dot, space, comma, parenthesis,
+  quote or `->` is written in quotes. Without the plugin, or with plugin files
+  this Kibi release did not qualify, the read is refused and nothing is
+  imported. MySQL is refused. So are migrations that do not run, take over 300
+  seconds or leave no table. A receipt goes stale when a migration, the entry or
+  the plugin changes, also one Git does not see; a changed plugin is refused. A
+  checkout without the SQL plugin installed shows SQL receipts as stale.
+
+  What the members mean: a column is `nullable` when neither it nor its domain
+  is declared `NOT NULL` (a primary key and an identity column are), so a
+  `CHECK (c IS NOT NULL)` leaves it nullable. A foreign key is listed even where
+  its triggers are disabled. A partition is a table of its own, unquoted names
+  fold to lower case, and `table: "user*"` also matches `user_data.x` of another
+  schema, because `*` crosses the dot. SQLite differs in two things: a primary
+  key may hold null unless it is the row id, is declared `NOT NULL` or belongs
+  to a `STRICT` or `WITHOUT ROWID` table, and names keep the case they were
+  declared in. The database runs today: migrations that build names or rows from
+  `now()` or `random()` build another schema on another day, and neither the
+  read nor its receipt notices.
 - **Middleware names.** `names_from` modules name middleware by the export it
   is, or by the export that makes it: a zero-argument factory such as
   `requireAuthentication()` that returns a fresh function per route is
@@ -1680,9 +1734,24 @@ until any file in the workspace changes. Each receipt records a
   - the test's `proof_bindings`, and
   - every production symbol linked `covered_by` this test.
 
+The binding also covers:
+
+- what the code a contract loads depends on: every workspace file that the
+  `domain_source`, `value_source`, `domains`, `predicate_source`,
+  `harness_for`, `initial_source` and `pattern_source` symbols, or a source
+  module (routes, validator, drizzle schema), import or name by a literal
+  path, directly or not, tracked or Git-ignored. A type-only TypeScript import
+  counts only for a `typecheck` contract. A path the code computes at run time
+  is not seen.
+- the test's declared proof steps (`proof/steps/` or `proof/steps.json`, or the
+  source its integration's `run-steps` command names). Reformatting them
+  changes nothing.
+
 Editing any of those files (or deleting one) changes the binding, so that
 test's receipts go stale until `kibi prove` runs again. Edits elsewhere leave
-them fresh. Keep `covered_by` links accurate: they decide which production
+them fresh. A receipt written before imports and steps entered the binding
+stays current, on its old binding, until a newer receipt of the test carries
+another binding or it expires (seven days at most). Keep `covered_by` links accurate: they decide which production
 code a receipt vouches for. Set `KIBI_PROOF_BINDING_MODE=strict-snapshot` to
 instead bind every receipt to the whole-workspace snapshot it was proven on.
 
@@ -1691,8 +1760,9 @@ domain, value or pattern from code) is also held to its binding, and the
 workspace snapshot cannot stand in for that: the snapshot leaves out
 Git-ignored files and `docs/`. In both modes such a receipt goes stale when a
 file its binding covers changes, also one Git does not see: the files listed
-for its reader, or the source file of the code symbol it reads, but not what
-that file imports. A checkout where a covered file is missing or generated
+for its reader, or the source file of the code symbol it reads, and what a
+file loaded as code (that symbol's, or a routes, validator or Drizzle module)
+imports. A checkout where a covered file is missing or generated
 differently shows the receipt as stale.
 
 Both the binding and the snapshot are computed from repository-relative paths

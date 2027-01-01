@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/operations/mutation/relationships.ts",
+  "symbol": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE",
+  "verdict": "not_applicable",
+  "note": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:bd3cba6b807e7a8ade90c5efcbc3d8b02a8acc3220b1993b56d00dec91c02d43",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

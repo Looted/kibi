@@ -24,7 +24,7 @@
  * them with nobody present.
  */
 
-import { lstatSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import * as path from "node:path";
 
 /** Why a workspace has no Git repository. */
@@ -68,6 +68,34 @@ export function findRepositoryMarker(
     const parent = path.dirname(current);
     if (parent === current || ceilings.has(parent)) return null;
     current = parent;
+  }
+}
+
+/**
+ * The main checkout of the linked worktree whose `.git` file is `marker`, or
+ * null for any other marker. Git records the worktree in its own directory
+ * too, and both records must agree: a `.git` file alone must not point Kibi
+ * at another project's code.
+ */
+export function mainCheckoutOfWorktree(marker: string): string | null {
+  try {
+    // A marker without this line throws, as an unreadable one does.
+    const [, link] = /^gitdir: (.+)/m.exec(
+      String(readFileSync(marker)),
+    ) as unknown as [string, string];
+    const gitDir = path.resolve(path.dirname(marker), link);
+    const read = (name: string) =>
+      path.resolve(
+        gitDir,
+        String(readFileSync(path.join(gitDir, name))).trim(),
+      );
+    if (realpathSync(read("gitdir")) !== realpathSync(marker)) return null;
+    const commonDir = read("commondir");
+    // A bare repository has no checkout to read from.
+    return path.basename(commonDir) === ".git" ? path.dirname(commonDir) : null;
+  } catch {
+    // A directory, a submodule's `.git` file or a broken link: no worktree.
+    return null;
   }
 }
 

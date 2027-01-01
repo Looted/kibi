@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-upsert-derives-fact-keys",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations/write-ergonomics-pr1.test.ts",
+      "./packages/mcp/tests/server/refusal-retry-text.test.ts"
+    ]
+  ]
+}

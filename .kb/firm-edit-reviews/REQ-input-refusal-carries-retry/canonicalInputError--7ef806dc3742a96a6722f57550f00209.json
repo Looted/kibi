@@ -4,10 +4,10 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "canonicalInputError",
   "verdict": "keeps",
-  "note": "The refusal still lists every failing field and carries the retry; only a repeated text line is gone.",
+  "note": "The MCP refusal still lists the same errors and carries the same retry input; only its reason now says which kept value to correct.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:fcb450daa533a5a6e03bc83e592af56cfd84a128a795db97a7e7ff584045b9aa",
-  "startLine": 1001,
-  "endLine": 1032,
-  "recordedAt": "2026-12-24T23:32:57.356Z"
+  "codeHash": "sha256:4b5d38e16e3a875e9393311e94e11dec5da510d7221bd209261080d36d1cc7c1",
+  "startLine": 1068,
+  "endLine": 1100,
+  "recordedAt": "2026-12-30T05:43:12.327Z"
 }

@@ -564,10 +564,71 @@ describe("sibling-rule verdicts", () => {
     ]);
     expect(message).toContain("Sibling review 1: ");
     expect(message).toContain("Sibling review 2: ");
+    // Each refusal starts its own line.
+    const starts = message
+      .split("\n")
+      .flatMap((line) => line.match(/^Sibling review \d+: /) ?? []);
+    expect(starts).toEqual(["Sibling review 1: ", "Sibling review 2: "]);
     expect(message.endsWith("Nothing was recorded.")).toBe(true);
     expect(existsSync(path.join(root, SIBLING_REVIEWS_DIR))).toBe(false);
     const duplicate = await refusal(root, [holds(), notApplicable()]);
     expect(duplicate).toContain("Two sibling-rule verdicts name the same");
+    expect(duplicate).toEndWith("Nothing was recorded.");
+  });
+
+  test("offers a corrected call for every refused review at once", async () => {
+    const root = workspace();
+    known = knowledge();
+    // REQ-firm is no sibling, so its refusal carries the call with one that is.
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const retryOf = async (reviews: SiblingReviewEntry[]) => {
+      const rejection = await executeReviewFirmEdit(
+        { reviews },
+        context(root),
+        deps,
+      ).then(
+        () => undefined,
+        (error: unknown) => error as KbRejection,
+      );
+      expect(rejection).toBeInstanceOf(KbRejection);
+      return rejection?.retry;
+    };
+    expect((await retryOf([stranger]))?.operation).toBe("kb_review_firm_edit");
+    expect(
+      (await retryOf([stranger, holds({ testId: "TEST-b" })]))?.input,
+    ).toEqual({
+      reviews: [
+        { ...stranger, requirementId: "<one of REQ-evidence>" },
+        holds({ testId: "<a TEST id the symbol is covered_by>" }),
+      ],
+    });
+  });
+
+  test("retries every review of the call and dryRun, changing only the refused one", async () => {
+    const root = workspace();
+    known = knowledge();
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const rejection = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [holds(), stranger] },
+      context(root),
+      deps,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+    expect(rejection?.retry).toEqual({
+      operation: "kb_review_firm_edit",
+      input: {
+        dryRun: true,
+        reviews: [
+          holds(),
+          { ...stranger, requirementId: "<one of REQ-evidence>" },
+        ],
+      },
+      reason:
+        "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. Fill in each <placeholder> as its refusal line says, then send every review again.",
+    });
+    expect(rejection?.message).toEndWith("Nothing was recorded.");
   });
 
   test("reads each knowledge source once per call, however many verdicts it records", async () => {
@@ -985,5 +1046,178 @@ describe("readReviewRenames", () => {
     expect([...readReviewRenames(root, false)]).toEqual([
       ["src/third.ts", "src/second.ts"],
     ]);
+  });
+});
+
+describe("the retry of a refused sibling review", () => {
+  const retryOf = async (reviews: SiblingReviewEntry[]) => {
+    const root = workspace();
+    known = knowledge();
+    try {
+      await executeReviewFirmEdit({ reviews }, context(root), deps);
+    } catch (error) {
+      return (error as KbRejection).retry;
+    }
+    throw new Error("expected a refusal");
+  };
+
+  test("keeps every review, with a placeholder in each refused one", async () => {
+    const stranger = holds({ requirementId: "REQ-firm" });
+    const single = await retryOf([stranger]);
+    expect(single?.input).toEqual({
+      reviews: [{ ...stranger, requirementId: "<one of REQ-evidence>" }],
+    });
+    const twice = await retryOf([stranger, stranger]);
+    expect(twice?.input).toEqual({
+      reviews: [
+        { ...stranger, requirementId: "<one of REQ-evidence>" },
+        { ...stranger, requirementId: "<one of REQ-evidence>" },
+      ],
+    });
+    expect(twice?.reason).toBe(
+      "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first. Fill in each <placeholder> as its refusal line says, then send every review again.",
+    );
+  });
+
+  test.each([
+    [
+      "a blank note",
+      holds({ note: "  " }),
+      { note: "<how the code keeps the rule, or why it does not apply>" },
+    ],
+    [
+      "a short reason",
+      notApplicable({ note: "not ours" }),
+      { note: "<why the rule does not apply, in at least 6 words>" },
+    ],
+    [
+      "a file outside the workspace",
+      holds({ sourceFile: "../bulk.ts" }),
+      { sourceFile: "<a file inside the workspace>" },
+    ],
+    [
+      "an unknown requirement",
+      holds({ requirementId: "REQ-nope" }),
+      { requirementId: "<the REQ id of a sibling rule of bulk>" },
+    ],
+    [
+      "an unrecorded symbol",
+      holds({ symbol: "nope" }),
+      { symbol: "<a declaration of the file that implements a requirement>" },
+    ],
+    [
+      "a missing test",
+      holds({ testId: undefined }),
+      { testId: "<a TEST id the symbol is covered_by>" },
+    ],
+    [
+      "an unknown test",
+      holds({ testId: "TEST-nope" }),
+      { testId: "<a TEST id the symbol is covered_by>" },
+    ],
+  ])("asks for what only the caller has after %s", async (_, sent, fix) => {
+    const retry = await retryOf([sent]);
+    expect(retry?.input).toEqual({
+      reviews: [JSON.parse(JSON.stringify({ ...sent, ...fix }))],
+    });
+    expect(retry?.reason).toStartWith("Not ready to send:");
+  });
+
+  test("names a sent value the refusal line does not, and asks for a text file", async () => {
+    const root = workspace();
+    known = knowledge();
+    writeFileSync(path.join(root, "src/bulk.ts"), "a\u0000b");
+    const sent = holds({ sourceFile: "./src/bulk.ts" });
+    const rejection = await executeReviewFirmEdit(
+      { reviews: [sent] },
+      context(root),
+      deps,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+    expect(rejection?.message).toContain("Kibi does not take these as sent");
+    expect(rejection?.retry?.input).toEqual({
+      reviews: [{ ...sent, sourceFile: "<a file of UTF-8 text>" }],
+    });
+  });
+
+  test("asks for a firm-edit review where the symbol has no sibling rules", async () => {
+    const root = workspace();
+    known = knowledge().map((result) =>
+      result.entity.id === "REQ-evidence"
+        ? { entity: entity("REQ-evidence", "req"), relationships: [] }
+        : result,
+    );
+    const rejection = await executeReviewFirmEdit(
+      { reviews: [holds()] },
+      context(root),
+      deps,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+    expect(rejection?.retry?.input).toEqual({
+      reviews: [
+        {
+          ...holds(),
+          requirementId: "<one of REQ-new>",
+          verdict: "<keeps | changes | contradicted>",
+        },
+      ],
+    });
+  });
+
+  test("lists no more than eight sibling rules to choose from", async () => {
+    const root = workspace();
+    const ids = Array.from({ length: 9 }, (_, at) => `REQ-s${at}`);
+    known = [
+      ...knowledge().filter((result) => result.entity.id !== "REQ-new"),
+      { entity: entity("REQ-new", "req"), relationships: [] },
+      ...ids.map((id) => ({
+        entity: entity(id, "req", { semantic_inventory: inventory }),
+        relationships: [],
+      })),
+    ].map((result) =>
+      result.entity.id === "SYM-bulk"
+        ? bulk([{ type: "implements", to: "REQ-s0" }])
+        : result,
+    );
+    const rejection = await executeReviewFirmEdit(
+      { reviews: [notApplicable({ requirementId: "REQ-firm" })] },
+      context(root),
+      deps,
+    ).then(
+      () => undefined,
+      (error: unknown) => error as KbRejection,
+    );
+    expect(rejection?.retry?.input).toMatchObject({
+      reviews: [
+        {
+          requirementId: `<one of REQ-evidence, ${ids.slice(1, 8).join(", ")}>`,
+        },
+      ],
+    });
+  });
+
+  test("adds no line where the retry replaces nothing sent", async () => {
+    const root = workspace();
+    known = knowledge();
+    expect(await refusal(root, [holds({ testId: undefined })])).toBe(
+      "A sibling_holds verdict of bulk for REQ-evidence needs testId: a test that covers bulk (<a TEST id the symbol is covered_by>).\nNothing was recorded.",
+    );
+  });
+
+  test("asks for another rule in a repeated review, keeping the first", async () => {
+    const retry = await retryOf([holds(), notApplicable()]);
+    expect(retry?.input).toEqual({
+      reviews: [
+        holds(),
+        notApplicable({
+          requirementId:
+            "<the REQ id of another sibling rule: one review per requirement and symbol>",
+        }),
+      ],
+    });
   });
 });

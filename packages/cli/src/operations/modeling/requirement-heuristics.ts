@@ -18,8 +18,15 @@ function fallbackSubjectFromSource(source: string): string {
   return basename || "Requirement";
 }
 
-function normalizedTokenCount(value: string): number {
-  return value.split(/[^a-z0-9]/i).filter(Boolean).length;
+/**
+ * A predicate too long to read as one behaviour. Expiry sentences keep their
+ * polarity claim at any length.
+ */
+function isOverlongPredicate(predicate: string, statement: string): boolean {
+  const tokens = predicate.split(/[^a-z0-9]/i).filter(Boolean);
+  return (
+    tokens.length > MAX_POLARITY_PREDICATE_TOKENS && !/\bexpir/i.test(statement)
+  );
 }
 
 type HeuristicGroups = Readonly<
@@ -123,7 +130,7 @@ export function extractHeuristicClaim(
     const { subject, predicate } = groupsOf(forbiddenMatch);
     const propertyKey = cleanPredicate(predicate);
     // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
-    if (normalizedTokenCount(propertyKey) > MAX_POLARITY_PREDICATE_TOKENS) {
+    if (isOverlongPredicate(propertyKey, statement)) {
       return buildFallbackClaim(statement, source, confidence, provenance);
     }
     return {
@@ -148,7 +155,7 @@ export function extractHeuristicClaim(
     const { subject, predicate } = groupsOf(requiredMatch);
     const propertyKey = cleanPredicate(predicate);
     // Avoid emitting degenerate sentence-boolean keys when no strict shape matched.
-    if (normalizedTokenCount(propertyKey) > MAX_POLARITY_PREDICATE_TOKENS) {
+    if (isOverlongPredicate(propertyKey, statement)) {
       return buildFallbackClaim(statement, source, confidence, provenance);
     }
     return {

@@ -71,11 +71,19 @@ const NEVER_VERBS: Readonly<Record<string, string>> = {
 const WAYPOINT_STATEMENT =
   /^(?:in\s+(?:the\s|an?\s)?(?<base>.+?),\s*)?(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i;
 
+// "Every environment variable the app reads" names the members a source proof
+// reads from the project, not a case.
+const PROJECT_MEMBERS =
+  /^(?<subject>(?:every|each|all) [\w -]+?) the (?:app|code|project) (?:reads|uses)(?<rest> (?:must|shall|should) [\s\S]*)/i;
+
 // "In the billing flow, every path …" names the machine rather than a case, so
 // only the name is read for a condition.
 function isScopedStatement(statement: string): boolean {
   const base = groupsOf<"base">(statement, WAYPOINT_STATEMENT)?.base;
-  return isScopedOrConditional(base ?? statement);
+  const members = groupsOf<"subject" | "rest">(statement, PROJECT_MEMBERS);
+  return isScopedOrConditional(
+    base ?? (members ? members.subject + members.rest : statement),
+  );
 }
 
 /**
@@ -298,9 +306,6 @@ export function detectSourceShape(
   return null;
 }
 
-const EXPIRY_STATEMENT =
-  /^(?<subject>.+?)\s(?:(?:must|shall|should|will)\s+(?:always\s+)?)?expir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)(?:\s+of\s+(?:inactivity|idle\s+time))?\.?$/i;
-
 /**
  * A modal or negation left in an expiry subject changes what the sentence
  * says (`must not expire`, `may expire`), so it states no expiry value.
@@ -348,32 +353,6 @@ function hasTrailingZeroDecimal(
   );
 }
 
-/** Words that make an expiry hold only in some case: it states no plain value. */
-const EXPIRY_CONDITION =
-  /\b(?:if|when|whenever|unless|until|once|provided)\b|^while\b/i;
-
-/**
- * A subject that is more than one noun phrase: a listed or second clause, or a
- * conjunction with words before it that can hold a verb (`Users log out and
- * sessions`). `Refresh and access tokens` stays one phrase. Conditions and
- * opening scopes are read by isScopedOrConditional, before any shape.
- */
-const COMPOUND_EXPIRY_SUBJECT =
-  /[,;]|[.!?]\s|\b(?:once|provided|but|whereas|before|after|then|yet|because|expires?)\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
-
-/** True for an expiry sentence that holds only under a condition. */
-export function isConditionalExpiry(statement: string): boolean {
-  const expiry = groupsOf<"subject">(statement, EXPIRY_STATEMENT);
-  return expiry !== undefined && EXPIRY_CONDITION.test(expiry.subject);
-}
-
-/** True when the subject states a plain, unconditional expiry value. */
-function statesExpiry(subject: string): boolean {
-  return (
-    !UNSTATED_EXPIRY.test(subject) && !COMPOUND_EXPIRY_SUBJECT.test(subject)
-  );
-}
-
 /**
  * The strict property claim a sentence states, or null. The advisor and the
  * requirement modeler both read it, so they agree on every key.
@@ -405,10 +384,12 @@ function detectStrictShape(
 ): SemanticModelingSuggestion | null {
   const expiry = groupsOf<"subject" | "unit" | "value">(
     statement,
-    EXPIRY_STATEMENT,
+    /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
   );
   const expiryValue =
-    expiry && statesExpiry(expiry.subject) ? numberToken(expiry.value) : null;
+    expiry && !UNSTATED_EXPIRY.test(expiry.subject)
+      ? numberToken(expiry.value)
+      : null;
   if (expiry && expiryValue !== null) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
@@ -419,7 +400,7 @@ function detectStrictShape(
         property_key: `expiry_${unit}`,
         operator: "eq",
         value_type: "int",
-        value_int: expiryValue as number,
+        value_int: expiryValue,
         unit,
       },
       "Expiry duration is a scalar strict property and should be explicit.",

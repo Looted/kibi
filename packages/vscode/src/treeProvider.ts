@@ -90,6 +90,8 @@ export const CANONICAL_ENTITY_PATHS: Record<DocumentationEntityType, string> = {
   fact: ".kb/facts",
 };
 
+export const RELATIONSHIPS_DIR = ".kb/relationships";
+
 const ENTITY_TYPE_PREFIXES: Record<SupportedEntityType, string[]> = {
   req: ["REQ-"],
   scenario: ["SCEN-"],
@@ -108,6 +110,7 @@ const ENTITY_TYPE_META: Record<string, { name: string; icon: string }> = {
   adr: { name: "ADRs", icon: "book" },
   flag: { name: "Flags", icon: "flag" },
   event: { name: "Events", icon: "calendar" },
+  fact: { name: "Facts", icon: "database" },
   symbol: { name: "Symbols", icon: "symbol-class" },
 };
 
@@ -309,9 +312,48 @@ export class KibiTreeDataProvider
       entities: this.mergeEntities(documents.entities, symbols.entities),
       relationships: this.mergeRelationships(
         documents.relationships,
+        await this.loadRelationshipShards(),
         symbols.relationships,
       ),
     };
+  }
+
+  /** The relationship records under `.kb/relationships/`. */
+  private async loadRelationshipShards(): Promise<KbRelationship[]> {
+    const dir = this.resolveConfiguredPath(RELATIONSHIPS_DIR);
+    if (!fs.existsSync(dir)) return [];
+    const names = (await fs.promises.readdir(dir)).filter((name) =>
+      name.endsWith(".yaml"),
+    );
+    const shards = await Promise.all(
+      names.map((name) => this.parseRelationshipShard(path.join(dir, name))),
+    );
+    return shards.flat();
+  }
+
+  private async parseRelationshipShard(
+    filePath: string,
+  ): Promise<KbRelationship[]> {
+    let parsed: unknown;
+    try {
+      parsed = loadYaml(String(await fs.promises.readFile(filePath)));
+    } catch (error) {
+      this.output?.appendLine(
+        `Kibi: skipped ${this.toWorkspaceRelativePath(filePath)}: ${String(error)}`,
+      );
+      return [];
+    }
+    const records = (parsed as { relationships?: unknown } | null | undefined)
+      ?.relationships;
+    if (!Array.isArray(records)) return [];
+    return records.flatMap((record: unknown) => {
+      const { type, from, to } = (record ?? {}) as Record<string, unknown>;
+      return typeof type === "string" &&
+        typeof from === "string" &&
+        typeof to === "string"
+        ? [{ relType: type, fromId: from, toId: to }]
+        : [];
+    });
   }
 
   private buildSymbolData(symbolIndex: SymbolIndex): {

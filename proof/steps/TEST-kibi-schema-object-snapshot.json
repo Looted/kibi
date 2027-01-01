@@ -7,6 +7,7 @@
       "--timeout",
       "180000",
       "./packages/plugin-sql/tests/snapshot.test.ts",
+      "./packages/plugin-sql/tests/sqlite.test.ts",
       "./packages/plugin-sql/tests/split.test.ts",
       "./packages/plugin-sql/tests/extensions.test.ts"
     ]

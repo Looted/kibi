@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { KbRejection } from "../../../src/cli-errors.js";
 import {
+  canonicalPredicateKey,
   deriveFactClaimKey,
   extractSemanticClauses,
   hasNormativeAssertion,
@@ -428,5 +429,12 @@ describe("extractSemanticClauses", () => {
       { rule: "min_items", field: "semantic_clauses" },
     ]);
     expect(() => texts("x", [])).toThrow(KbRejection);
+  });
+});
+
+describe("canonicalPredicateKey", () => {
+  test("writes the predicate name with its comma-separated arguments", () => {
+    expect(canonicalPredicateKey("p", ["a", "b"])).toBe("p(a,b)");
+    expect(canonicalPredicateKey("p", [])).toBe("p()");
   });
 });

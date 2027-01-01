@@ -188,9 +188,9 @@ export function extractRequirementClaim(
 
 /**
  * The claim value of the advisor's strict shapes (set, regex matches, exact
- * string/identifier, expiry duration, comparative and bounded claims).
- * Retention and enabled/disabled stay with the heuristics so existing keys
- * remain backward-compatible. A generic `count` claim is left out: its subject
+ * string/identifier, comparative and bounded claims). Retention and
+ * enabled/disabled stay with the heuristics so existing keys remain
+ * backward-compatible, and an expiry duration stays unpromoted. A generic `count` claim is left out: its subject
  * is the counted noun, so unrelated requirements would share one key. So is a
  * cap claim, and an active-session count not stated by one affirmative clause.
  */
@@ -205,6 +205,7 @@ function strictAdvisorValue(
     evidence.startsWith("cap at ") ||
     (strict.property_key === "active_count" &&
       !isSingleAffirmativeClause(statement)) ||
+    strict.property_key.startsWith("expiry_") ||
     strict.property_key.startsWith("retention_")
   ) {
     return undefined;
@@ -232,7 +233,11 @@ function strictAdvisorClaim(
   return {
     claim: {
       source,
-      subjectKey: stripSubjectKeyDeterminer(strict.subject_key),
+      // A set or pattern claim keeps the key a source proof derives.
+      subjectKey:
+        strict.value_set !== undefined || strict.operator === "matches"
+          ? strict.subject_key
+          : stripSubjectKeyDeterminer(strict.subject_key),
       propertyKey: strict.property_key,
       operator: strict.operator as SemanticClaim["operator"],
       value,
