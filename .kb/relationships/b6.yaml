@@ -909,3 +909,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2b8a00959c7
+  - type: supersedes
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: REQ-kibi-staged-firm-edit-gate-imports
+    created_at: 2027-01-01T02:49:32.263Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6adaa722063
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: FACT-staged-firm-edit-blocks-without-keeps
+    created_at: 2027-01-01T02:49:32.295Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ea5f57c1451
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: FACT-staged-firm-edit-swapped-import-is-edit
+    created_at: 2027-01-01T02:49:32.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2dbb002e013
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: FACT-staged-firm-edit-receipt-carries-imports
+    created_at: 2027-01-01T02:49:32.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e6dbc3373cd
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: FACT-staged-firm-edit-unused-imports-no-edit
+    created_at: 2027-01-01T02:49:32.361Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e256a04d6ee1
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: SCEN-staged-firm-edit-import-unused
+    created_at: 2027-01-01T02:49:32.378Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11c779de84cf
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: SCEN-NEG-staged-firm-edit-import-swap
+    created_at: 2027-01-01T02:49:32.392Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f97c34af01c6
+  - type: verified_by
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2027-01-01T02:49:32.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3a373507352
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2027-01-01T02:49:32.423Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7bee8220130c
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: REQ-kibi-firm-edit-receipts
+    created_at: 2027-01-01T02:49:32.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c1faffeb1c9
+  - type: depends_on
+    from: REQ-kibi-staged-firm-edit-gate-v4
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2027-01-01T02:49:32.452Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-960ea49eda12

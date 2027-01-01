@@ -41295,8 +41295,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate-v4
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41316,8 +41314,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate-v4
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -45091,8 +45087,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v4
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45110,8 +45104,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v4
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45129,8 +45121,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v4
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45148,8 +45138,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v4
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45191,8 +45179,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate-v4
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45278,8 +45264,6 @@ symbols:
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v4
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -78783,7 +78767,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-changed-bindings
     title: changedBindings
     status: active
@@ -78796,7 +78780,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-changed-import-uses
     title: changedImportUses
     status: active
@@ -78809,7 +78793,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-unused-import-only-change
     title: unusedImportOnlyChange
     status: active
@@ -78822,7 +78806,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-symbol-imports-hash
     title: symbolImportsHash
     status: active
@@ -78835,7 +78819,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-test-cli-consumer-sql-schema-object-links
     title: sql-schema-object-links.test.ts
     status: active

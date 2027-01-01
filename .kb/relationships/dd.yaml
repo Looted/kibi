@@ -839,13 +839,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc15c80ff5cd
-  - type: implements
-    from: SYM-cli-firm-edit-requirement-statement
-    to: REQ-kibi-staged-firm-edit-gate-imports
-    created_at: 2026-12-31T22:08:37.025Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-eb71d156ab38
   - type: covered_by
     from: SYM-implemented-by-same-declaration-file
     to: TEST-kibi-schema-object-link
