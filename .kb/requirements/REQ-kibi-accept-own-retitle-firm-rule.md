@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-82F6B7E8E2327F8C
     claim_text: Kibi must accept its own retitle of a firm rule without approval when the new title is derived from the unchanged statement
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 123

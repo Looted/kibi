@@ -1105,3 +1105,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ac5ca7ae2690
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:47:44.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65be63fffc95
