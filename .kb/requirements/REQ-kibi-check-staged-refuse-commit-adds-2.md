@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T00:19:57.822Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: A title such as a key and a number says nothing of what the fact claims, so search results and checks cannot be read.
 semantic_text: kibi check --staged must refuse a commit that adds or retitles a fact with a title that names a key and a value or a clause number.
 semantic_inventory_version: kibi.semantic-inventory.v1

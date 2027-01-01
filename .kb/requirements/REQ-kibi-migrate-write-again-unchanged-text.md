@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-31T22:17:41.939Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: Titles that earlier versions wrote badly stay unreadable unless Kibi rewrites them, and retyping hundreds by hand would not happen.
 semantic_text: kibi migrate must write again, from the unchanged text, a requirement title cut with an ellipsis and a fact title that names a key or a clause number.
 semantic_inventory_version: kibi.semantic-inventory.v1

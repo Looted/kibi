@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-31T22:18:45.762Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: A title is part of what the rule says, and a file edited by hand reaches the commit without passing the write-time guard.
 semantic_text: kibi check --staged must refuse a commit that changes the title of a firm requirement or ADR without new human words.
 semantic_inventory_version: kibi.semantic-inventory.v1

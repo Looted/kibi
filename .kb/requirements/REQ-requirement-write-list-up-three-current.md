@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-31T21:53:43.156Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: Duplicate and overlapping rules are found while writing only when the closest ones are shown, and search is too often wrong about overlap to judge it.
 semantic_text: A requirement write must list up to three current requirements that search puts closest to its statement, and a write that links a scenario or test to four or more current requirements must be warned about, without refusing either.
 semantic_inventory_version: kibi.semantic-inventory.v1

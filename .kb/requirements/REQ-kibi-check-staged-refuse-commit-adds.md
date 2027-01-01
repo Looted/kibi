@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T00:18:52.647Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: A cut title hides what the rule says from every later reader, and the commit is the last point where its writer still holds the context.
 semantic_text: kibi check --staged must refuse a commit that adds or retitles a requirement with a title that ends in an ellipsis.
 semantic_inventory_version: kibi.semantic-inventory.v1

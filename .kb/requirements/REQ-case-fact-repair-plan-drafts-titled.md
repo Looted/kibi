@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T00:21:01.772Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: A title built from a property and its bound reads like data, and the commit gate refuses it.
 semantic_text: A case fact that a repair plan drafts must be titled by the case it states.
 semantic_inventory_version: kibi.semantic-inventory.v1

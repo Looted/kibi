@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T09:49:22.047Z'
+  approved_by: maintainer
+  ref: Owner's decision on 2027-01-01 16:23:57Z (decision card "Approve the PR's 10 new Kibi rules as written?", chosen "Approve all 10")
 rationale: Two facts with one id overwrite each other, and ids already minted for ordinary values must stay where stored facts and links point.
 semantic_text: Modeled claim values that differ only in symbols must get different fact ids, and a value of letters, digits, spaces, dots, underscores and hyphens must keep its id.
 semantic_inventory_version: kibi.semantic-inventory.v1
