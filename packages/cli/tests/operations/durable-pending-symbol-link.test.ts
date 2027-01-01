@@ -131,6 +131,7 @@ describe("durable pending symbol links (D2)", () => {
       }),
       codeOrigin: () => undefined,
       quantityWarnings: () => [],
+      schemaObjects: async () => undefined,
     } as unknown as ImplementedByDeps;
 
     const req = (planned?: boolean): UpsertInput => ({
