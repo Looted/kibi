@@ -188,12 +188,13 @@ const YEAR_OR_HOUR: ReadonlySet<string> = new Set(["yyyy", "yy", "hh"]);
 const FOUR_YEARS = /^yyyy$/i;
 // "NNNN-title.md", "RFC-XXXX.md", "release-MAJOR.MINOR", "orders.vN".
 const COUNTER_GROUP = /^(?:N{2,}|n{3,}|X{3,}|v[NX]|v?(?:MAJOR|MINOR|PATCH))$/;
-// "kibi-ENV-logs", "cli:VERSION": capitals beside lower case stand for a value.
-// A digit elsewhere ("en_US.UTF-8") shows a real one, unless a whole part of a
-// path or address is capitals ("s3://BUCKET/backups").
+// "kibi-ENV-logs", "VERSION-amd64": a whole group of capitals beside lower case
+// stands for a value, whatever digits sit elsewhere. A standard or algorithm
+// before its number ("UTF-8") is a real one. Without a digit, three capitals in
+// a row count even inside a word.
+const CAPITAL_GROUP =
+  /(?<![A-Za-z])(?!(?:ISO|IEC|RFC|AES|SHA|RSA|BCP|FIPS|PEP|TLS|SSL|UTF|IEEE|NIST|OWASP|PCI|SOC|ECDSA|UUID|ULID|GUID|POSIX)[-_]?\d)[A-Z](?:_?[A-Z]){2,}(?![A-Za-z])/;
 const CAPITAL_RUN = /[A-Z]{3,}/;
-const CAPITAL_PART = /^[A-Z_]{3,}$/;
-const PART_SEPARATOR = /[/:.]/;
 const LOWER_CASE = /[a-z]/;
 // "release-Major.Minor", "/sitemap-N.xml".
 const VERSION_WORDS = /(?<![A-Za-z])(?:major\.minor|minor\.patch)(?![A-Za-z])/i;
@@ -412,8 +413,8 @@ function holdsDatePlaceholder(groups: string[]): boolean {
 function holdsCapitalPlaceholder(value: string): boolean {
   return (
     LOWER_CASE.test(value) &&
-    ((!/\d/.test(value) && CAPITAL_RUN.test(value)) ||
-      value.split(PART_SEPARATOR).some((part) => CAPITAL_PART.test(part)))
+    (CAPITAL_GROUP.test(value) ||
+      (!/\d/.test(value) && CAPITAL_RUN.test(value)))
   );
 }
 

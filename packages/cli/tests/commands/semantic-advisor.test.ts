@@ -670,6 +670,17 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert takes a log pattern beside a log file", async () => {
+    await withKb(async (upsertAll) => {
+      expect(
+        await upsertAll("The log file must be app-ENV-1.log.", "docs/a.md"),
+      ).not.toContain("error");
+      expect(
+        await upsertAll("The log file must be app-prod-1.log.", "docs/b.md"),
+      ).not.toContain("conflict");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(

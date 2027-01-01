@@ -1398,7 +1398,6 @@ describe("a value that describes a format states no literal", () => {
     "app_case_id",
     "app.useCaseId",
     "app.caselaw",
-    "AES-256-GCM.v1",
     "X-Request.ID",
     "main.log",
     "x.main",
@@ -1571,7 +1570,6 @@ describe("a pattern with a literal part, or a style named in words", () => {
 
   test.each([
     "app1-YYYYx.log",
-    "ADDR1.log",
     "x.Next",
     "kibi.Y2",
     "snakes.v1",
@@ -1712,7 +1710,6 @@ describe("date runs and counters beside literal parts", () => {
 
   test.each([
     "REQ-001",
-    "ADR-0012.md",
     "dd.kibi.dev",
     "mm_prod",
     "app-ddmm.log",
@@ -1721,10 +1718,7 @@ describe("date runs and counters beside literal parts", () => {
     "xyyyymm.log",
     "nn.v1",
     "xx.v1a",
-    "MAJORS1.v1",
     "xMAJOR.v1",
-    "ANNA1.v1",
-    "ABC-1.md",
     "ABC.MD",
     "Ab-cd.md",
   ])("still reads the literal %s", (value) => {
@@ -1798,9 +1792,7 @@ describe("a capitalised placeholder under any noun", () => {
     "en_US.UTF-8",
     "TLSv1.2",
     "Apache-2.0",
-    "docs/adr/ADR-0012-use-kibi.md",
     "s3://kibi-logs/v2",
-    "db/KIBI_HOME2/x",
     "a1/AB/c",
     "a/ABCx1/c",
     "a/xABC1/c",
@@ -1809,7 +1801,6 @@ describe("a capitalised placeholder under any noun", () => {
     "sitemap-N.xml.bak1",
     "sitemap-xN.xml",
     "A.B2",
-    "x2/UNITS2.md",
   ])("still reads the literal %s", (value) => {
     expect(claimOf(`The release code must be ${value}.`)).toMatchObject({
       value_string: value,
@@ -1820,5 +1811,78 @@ describe("a capitalised placeholder under any noun", () => {
     expect(
       claimOf("The image format must be ghcr.io/kibi/cli:VERSION."),
     ).toMatchObject({ value_string: "ghcr.io/kibi/cli:VERSION" });
+  });
+});
+
+describe("a capital placeholder beside a digit", () => {
+  test.each([
+    "The archive must be kibi_VERSION_linux_amd64.tar.gz.",
+    "The artifact must be kibi-linux-x64-VERSION.tar.gz.",
+    "The release asset must be kibi-VERSION-x86_64-unknown-linux-gnu.tar.gz.",
+    "The wheel must be kibi-VERSION-py3-none-any.whl.",
+    "The package file must be kibi_VERSION_amd64.deb.",
+    "The package file must be kibi-VERSION-1.x86_64.rpm.",
+    "The artifact must be kibi-OS-ARCH-2.48.0.tar.gz.",
+    "The image must be ghcr.io/kibi/cli:VERSION-amd64.",
+    "The image tag must be VERSION-alpine3.19.",
+    "The image must be node:20-ENV.",
+    "The Docker image must be ghcr.io/kibi/cli:v2-ENV.",
+    "The bucket must be s3://kibi-ENV-logs-eu-west-1.",
+    "The queue name must be orders-ENV-v2.",
+    "The database must be kibi_ENV_v2.",
+    "The log file must be app-ENV-1.log.",
+    "The file must be config-ENV-v1.yaml.",
+    "The S3 key must be backups/v2/TENANT-dump.sql.",
+    "The URL must be https://api-ENV-2.kibi.dev.",
+    "The database must be db1_DB_ID.",
+    "The server name must be kibi-MCP-server.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "en_US.UTF-8",
+    "kibi.SHA256",
+    "kibi.AES_256",
+    "TLSv1.3",
+    "libSQL2.db",
+    "api-EU.v1",
+    "db1.A_B",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release code must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+});
+
+describe("capitals outside the standard names beside lower case", () => {
+  test.each([
+    "AES-256-GCM.v1",
+    "ADDR1.log",
+    "ADR-0012.md",
+    "MAJORS1.v1",
+    "ANNA1.v1",
+    "ABC-1.md",
+    "docs/adr/ADR-0012-use-kibi.md",
+    "db/KIBI_HOME2/x",
+    "x2/UNITS2.md",
+    "ABC1x.v1",
+  ])("states no literal for %s", (value) => {
+    expect(claimOf(`The release code must be ${value}.`)).toBeNull();
+  });
+});
+
+describe("capital groups without lower-case text, or inside a word", () => {
+  test.each(["docs/XMLthing.md", "kibi-MCP-server", "REL-MAJOR-1"])(
+    "states no literal for %s",
+    (value) => {
+      expect(claimOf(`The release code must be ${value}.`)).toBeNull();
+    },
+  );
+
+  test.each(["MAJORS-1", "XXXL-1"])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release code must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
   });
 });
