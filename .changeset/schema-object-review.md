@@ -2,6 +2,8 @@
 "@getkibi/cli": minor
 ---
 
+<!-- release: new -->
+
 **`kibi review-firm-edit` records a review of a linked database object.** The receipt or sibling verdict binds to the object's definition, which Kibi reads by running the migrations through the SQL plugin.
 
 - A review recorded before staging binds to the same definition as a staged one, whatever line endings the checkout uses. <!-- test: packages/cli/tests/consumer/sql-schema-object-review.test.ts::a review before staging binds as the staged one does -->

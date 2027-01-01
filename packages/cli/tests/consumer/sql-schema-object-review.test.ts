@@ -28,7 +28,7 @@ $$;
 const INIT = `create table documents (id int primary key, tenant_id int);
 ${body("tenant_id = tenant")}`;
 
-const ENTRY = { files: ["migrations/*.sql"], dialect: "postgresql" };
+const ENTRY = { files: ["migrations/**"], dialect: "postgresql" };
 const REPORTS = { ...ENTRY, files: [INIT_FILE, "reports/*.sql"] };
 
 const manifest = (schemas = [ENTRY], plugin = "@getkibi/plugin-sql") =>
@@ -112,8 +112,9 @@ afterAll(() => ws.cleanup());
 
 test("a review before staging binds as the staged one does", () => {
   const before = recorded(true);
+  // A migration an entry runs need not be named .sql.
   ws.write(
-    "migrations/002_widen.sql",
+    "migrations/002_widen.psql",
     body("tenant_id is not null").replaceAll("\n", "\r\n"),
   );
   const written = recorded(false);
@@ -148,7 +149,11 @@ test("a verdict on one definition does not cover a second entry's", () => {
   expect(both).not.toBe(one);
   ws.write("reports/001.sql", body("true"));
   ws.git("add", "-A");
-  expect(recorded(true)).not.toBe(both);
+  const second = recorded(true);
+  expect(second).not.toBe(both);
+  ws.write("migrations/002.sql", body("tenant_id > tenant"));
+  ws.git("add", "-A");
+  expect(recorded(true)).not.toBe(second);
 }, 120_000);
 
 function refusal(): string {
@@ -161,6 +166,14 @@ function refusal(): string {
 test("migrations that do not run are refused", () => {
   ws.write("migrations/002_bad.sql", "alter table missing add x int;\n");
   expect(refusal()).toMatch(/cannot be reviewed.*missing/);
+}, 120_000);
+
+test("a submodule an entry can run files of is refused", () => {
+  const commit = ws.git("rev-parse", "HEAD").trim();
+  mkdirSync(path.join(ws.root, "migrations/vendor"));
+  const link = `160000,${commit},migrations/vendor`;
+  ws.git("update-index", "--add", "--cacheinfo", link);
+  expect(refusal()).toMatch(/cannot be reviewed.*is a submodule/);
 }, 120_000);
 
 test("a link that leaves the repository is refused", () => {

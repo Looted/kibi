@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It reads the configuration one tree holds and compares nothing across trees.",
   "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
-  "codeHash": "sha256:a48e7cd3656d5afa6e4f5a3d37c235be59ccdb3a0cdec4685925885cbed2a7da",
-  "recordedAt": "2027-01-01T01:23:57.574Z"
+  "codeHash": "sha256:c7aa32b16904295a50693e9e875ca311c02333875fdc04f362cbb0cc6d202d51",
+  "recordedAt": "2027-01-01T08:04:39.168Z"
 }

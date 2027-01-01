@@ -469,7 +469,7 @@ raises nothing by itself.
 `kibi review-firm-edit` takes a linked object as a symbol, with the record's
 migration as its `sourceFile`. The receipt binds to the object's definition,
 which the plugin reads from what a commit would hold: the index with
-`staged: true`, else the index with your migrations and `package.json` added to
+`staged: true`, else the index with every change Git does not ignore added to
 it. Either way the files are read as Git stores them, so a review recorded before
 staging still counts.
 

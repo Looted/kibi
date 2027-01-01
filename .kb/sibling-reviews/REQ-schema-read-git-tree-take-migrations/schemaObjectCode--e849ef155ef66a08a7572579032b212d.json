@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-schema-object-review",
   "note": "Entries and migrations come from the written tree alone, and a read that fails is returned as a refusal.",
   "statementHash": "sha256:457cafabc5d837c566f95d26e4a4ec0a51666a7561b3fc9cd16818426ea5ed7a",
-  "codeHash": "sha256:6af9c02a67e671334fb6bb3ba8d2f9535a98482ea0ba4f9492830c76831c7847",
-  "recordedAt": "2027-01-01T05:14:57.935Z"
+  "codeHash": "sha256:b927bddb1c22cd89680e6e29516097b7a731a9132fff93a350ea6f806c42d8be",
+  "recordedAt": "2027-01-01T09:02:22.669Z"
 }

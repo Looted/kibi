@@ -79636,3 +79636,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T03:56:02.206Z
+  - id: SYM-read-manifest-config
+    title: manifestConfig
+    status: active
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T08:02:46.600Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations

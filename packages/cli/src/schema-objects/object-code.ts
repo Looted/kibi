@@ -21,13 +21,19 @@
  * migrations of a Git tree leave, hashed.
  */
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { objectNameParts } from "../operations/mutation/schema-links.js";
 import { servesKbDependency } from "../plugins/project-config.js";
-import { prepareChangedIndex } from "../traceability/changed-index.js";
+import {
+  type ChangedIndex,
+  prepareChangedIndex,
+} from "../traceability/changed-index.js";
 import { readBlobsInBatches } from "../traceability/git-change-snapshot.js";
 import {
   definitionHash,
   definitionsOf,
+  manifestConfig,
   pluginsOf,
   running,
   treeConfig,
@@ -43,42 +49,38 @@ function namesSchemaObject(title: string): boolean {
 function git(
   workspaceRoot: string,
   args: readonly string[],
-  env: Readonly<Record<string, string>> = {},
+  env?: NodeJS.ProcessEnv,
 ): Buffer {
   return execFileSync("git", [...args], {
     cwd: workspaceRoot,
-    env: { ...process.env, ...env },
+    env,
     maxBuffer: Number.POSITIVE_INFINITY,
   });
 }
 
 const text = (output: Buffer): string => output.toString("utf8").trim();
 
-/**
- * The tree of the index, or of what staging every change would make it. Git
- * writes files as it stores them, so line endings hash as at the commit, and
- * the real index is left as it is.
- */
-function writtenTree(workspaceRoot: string, staged: boolean): string {
-  if (staged) return text(git(workspaceRoot, ["write-tree"]));
-  const changed = prepareChangedIndex(workspaceRoot);
-  try {
-    return text(
-      git(workspaceRoot, ["write-tree"], {
-        ...changed.env,
-        GIT_INDEX_FILE: changed.indexFile,
-      }),
-    );
-  } finally {
-    changed.dispose();
-  }
+const reading = (root: string, env?: NodeJS.ProcessEnv): TreeReader => ({
+  readGit: (args) => git(root, args, env),
+  readBlobs: (oids) => readBlobsInBatches(root, oids, env),
+});
+
+/** `package.json` as the index holds it, or as it is on disk. */
+function manifest(workspaceRoot: string, staged: boolean): string {
+  if (staged)
+    return git(workspaceRoot, ["ls-files", "--", "package.json"]).length === 0
+      ? "{}"
+      : text(git(workspaceRoot, ["show", ":package.json"]));
+  const file = path.join(workspaceRoot, "package.json");
+  return existsSync(file) ? readFileSync(file).toString() : "{}";
 }
 
 /**
  * The definition hash of the object a record names, for `kibi
  * review-firm-edit`: of the index when `staged`, else of the working tree as
  * staging it would store it. Undefined for other code; a string says why the
- * object cannot be read.
+ * object cannot be read. Git writes the tree through a copy of the index, so
+ * the real one is left as it is, and only for a file an entry runs.
  */
 export async function schemaObjectCode(
   workspaceRoot: string,
@@ -87,17 +89,7 @@ export async function schemaObjectCode(
   staged: boolean,
 ): Promise<Readonly<{ hash: string | undefined }> | string | undefined> {
   if (!namesSchemaObject(name) || servesKbDependency()) return undefined;
-  const reader: TreeReader = {
-    readGit: (args) => git(workspaceRoot, args),
-    readBlobs: (oids) => readBlobsInBatches(workspaceRoot, oids),
-  };
-  let tree: string;
-  try {
-    tree = writtenTree(workspaceRoot, staged);
-  } catch (error) {
-    return `Git cannot tell what a commit would hold: ${(error as Error).message}`;
-  }
-  const config = treeConfig(reader, tree);
+  const config = manifestConfig(() => manifest(workspaceRoot, staged));
   if (config.problem !== undefined) return config.problem;
   // A repository with no commit yet has nothing an entry could have run.
   let committed = "";
@@ -108,7 +100,10 @@ export async function schemaObjectCode(
   } catch {
     // No HEAD.
   }
-  const head = committed === "" ? { kibi: {} } : treeConfig(reader, committed);
+  const head =
+    committed === ""
+      ? { kibi: {} }
+      : treeConfig(reading(workspaceRoot), committed);
   const entries = running(config, file);
   if (entries.length === 0) {
     if (head.problem !== undefined)
@@ -117,13 +112,38 @@ export async function schemaObjectCode(
       ? undefined
       : `no kibi.schemas entry runs ${file} any longer. Restore the entry, link the object to a migration an entry runs, or remove the link.`;
   }
-  const found = await treeReader({
-    git: reader,
-    side: { tree, config },
-    workspaceRoot,
-    plugins: pluginsOf(head, config),
-  })(entries);
-  return Array.isArray(found)
-    ? { hash: definitionHash(definitionsOf(found, name)) }
-    : found.reason;
+  let index: ChangedIndex | undefined;
+  try {
+    // For a staged review the copy is left as the index is.
+    index = prepareChangedIndex(workspaceRoot, undefined, (args, options) =>
+      staged && args.includes("add")
+        ? // rationale: equivalent, what `git add` prints is never read.
+          // Stryker disable next-line StringLiteral
+          ""
+        : git(options.cwd, args, options.env).toString("utf8"),
+    );
+    const env = {
+      ...process.env,
+      ...index.env,
+      GIT_INDEX_FILE: index.indexFile,
+    };
+    const found = await treeReader({
+      git: reading(workspaceRoot, env),
+      side: {
+        tree: text(git(workspaceRoot, ["write-tree"], env)),
+        config,
+      },
+      workspaceRoot,
+      plugins: pluginsOf(head, config),
+    })(entries);
+    if (Array.isArray(found))
+      return { hash: definitionHash(definitionsOf(found, name)) };
+    return found.reason.includes("matches no file")
+      ? `${found.reason} (removing the link, or the entry, resolves this)`
+      : found.reason;
+  } catch (error) {
+    return `Git cannot tell what a commit would hold: ${(error as Error).message}`;
+  } finally {
+    index?.dispose();
+  }
 }

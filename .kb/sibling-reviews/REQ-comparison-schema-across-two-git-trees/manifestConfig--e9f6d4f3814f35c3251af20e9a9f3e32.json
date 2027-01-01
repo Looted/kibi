@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-comparison-schema-across-two-git-trees",
+  "sourceFile": "packages/cli/src/schema-objects/read.ts",
+  "symbol": "manifestConfig",
+  "verdict": "not_applicable",
+  "note": "It parses the configuration one package.json gives and compares nothing across trees.",
+  "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
+  "codeHash": "sha256:bddd4d10d48b1d96d53061e0cb7bf90cd853485a1d051cd2ffeb1422c59060fb",
+  "recordedAt": "2027-01-01T08:05:18.334Z"
+}

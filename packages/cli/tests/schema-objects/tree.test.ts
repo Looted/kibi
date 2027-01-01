@@ -45,8 +45,21 @@ afterEach(removeRepo);
 const UNREAD = Buffer.from([0xff]);
 
 describe("the copy of a tree", () => {
-  const copy = <T>(tree: string, use: (at: string) => Promise<T>) =>
-    withTreeCopy({ git: reader, tree, workspaceRoot: root, schemas: [] }, use);
+  /** A copy for entries that take the files `files` match, none by default. */
+  const copy = <T>(
+    tree: string,
+    use: (at: string, submodules: readonly string[]) => Promise<T>,
+    files?: string[],
+    exclude?: string[],
+  ) => {
+    const schemas = files
+      ? [{ files, exclude, dialect: "postgresql" as const }]
+      : [];
+    return withTreeCopy(
+      { git: reader, tree, workspaceRoot: root, schemas },
+      use,
+    );
+  };
 
   test("holds package.json, the migrations and what links lead to, and goes", async () => {
     write("src/a.ts", "a\n");
@@ -99,87 +112,44 @@ describe("the copy of a tree", () => {
     symlinkSync("real", path.join(root, "shared/current"));
     symlinkSync("../shared/current/policy.txt", path.join(root, "db/3.sql"));
     symlinkSync("loop", path.join(root, "db/loop"));
-    const schemas = [{ files: ["db/*.{sql,ddl}"], dialect: "postgresql" }];
-    await withTreeCopy(
-      {
-        git: reader,
-        tree: commit(),
-        workspaceRoot: root,
-        schemas: schemas as never,
-      },
-      async (at, submodules) => {
-        expect(submodules).toEqual([]);
-        expect(readFileSync(path.join(at, "db/2.ddl"), "utf8")).toBe("ddl\n");
-        expect(readFileSync(path.join(at, "db/3.sql"), "utf8")).toBe(
-          "policy\n",
-        );
-        expect(existsSync(path.join(at, "db/notes.md"))).toBe(false);
-      },
-    );
+    const read = async (at: string, submodules: readonly string[]) => {
+      expect(submodules).toEqual([]);
+      expect(readFileSync(path.join(at, "db/2.ddl"), "utf8")).toBe("ddl\n");
+      expect(readFileSync(path.join(at, "db/3.sql"), "utf8")).toBe("policy\n");
+      expect(existsSync(path.join(at, "db/notes.md"))).toBe(false);
+    };
+    await copy(commit(), read, ["db/*.{sql,ddl}"]);
   });
 
   test("only names a .sql file that no entry takes, however large", async () => {
     write("old/big.sql", "x".repeat(64_000_001));
     write("old/small.sql", "text\n");
-    const schemas = [
-      { files: ["**/*.sql"], exclude: ["old/**"], dialect: "postgresql" },
-    ];
-    await withTreeCopy(
-      {
-        git: reader,
-        tree: commit(),
-        workspaceRoot: root,
-        schemas: schemas as never,
-      },
-      async (at) => {
-        expect(readFileSync(path.join(at, "old/big.sql"))).toEqual(UNREAD);
-        expect(readFileSync(path.join(at, "old/small.sql"))).toEqual(UNREAD);
-        expect(readFileSync(path.join(at, "db/001.sql"), "utf8")).not.toBe("");
-      },
-    );
+    const read = async (at: string) => {
+      expect(readFileSync(path.join(at, "old/big.sql"))).toEqual(UNREAD);
+      expect(readFileSync(path.join(at, "old/small.sql"))).toEqual(UNREAD);
+      expect(readFileSync(path.join(at, "db/001.sql"), "utf8")).not.toBe("");
+    };
+    await copy(commit(), read, ["**/*.sql"], ["old/**"]);
   });
 
   test("is refused for a file too large to read, which it names", async () => {
     write("db/big.sql", "x".repeat(64_000_001));
-    const schemas = [{ files: ["db/*.sql"], dialect: "postgresql" }];
-    await expect(
-      withTreeCopy(
-        {
-          git: reader,
-          tree: commit(),
-          workspaceRoot: root,
-          schemas: schemas as never,
-        },
-        async () => 1,
-      ),
-    ).rejects.toThrow("db/big.sql is 64000001 bytes");
-    write("db/big.sql", "x".repeat(64_000_000));
-    await withTreeCopy(
-      {
-        git: reader,
-        tree: commit(),
-        workspaceRoot: root,
-        schemas: schemas as never,
-      },
-      async (at) => {
-        expect(lstatSync(path.join(at, "db/big.sql")).size).toBe(64_000_000);
-      },
+    const taken = ["db/*.sql"];
+    await expect(copy(commit(), async () => 1, taken)).rejects.toThrow(
+      "db/big.sql is 64000001 bytes",
     );
+    write("db/big.sql", "x".repeat(64_000_000));
+    const size = async (at: string) =>
+      lstatSync(path.join(at, "db/big.sql")).size;
+    expect(await copy(commit(), size, taken)).toBe(64_000_000);
   });
 
   test("leaves a file too large unread where only a link no entry takes leads to it", async () => {
     write("media/v2.bin", "x".repeat(70_000_000));
     symlinkSync("v2.bin", path.join(root, "media/latest.bin"));
-    const copied = (files: string[]) =>
-      withTreeCopy(
-        {
-          git: reader,
-          tree: commit(),
-          workspaceRoot: root,
-          schemas: [{ files, dialect: "postgresql" }] as never,
-        },
-        async (at) => readFileSync(path.join(at, "media/latest.bin")),
-      );
+    const latest = async (at: string) =>
+      readFileSync(path.join(at, "media/latest.bin"));
+    const copied = (files: string[]) => copy(commit(), latest, files);
     expect(await copied(["db/*.sql"])).toEqual(UNREAD);
     symlinkSync("../media/latest.bin", path.join(root, "db/002.sql"));
     await expect(copied(["db/*.sql"])).rejects.toThrow(
@@ -227,13 +197,10 @@ describe("the copy of a tree", () => {
       git("update-index", "--add", "--cacheinfo", `160000,${head},${folder}`);
       mkdirSync(path.join(root, folder), { recursive: true });
     }
-    await withTreeCopy(
-      { git: reader, tree: commit(), workspaceRoot: root, schemas: [] },
-      async (at, submodules) => {
-        expect(submodules).toEqual(["db/vendor.sql", "lib/other"]);
-        expect(existsSync(path.join(at, "db/vendor.sql"))).toBe(false);
-      },
-    );
+    await copy(commit(), async (at, submodules) => {
+      expect(submodules).toEqual(["db/vendor.sql", "lib/other"]);
+      expect(existsSync(path.join(at, "db/vendor.sql"))).toBe(false);
+    });
   });
 
   test("goes when the read fails too, and with it its handlers", async () => {

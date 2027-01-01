@@ -758,6 +758,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/traceability/git-change-snapshot.ts": [
     "packages/cli/tests/traceability/git-change-snapshot-mutation.test.ts",
+    "packages/cli/tests/schema-objects/object-code.test.ts",
   ],
   "packages/cli/src/operations/modeling/logic-modeling.ts": [
     "packages/cli/tests/operations-mutation/modeling/logic-modeling.test.ts",

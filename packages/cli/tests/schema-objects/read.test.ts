@@ -66,16 +66,11 @@ const sideOf = (tree: string): Side => ({
   config: treeConfig(reader, tree),
 });
 
+/** A reader of one side, through the stub unless `git` says otherwise. */
+const readerOf = (side: Side, git = reader) =>
+  treeReader({ git, side, workspaceRoot: root, plugins: side.config.kibi });
 /** A reader of what HEAD holds once the working tree is committed. */
-const committed = () => {
-  const side = sideOf(commit());
-  return treeReader({
-    git: reader,
-    side,
-    workspaceRoot: root,
-    plugins: side.config.kibi,
-  });
-};
+const committed = () => readerOf(sideOf(commit()));
 
 describe("what a tree configures", () => {
   test("is its package.json, whatever the working tree holds", () => {
@@ -143,17 +138,12 @@ describe("the objects a tree's migrations leave", () => {
   test("need no second copy once an entry is read", async () => {
     const side = sideOf(commit());
     let asked = 0;
-    const read = treeReader({
-      git: {
-        ...reader,
-        readGit: (args) => {
-          asked += 1;
-          return reader.readGit(args);
-        },
+    const read = readerOf(side, {
+      ...reader,
+      readGit: (args) => {
+        asked += 1;
+        return reader.readGit(args);
       },
-      side,
-      workspaceRoot: root,
-      plugins: side.config.kibi,
     });
     await read([ENTRY]);
     const before = asked;
@@ -254,12 +244,7 @@ describe("the objects a tree's migrations leave", () => {
     const deep = { ...ENTRY, files: ["db/**/*.sql"] };
     configure([ENTRY, deep]);
     const side = sideOf(commit());
-    const read = treeReader({
-      git: reader,
-      side,
-      workspaceRoot: root,
-      plugins: side.config.kibi,
-    });
+    const read = readerOf(side);
     expect(await read([deep])).toEqual({
       ok: false,
       reason:
@@ -273,12 +258,7 @@ describe("the objects a tree's migrations leave", () => {
   test("are refused for an entry the tree does not configure", async () => {
     write("db/002.ddl", rows(["table c", "c(x)"]));
     const side = sideOf(commit());
-    const read = treeReader({
-      git: reader,
-      side,
-      workspaceRoot: root,
-      plugins: side.config.kibi,
-    });
+    const read = readerOf(side);
     const wider = { ...ENTRY, files: ["db/*"] };
     expect(await read([ENTRY, wider])).toEqual({
       ok: false,
@@ -290,16 +270,11 @@ describe("the objects a tree's migrations leave", () => {
 
   test("are a refusal where the copy cannot be made", async () => {
     const side = sideOf(commit());
-    const read = treeReader({
-      git: {
-        ...reader,
-        readGit: () => {
-          throw new Error("no tree");
-        },
+    const read = readerOf(side, {
+      ...reader,
+      readGit: () => {
+        throw new Error("no tree");
       },
-      side,
-      workspaceRoot: root,
-      plugins: side.config.kibi,
     });
     expect(await read([ENTRY])).toEqual({
       ok: false,
@@ -363,12 +338,7 @@ describe("the hash of an object", () => {
       const side = sideOf(commit());
       const entries = running(side.config, "db/001.sql");
       expect(entries).toEqual([ENTRY, more]);
-      const read = treeReader({
-        git: reader,
-        side,
-        workspaceRoot: root,
-        plugins: side.config.kibi,
-      });
+      const read = readerOf(side);
       const snapshots = (await read(entries)) as Snapshot[];
       return definitionHash(definitionsOf(snapshots, "table a"));
     };

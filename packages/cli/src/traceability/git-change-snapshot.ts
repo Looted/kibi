@@ -121,10 +121,12 @@ function gitText(root: string, args: readonly string[]): string {
 function readBlobs(
   root: string,
   oids: readonly string[],
+  env?: NodeJS.ProcessEnv,
 ): ReadonlyMap<string, Buffer> {
   const result = new Map<string, Buffer>();
   const output = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,
+    env,
     input: `${oids.join("\n")}\n`,
     maxBuffer: GIT_EXEC_MAX_BUFFER,
     // rationale: only keeps git's stderr off the terminal; the batch output
@@ -306,11 +308,16 @@ function readTreeEntries(
 }
 
 /** The size of each blob, from one `cat-file --batch-check` call. */
-function blobSizes(root: string, oids: readonly string[]): Map<string, number> {
+function blobSizes(
+  root: string,
+  oids: readonly string[],
+  env?: NodeJS.ProcessEnv,
+): Map<string, number> {
   const sizes = new Map<string, number>();
   if (oids.length === 0) return sizes;
   const output = execFileSync("git", ["cat-file", "--batch-check"], {
     cwd: root,
+    env,
     input: `${oids.join("\n")}\n`,
     maxBuffer: GIT_EXEC_MAX_BUFFER,
     // rationale: only keeps git's stderr off the terminal.
@@ -335,28 +342,30 @@ function blobSizes(root: string, oids: readonly string[]): Map<string, number> {
 function* blobBatches(
   root: string,
   oids: readonly string[],
+  env?: NodeJS.ProcessEnv,
 ): Generator<ReadonlyMap<string, Buffer>> {
   const unique = [...new Set(oids)];
-  const sizes = blobSizes(root, unique);
+  const sizes = blobSizes(root, unique, env);
   for (const chunk of chunkBy(
     unique,
     (oid) => (sizes.get(oid) as number) + 64,
     BLOB_BYTES_PER_CALL,
   ))
-    yield readBlobs(root, chunk);
+    yield readBlobs(root, chunk, env);
 }
 
 /** The bytes of every blob, read in batches whatever their total size. */
 export function readBlobsInBatches(
   root: string,
   oids: readonly string[],
+  env?: NodeJS.ProcessEnv,
 ): ReadonlyMap<string, Buffer> {
   if (oids.some((oid) => !/^[a-f0-9]{40,64}$/.test(oid)))
     throw new Error("Invalid snapshot object ID");
   // One blob is one call: there is nothing to size.
-  if (oids.length === 1) return readBlobs(root, oids);
+  if (oids.length === 1) return readBlobs(root, oids, env);
   const blobs = new Map<string, Buffer>();
-  for (const batch of blobBatches(root, oids))
+  for (const batch of blobBatches(root, oids, env))
     for (const [oid, bytes] of batch) blobs.set(oid, bytes);
   return blobs;
 }

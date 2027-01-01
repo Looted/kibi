@@ -55,15 +55,20 @@ export function running(config: Config, file: string): ProjectSchemaConfig[] {
     );
 }
 
-export function treeConfig(git: TreeReader, tree: string): Config {
-  try {
+export const treeConfig = (git: TreeReader, tree: string): Config =>
+  manifestConfig(() => {
     const listed = git
       .readGit(["ls-tree", "--full-tree", tree, "--", "package.json"])
       .toString("utf8");
-    if (listed === "") return { kibi: {} };
-    const manifest = JSON.parse(
-      git.readGit(["show", `${tree}:package.json`]).toString("utf8"),
-    ) as { kibi?: unknown };
+    return listed === ""
+      ? "{}"
+      : git.readGit(["show", `${tree}:package.json`]).toString("utf8");
+  });
+
+/** What the `package.json` that `read` gives configures. */
+export function manifestConfig(read: () => string): Config {
+  try {
+    const manifest = JSON.parse(read()) as { kibi?: unknown };
     return { kibi: validateProjectKibiConfig(manifest.kibi) };
   } catch (error) {
     return {

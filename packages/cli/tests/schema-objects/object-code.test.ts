@@ -19,7 +19,13 @@
 /* The definition a review of a linked schema object binds to. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { schemaObjectCode } from "../../src/schema-objects/object-code.js";
 import {
   ENTRY,
@@ -45,12 +51,18 @@ describe("the object a review reads", () => {
     write("db/002.sql", rows(["table a", "a(staged)"]));
     git("add", "-A");
     write("db/002.sql", rows(["table a", "a(written)"]));
+    // Another process holds the index, which is left as it is.
+    write(".git/index.lock", "");
+    const index = readFileSync(`${root}/.git/index`);
     expect(await code(true)).toEqual({ hash: sha("a(staged)") });
+    expect(readFileSync(`${root}/.git/index`)).toEqual(index);
+    rmSync(`${root}/.git/index.lock`);
     expect(await code(false)).toEqual({ hash: sha("a(written)") });
     write("db/002.sql", rows(["table a", null]));
     expect(await code(false)).toEqual({ hash: undefined });
     write("db/002.sql", "fail now");
     expect(await code(false)).toContain("fail now");
+    expect(await code(false)).not.toContain("resolves this");
   });
 
   test("is none for other code", async () => {
@@ -69,6 +81,11 @@ describe("the object a review reads", () => {
     );
     write("package.json", "{");
     expect(await code(false)).toContain("JSON");
+    configure();
+    rmSync(`${root}/db/001.sql`);
+    expect(await code(false)).toContain(
+      "matches no file (removing the link, or the entry, resolves this)",
+    );
   });
 
   test("is what staging the working tree would give, line endings and all", async () => {
@@ -81,6 +98,26 @@ describe("the object a review reads", () => {
     expect(git("diff", "--cached", "--name-only")).toBe("");
     git("add", "-A");
     expect(await code(true, "table raw")).toEqual(before);
+  });
+
+  test("reads a read-only .git, whose new objects lie outside it", async () => {
+    write("db/002.sql", rows(["table a", "a(new)"]));
+    // The mode stops other users, and the immutable flag stops root.
+    const chattr = (flag: string) => {
+      try {
+        execFileSync("chattr", [flag, `${root}/.git`], { stdio: "ignore" });
+      } catch {
+        // Only root may set it.
+      }
+    };
+    chmodSync(`${root}/.git`, 0o500);
+    chattr("+i");
+    try {
+      expect(await code(false)).toEqual({ hash: sha("a(new)") });
+    } finally {
+      chattr("-i");
+      chmodSync(`${root}/.git`, 0o700);
+    }
   });
 
   test("leaves no scratch index behind", async () => {
@@ -123,6 +160,14 @@ describe("the object a review reads", () => {
     expect(await code(false)).toEqual({ hash: sha("a(x)") });
   });
 
+  test("refuses where the change takes package.json away", async () => {
+    rmSync(`${root}/package.json`);
+    const gone = "no kibi.schemas entry runs db/001.sql any longer.";
+    expect(await code(false)).toContain(gone);
+    git("add", "-A");
+    expect(await code(true)).toContain(gone);
+  });
+
   test("reads a repository that has no commit yet", async () => {
     rmSync(`${root}/.git`, { recursive: true });
     execFileSync("git", ["init", "-q"], { cwd: root });
@@ -134,10 +179,14 @@ describe("the object a review reads", () => {
   test("says when Git cannot tell", async () => {
     rmSync(`${root}/.git`, { recursive: true });
     mkdirSync(`${root}/.git`);
-    for (const staged of [true, false])
-      expect(await code(staged)).toContain(
-        "Git cannot tell what a commit would hold: ",
-      );
+    expect(await code(false)).toContain(
+      "Git cannot tell what a commit would hold: ",
+    );
+    expect(await code(true)).toContain("package.json cannot be read: ");
+    // A file no entry runs is code, which Git is not asked about.
+    expect(
+      await schemaObjectCode(root, "src/a.ts", "view model", false),
+    ).toBeUndefined();
     expect(readFileSync(`${root}/db/001.sql`, "utf8")).toContain("table a");
   });
 });
