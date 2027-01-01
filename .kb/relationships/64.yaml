@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ff424e4d45c7
+  - type: assumes
+    from: SCEN-title-kibi-derives-statement-kb-record
+    to: FACT-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:04.467Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47f8733ab0cb
+  - type: verified_by
+    from: SCEN-title-kibi-derives-statement-kb-record
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2027-01-01T04:08:04.510Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9987446167d6

@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-389F9732CB732412
     claim_text: A write by kb_upsert or kb_record must be applied and warned about when a title is cut off or was shortened, a fact title names a key or a clause number, or a requirement may hold several rules
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 193
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-389F9732CB732412
 id: REQ-write-kb-upsert-kb-record-applied
 type: req
+required_evidence: tested
 ---
 A write by kb_upsert or kb_record must be applied and warned about when a title is cut off or was shortened, a fact title names a key or a clause number, or a requirement may hold several rules.
 

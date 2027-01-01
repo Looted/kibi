@@ -11630,6 +11630,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-case-coverage
       - type: covered_by
+        target: TEST-kibi-case-fact-title
+      - type: covered_by
         target: TEST-kibi-dependency-ordered-repair-plan
       - type: implements
         target: REQ-case-fact-repair-plan-drafts-titled
@@ -57464,6 +57466,8 @@ symbols:
       recorded_at: 2026-12-16T15:05:01.051Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-derived-titles-and-ids
+      - type: covered_by
         target: TEST-supersede-applies-every-write-or-none
       - type: covered_by
         target: TEST-supersede-leaves-no-link-to-superseded
@@ -79045,3 +79049,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T00:24:22.264Z
+  - id: SYM-test-kibi-case-fact-title
+    title: the value past a bound needs a rejection scenario that assumes it
+    status: active
+    sourceFile: packages/cli/tests/consumer/case-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:07:32.024Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-case-fact-title

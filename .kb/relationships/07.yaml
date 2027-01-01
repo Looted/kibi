@@ -916,3 +916,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-81ea3301e6a4
+  - type: covered_by
+    from: SYM-plan-build-supersede-plan
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2027-01-01T04:27:01.783Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54a04e380a68

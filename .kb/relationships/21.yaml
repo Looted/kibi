@@ -692,3 +692,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb5095f0b88d
+  - type: assumes
+    from: SCEN-NEG-requirement-write-list-up-three-current-c2
+    to: FACT-NEG-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:26.492Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c59f9e7f92f6
+  - type: verified_by
+    from: SCEN-NEG-requirement-write-list-up-three-current-c2
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T04:10:26.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7482306bf588
+  - type: requires_property
+    from: REQ-kibi-check-staged-refuse-commit-changes
+    to: FACT-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:12:28.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9813a390c57d
+  - type: constrains
+    from: REQ-kibi-check-staged-refuse-commit-changes
+    to: FACT-SUBJ-KIBI-STAGED-FIRM-TITLE
+    created_at: 2027-01-01T04:12:28.201Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-effa5c52907a
+  - type: specified_by
+    from: REQ-kibi-check-staged-refuse-commit-changes
+    to: SCEN-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:12:28.222Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d812f29719fd
+  - type: specified_by
+    from: REQ-kibi-check-staged-refuse-commit-changes
+    to: SCEN-NEG-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:12:28.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-230ef4689ec2

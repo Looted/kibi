@@ -191,6 +191,10 @@ describe("edge-case proof stage through the kibi CLI", () => {
     const plan = JSON.stringify(coverage);
     expect(plan).toContain(`SCEN-CASE-${past?.caseId.replace("CASE-", "")}`);
     expect(plan).toContain('"status":"draft"');
+    // Its fact is titled by the case, never as `key <= value`.
+    expect(plan).toContain(
+      `"title":"Case ${past?.caseId.replace("CASE-", "")}: files_per_batch value refused"`,
+    );
 
     // A draft scenario at the value past the bound does not cover it.
     author(ws, "", overLimitScenario(ws, "draft"));

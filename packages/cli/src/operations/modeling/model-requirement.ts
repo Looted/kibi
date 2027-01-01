@@ -179,12 +179,14 @@ function authoredStatement(
   try {
     const { entity } = extractFromMarkdownString(
       readFileSync(file, "utf8"),
-      // Stryker disable next-line StringLiteral: the path only names the file in a parse error, which is caught below.
+      // rationale: the path only names the file in a parse error, which is caught below.
+      // Stryker disable next-line StringLiteral
       `.kb/requirements/${id}.md`,
     );
     return String(entity.semantic_text ?? entity.title);
   } catch {
-    // Stryker disable next-line StringLiteral: any text no statement equals keeps the id taken.
+    // rationale: any text no statement equals keeps the id taken.
+    // Stryker disable next-line StringLiteral
     return "";
   }
 }

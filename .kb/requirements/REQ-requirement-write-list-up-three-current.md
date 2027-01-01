@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-DFAFA2E6297296AF
     claim_text: A requirement write must list up to three current requirements that search puts closest to its statement
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 104
@@ -23,7 +23,7 @@ semantic_inventory:
   - claim_key: CLAIM-0702004D0A1BFCF5
     claim_text: a write that links a scenario or test to four or more current requirements must be warned about, without refusing either
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 110
       end: 230
@@ -34,6 +34,7 @@ logic_claims:
   - CLAIM-0702004D0A1BFCF5
 id: REQ-requirement-write-list-up-three-current
 type: req
+required_evidence: tested
 ---
 A requirement write must list up to three current requirements that search puts closest to its statement, and a write that links a scenario or test to four or more current requirements must be warned about, without refusing either.
 

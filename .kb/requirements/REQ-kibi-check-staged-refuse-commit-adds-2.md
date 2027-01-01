@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-99ED6F11788A31B0
     claim_text: kibi check --staged must refuse a commit that adds or retitles a fact with a title that names a key and a value or a clause number
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 130
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-99ED6F11788A31B0
 id: REQ-kibi-check-staged-refuse-commit-adds-2
 type: req
+required_evidence: tested
 ---
 kibi check --staged must refuse a commit that adds or retitles a fact with a title that names a key and a value or a clause number.
 

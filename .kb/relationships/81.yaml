@@ -622,3 +622,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eef3b0fd1b49
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: SCEN-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:22.461Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd4df0b3527c
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: SCEN-NEG-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:22.499Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-386b1a16e07b
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: SCEN-kb-model-give-strict-requirement-was
+    created_at: 2027-01-01T04:09:00.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa8bb0e58594
+  - type: validates
+    from: TEST-kibi-derived-titles-and-ids
+    to: SCEN-NEG-kb-model-give-strict-requirement-was
+    created_at: 2027-01-01T04:09:00.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd6150177a7d

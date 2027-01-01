@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68b275e4dc3f
+  - type: assumes
+    from: SCEN-kibi-check-staged-refuse-commit-adds
+    to: FACT-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T04:10:59.447Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8e98069094e
+  - type: verified_by
+    from: SCEN-kibi-check-staged-refuse-commit-adds
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:10:59.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0694c2048eef

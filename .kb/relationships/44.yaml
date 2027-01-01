@@ -825,3 +825,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be63e28284ec
+  - type: assumes
+    from: SCEN-NEG-kibi-migrate-write-again-unchanged-text
+    to: FACT-NEG-kibi-migrate-write-again-unchanged-text
+    created_at: 2027-01-01T04:13:02.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3af49d346d7d
+  - type: verified_by
+    from: SCEN-NEG-kibi-migrate-write-again-unchanged-text
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:13:02.269Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b2d3f1bcaa0

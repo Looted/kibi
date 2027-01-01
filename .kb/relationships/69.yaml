@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef08b1eba91a
+  - type: assumes
+    from: SCEN-NEG-title-kibi-derives-statement-kb-record
+    to: FACT-NEG-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:08.872Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b15d5f96b686
+  - type: verified_by
+    from: SCEN-NEG-title-kibi-derives-statement-kb-record
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2027-01-01T04:08:08.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-603d27c639a5

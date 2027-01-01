@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-617365BE7D2112C4
     claim_text: kb_model must give a strict requirement it was passed no id for a readable id derived from the words of the statement, numbered when another rule holds it, and must keep the id of a requirement already authored for the same statement
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 233
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-617365BE7D2112C4
 id: REQ-kb-model-give-strict-requirement-was
 type: req
+required_evidence: tested
 ---
 kb_model must give a strict requirement it was passed no id for a readable id derived from the words of the statement, numbered when another rule holds it, and must keep the id of a requirement already authored for the same statement.
 

@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-case-fact-title",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/case-coverage.test.ts",
+      "-t",
+      "value past a bound"
+    ]
+  ]
+}

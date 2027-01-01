@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-2ADE9CE6F6E7B61D
     claim_text: A title Kibi derives from a statement, in kb_record, kb_supersede and a kb_model strict write set, must be the whole first sentence, shortened only before a break that leaves a whole rule, and must never end in an ellipsis. kb_supersede must take a title the caller passes instead of the derived one
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 299
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-2ADE9CE6F6E7B61D
 id: REQ-title-kibi-derives-statement-kb-record
 type: req
+required_evidence: tested
 ---
 A title Kibi derives from a statement, in kb_record, kb_supersede and a kb_model strict write set, must be the whole first sentence, shortened only before a break that leaves a whole rule, and must never end in an ellipsis. kb_supersede must take a title the caller passes instead of the derived one.
 

@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-C5BE410191678DA6
     claim_text: kibi check --staged must refuse a commit that changes the title of a firm requirement or ADR without new human words
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 116
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-C5BE410191678DA6
 id: REQ-kibi-check-staged-refuse-commit-changes
 type: req
+required_evidence: tested
 ---
 kibi check --staged must refuse a commit that changes the title of a firm requirement or ADR without new human words.
 

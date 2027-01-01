@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d6e95d54f94d
+  - type: executable_for
+    from: SYM-test-kibi-case-fact-title
+    to: TEST-kibi-case-fact-title
+    created_at: 2027-01-01T04:07:34.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0cb205652213

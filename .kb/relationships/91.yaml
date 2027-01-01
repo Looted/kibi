@@ -650,3 +650,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-75c8eb00ec29
+  - type: requires_property
+    from: REQ-kb-model-give-strict-requirement-was
+    to: FACT-kb-model-give-strict-requirement-was
+    created_at: 2027-01-01T04:08:53.189Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-233471663ace
+  - type: constrains
+    from: REQ-kb-model-give-strict-requirement-was
+    to: FACT-SUBJ-KIBI-MODEL-REQUIREMENT
+    created_at: 2027-01-01T04:08:53.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6ad36ee2a8a
+  - type: specified_by
+    from: REQ-kb-model-give-strict-requirement-was
+    to: SCEN-kb-model-give-strict-requirement-was
+    created_at: 2027-01-01T04:08:53.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22da05d13156
+  - type: specified_by
+    from: REQ-kb-model-give-strict-requirement-was
+    to: SCEN-NEG-kb-model-give-strict-requirement-was
+    created_at: 2027-01-01T04:08:53.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a5c19372b13

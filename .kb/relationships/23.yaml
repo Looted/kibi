@@ -675,3 +675,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4ce64adc433
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-write-kb-upsert-kb-record-applied
+    created_at: 2027-01-01T04:09:37.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-827428e79085
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-NEG-write-kb-upsert-kb-record-applied
+    created_at: 2027-01-01T04:09:37.996Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5e955573876
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:39.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c9c5a075262
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-NEG-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:39.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6977ce864845
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:39.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9c221e7fef2
+  - type: validates
+    from: TEST-kibi-write-quality-warnings
+    to: SCEN-NEG-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:40.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f146ef639bc2

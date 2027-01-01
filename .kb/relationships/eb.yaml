@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c769e7202c3
+  - type: assumes
+    from: SCEN-NEG-case-fact-repair-plan-drafts-titled
+    to: FACT-NEG-case-fact-repair-plan-drafts-titled
+    created_at: 2027-01-01T04:13:41.712Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e2d9d64ad2d
+  - type: verified_by
+    from: SCEN-NEG-case-fact-repair-plan-drafts-titled
+    to: TEST-kibi-case-fact-title
+    created_at: 2027-01-01T04:13:41.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0aed22c26d22

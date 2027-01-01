@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4517b2e000cf
+  - type: assumes
+    from: SCEN-NEG-requirement-write-list-up-three-current-c1
+    to: FACT-NEG-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:02.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eee852eb6819
+  - type: verified_by
+    from: SCEN-NEG-requirement-write-list-up-three-current-c1
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T04:10:02.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4652689450f5

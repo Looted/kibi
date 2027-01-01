@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-ECDBAEED64E6102A
     claim_text: kibi check --staged must refuse a commit that adds or retitles a requirement with a title that ends in an ellipsis
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 114
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-ECDBAEED64E6102A
 id: REQ-kibi-check-staged-refuse-commit-adds
 type: req
+required_evidence: tested
 ---
 kibi check --staged must refuse a commit that adds or retitles a requirement with a title that ends in an ellipsis.
 

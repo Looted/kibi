@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-BBE1C7AB0E2A4DAB
     claim_text: A case fact that a repair plan drafts must be titled by the case it states
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 74
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-BBE1C7AB0E2A4DAB
 id: REQ-case-fact-repair-plan-drafts-titled
 type: req
+required_evidence: tested
 ---
 A case fact that a repair plan drafts must be titled by the case it states.
 

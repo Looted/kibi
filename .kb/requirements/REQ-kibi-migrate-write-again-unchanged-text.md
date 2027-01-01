@@ -6,26 +6,27 @@ origin:
   kind: agent
   recorded_at: '2026-12-31T22:17:41.939Z'
 rationale: Titles that earlier versions wrote badly stay unreadable unless Kibi rewrites them, and retyping hundreds by hand would not happen.
-semantic_text: kibi migrate must write again, from the unchanged text, every requirement title cut with an ellipsis and every fact title that names a key or a clause number.
+semantic_text: kibi migrate must write again, from the unchanged text, a requirement title cut with an ellipsis and a fact title that names a key or a clause number.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: b656448931ff73165c852a6c82574b975d0bac80a74a28d516b88685dfb445f3
+semantic_source_hash: 8cd085421f32ea923486e1742396cf6b1c314af4b8943fae5cf9caf5f1f42779
 semantic_inventory:
-  - claim_key: CLAIM-DA7F33DBC39BFC7E
-    claim_text: kibi migrate must write again, from the unchanged text, every requirement title cut with an ellipsis and every fact title that names a key or a clause number
+  - claim_key: CLAIM-6A03C5B1BB6ED5EF
+    claim_text: kibi migrate must write again, from the unchanged text, a requirement title cut with an ellipsis and a fact title that names a key or a clause number
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
-      end: 157
+      end: 149
     subjects:
       - kibi.migration.short_titles
 logic_claims:
-  - CLAIM-DA7F33DBC39BFC7E
+  - CLAIM-6A03C5B1BB6ED5EF
 id: REQ-kibi-migrate-write-again-unchanged-text
 type: req
+required_evidence: tested
 ---
-kibi migrate must write again, from the unchanged text, every requirement title cut with an ellipsis and every fact title that names a key or a clause number.
+kibi migrate must write again, from the unchanged text, a requirement title cut with an ellipsis and a fact title that names a key or a clause number.
 
 ## Context
 
