@@ -160,8 +160,10 @@ name the missing capability. Never read or edit `.kb/` files directly.
   test or commit saying why) or the code drifted, and only the person can say
   which. Never cite the rule as support for a request, and never change the
   code to match it. Record `contradicted` with `kb_review_firm_edit` (note:
-  what in the code says otherwise; send `statementVersion`), then name both
-  sides to the person and ask which holds. The rule is then in doubt:
+  what in the code says otherwise; `conflictQuestion`: your question for the
+  person; send `statementVersion`), then name both sides to the person and
+  ask which holds. `kibi signoff` and the end of the turn put a recorded
+  question to them. The rule is then in doubt:
   `kb_search` and the hooks say so, `keeps` is refused, no pair review
   settles it, and `firm-requirement-contradicted` blocks the commit. If the
   code holds, supersede the rule citing their words; if the rule holds,

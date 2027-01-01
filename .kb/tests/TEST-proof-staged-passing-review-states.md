@@ -26,17 +26,17 @@ id: TEST-proof-staged-passing-review-states
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-96b9d7b7e495d22dfd7f3818
+    receipt_id: PR-389303f5b1f45be86e6be830
     test_id: TEST-proof-staged-passing-review-states
     scope: unit
     outcome: passed
-    code_snapshot: 30701b53d1906491aa95aa33e2a66bc3d546ca9515e3c3b87ae99b8e45091bc0
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-31T23:17:27.609Z'
-    finished_at: '2026-12-31T23:17:27.737Z'
-    artifact_digest: 3c6080e8a578403f754e86a4e13a424e7d60e72e431964285a35e00687cff7bd
+    code_snapshot: 471d1a6651ab0b95ed017dd4469b2532912e538b7dc06bc9fab97ad2f44b2b91
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2027-01-01T07:32:52.332Z'
+    finished_at: '2027-01-01T07:40:13.998Z'
+    artifact_digest: 4cfaab15dd315747f9543f7e55851921a213478d5123268df8dfe60ce4590eac
     contract_hash: 9c24f19da0347487d7a34e5c553488b8bf606aafb1a290cc451b17bb25fc8ab3
-    binding_hash: 533dff64448ca756aef94e326e96744127828cdb5378be2423f4ad7aecdc3f5a
+    binding_hash: aa648fc58703fc28cc6e541757075c86c6a3275859bf39a0c89d277e63725b02
     fingerprint: 3667521d11059f2464769efc7b6f944469e9b5162cd4d372ddab72d884cb89dd
     fingerprint_components:
       contract: 9c24f19da0347487d7a34e5c553488b8bf606aafb1a290cc451b17bb25fc8ab3
@@ -74,7 +74,7 @@ proof_receipts:
     certificate_digest: 0f01799c54dffef1e2c9fcc382dacaca029410fd8d3ae09a9461449b51fb314c
     claim_bindings:
       - claim_key: CLAIM-48F403C837AE3C32
-        requirement_id: REQ-kibi-staged-firm-edit-gate-imports
+        requirement_id: REQ-kibi-staged-firm-edit-gate-v4
         fact_id: FACT-staged-firm-edit-passing-states
         binding: derived
         scope: code

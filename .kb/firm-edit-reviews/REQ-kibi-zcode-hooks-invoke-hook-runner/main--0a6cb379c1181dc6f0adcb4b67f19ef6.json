@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only Stop bookkeeping changes; the hooks still invoke the repository-tracked hook runner.",
+  "note": "The hooks still start the repository-tracked bundle, rebuilt from the merged source.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:c2515c4bb2fb0d5a43741b87ec844ab0ba1e6f59963d9aebf4758e35b5587f1c",
+  "codeHash": "sha256:6681ae516497de074b9a8101afe9c1f1b82e9099079db1c63a1df274385cbba7",
   "startLine": 1,
-  "endLine": 994,
-  "stripFrom": 994,
-  "recordedAt": "2026-12-30T08:38:33.471Z"
+  "endLine": 995,
+  "stripFrom": 995,
+  "recordedAt": "2026-12-31T17:12:11.951Z"
 }

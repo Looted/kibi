@@ -390,9 +390,14 @@ describe("what an assumption is recorded against", () => {
     expect(await review(assumed)).toContain("Nothing sets");
   }, 120_000);
 
-  test("a contradiction dates the commit by its own lines", async () => {
+  test("another symbol's contradiction is no reason", async () => {
     changeAfterRecord();
-    const own = git("rev-parse", "--short", "HEAD");
+    writeContradiction("src/serve.ts", "another");
+    expect(await review(assumed)).toContain("Nothing sets");
+  }, 120_000);
+
+  test("a contradiction names the commit before the rule, not a later one", async () => {
+    changeAfterRecord();
     write(
       "src/serve.ts",
       `${SERVE("attachment; document")}export const documentCount = 1;\n`,
@@ -400,7 +405,7 @@ describe("what an assumption is recorded against", () => {
     commit("feat: count documents");
     await review({ verdict: "contradicted", note: "Sends an attachment." });
     const [made] = structured(await review(assumed)).assumptions ?? [];
-    expect(made?.behaviourCommit).toBe(own);
+    expect(made?.behaviourCommit).toBe(attachmentCommit);
   }, 120_000);
 
   test("holds answers the contradiction and the assumption at once", async () => {

@@ -41289,12 +41289,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41308,12 +41308,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -45086,7 +45086,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45103,7 +45103,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45120,7 +45120,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45137,7 +45137,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45173,12 +45173,12 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-import-change
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45263,7 +45263,7 @@ symbols:
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -56989,19 +56989,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-staged-firm-edit-comment-only
-  - id: SYM-agent-core-plain-line-comment
-    title: plainLineComment
-    status: active
-    sourceFile: packages/agent-core/src/declaration-text.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-16T13:37:53.972Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-plain-comment-language
     title: plainCommentLanguage
     status: active
@@ -76971,6 +76958,96 @@ symbols:
         target: TEST-cfamily-staged-class-heads
       - type: implements
         target: REQ-cfamily-class-heads
+  - id: SYM-decision-guard-claim-waiting-note
+    title: claimWaitingNote
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:17.009Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-waiting-contradictions
+    title: waitingContradictions
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:19.526Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-describe-contradiction
+    title: describeContradiction
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:21.784Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-decision-guard-awaits-person
+    title: awaitsPerson
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:23.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-code-contradictions-contradiction-question-text
+    title: contradictionQuestionText
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:25.851Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-model-signoff-contradiction
+    title: SignoffContradiction
+    sourceFile: packages/cli/src/signoff/model.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:19:28.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-test-contradiction-question
+    title: Contradiction question consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/contradiction-question.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-29T11:20:08.109Z
+    relationships:
+      - type: executable_for
+        target: TEST-contradiction-question-reaches-person
   - id: SYM-upsert-retries-build-source-mismatch-retry
     title: buildSourceMismatchRetry
     sourceFile: packages/cli/src/operations/mutation/upsert-retries.ts
@@ -77818,6 +77895,55 @@ symbols:
         target: TEST-offered-input-names-files-relative
       - type: implements
         target: REQ-offered-input-names-files-relative
+  - id: SYM-code-drift-contradicted-code
+    title: ContradictedCode
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:14.430Z
+  - id: SYM-code-drift-behaviour-before-record
+    title: behaviourBeforeRecord
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:22.756Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-drift-contradiction-origin
+    title: contradictionOrigin
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:25.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
+  - id: SYM-session-kibi-session-waiting-note
+    title: KibiSession.waitingNote
+    sourceFile: packages/dsh/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T05:28:32.772Z
+    relationships:
+      - type: covered_by
+        target: TEST-contradiction-question-reaches-person
+      - type: covered_by
+        target: TEST-dsh-plugin
+      - type: implements
+        target: REQ-contradiction-question-reaches-person
   - id: SYM-strict-fact-typed-value-correction
     title: typedValueCorrection
     sourceFile: packages/cli/src/operations/mutation/strict-fact.ts
@@ -78780,7 +78906,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-changed-bindings
     title: changedBindings
     status: active
@@ -78793,7 +78919,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-changed-import-uses
     title: changedImportUses
     status: active
@@ -78806,7 +78932,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-unused-import-only-change
     title: unusedImportOnlyChange
     status: active
@@ -78819,7 +78945,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-import-bindings-symbol-imports-hash
     title: symbolImportsHash
     status: active
@@ -78832,7 +78958,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-import-change
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-imports
+        target: REQ-kibi-staged-firm-edit-gate-v4
   - id: SYM-test-cli-consumer-sql-schema-object-links
     title: sql-schema-object-links.test.ts
     status: active
@@ -79235,6 +79361,32 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-claim-key-validation-failed
+  - id: SYM-agent-core-lex-comments
+    title: lexComments
+    status: active
+    sourceFile: packages/agent-core/src/comment-syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:47.389Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-perl-or-prolog-by-content
+    title: perlOrPrologByContent
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:14:52.058Z
+    relationships:
+      - type: covered_by
+        target: TEST-multilingual-language-catalog
+      - type: implements
+        target: REQ-multilingual-language-catalog
   - id: SYM-schema-links-retry-symbol
     title: retrySymbol
     sourceFile: packages/cli/src/operations/mutation/schema-links.ts

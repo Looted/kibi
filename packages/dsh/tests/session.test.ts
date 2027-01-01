@@ -135,6 +135,7 @@ describe("KibiSession", () => {
       session.afterTool("read", { file_path: "src/checkout.ts" }, ok, newer),
     ).toBeUndefined();
     expect(session.stopReminder()).toBeUndefined();
+    expect(session.waitingNote()).toBeUndefined();
   });
 
   test("notes a shell write before it runs", () => {

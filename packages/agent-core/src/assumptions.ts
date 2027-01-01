@@ -307,6 +307,8 @@ export function assumptionReversed(
       "rev-parse",
       "--verify",
       "--quiet",
+      // The record names the commit; it is never read as an option.
+      "--end-of-options",
       `${commit}^{commit}`,
     ])?.trim();
     // rationale: without a commit the search names no commit and finds none.

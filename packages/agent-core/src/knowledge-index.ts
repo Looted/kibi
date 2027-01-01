@@ -804,6 +804,8 @@ export type EntitySummary = {
     symbol: string;
     sourceFile: string;
     note: string;
+    /** What the agent asks the person, when it recorded a question. */
+    conflictQuestion?: string;
     /** ` (current behaviour from <commit> "<subject>")`, when Git can say. */
     madeBy?: string;
   };
@@ -1413,6 +1415,9 @@ function readDoubt(
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
+        ...(open.conflictQuestion
+          ? { conflictQuestion: open.conflictQuestion }
+          : {}),
         ...(madeBy === "" ? {} : { madeBy }),
       },
     };

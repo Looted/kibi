@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "lexComments",
+  "verdict": "not_applicable",
+  "note": "lexComments: it neither checks a statement version nor prints any requirement statement.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:67c0a263273cdcc68caf37ddd63921368dca2303b55e6c6fc8490eb15f462736",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

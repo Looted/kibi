@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "plainBlockComment",
+  "verdict": "not_applicable",
+  "note": "plainBlockComment: it neither checks a statement version nor prints any requirement statement.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:634b811c9ba29d52af5ca71bd10284244ac3e31d9cea81ba6d5418b28ed63927",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

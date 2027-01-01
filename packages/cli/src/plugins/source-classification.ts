@@ -1,3 +1,4 @@
+import { perlOrPrologByContent } from "@getkibi/agent-core/declaration-text";
 export type SourceClassification =
   | Readonly<{
       kind: "language";
@@ -414,26 +415,6 @@ function shebangFor(content: string): ShebangInterpreter | undefined {
       : interpreterFor(command);
   }
   return interpreterFor(first);
-}
-
-// Lines only Prolog source starts with: a directive, a clause or DCG rule
-// whose head is an atom or compound term, or a one-line fact.
-const PROLOG_LINE =
-  /^(?::-\s|[a-z][A-Za-z0-9_]*(?:\([^\n]*\))?\s*(?::-|-->)(?:\s|$)|[a-z][A-Za-z0-9_]*\([^\n;]*\)\.[ \t]*(?:%[^\n]*)?$)/m;
-// Lines only Perl source starts with.
-const PERL_LINE =
-  /^(?:\s*use\s+(?:strict|warnings|utf8|[A-Z][\w:]*)\b[^\n]*;|\s*package\s+[A-Za-z_][\w:]*\s*;|\s*sub\s+[A-Za-z_]\w*\s*\{|\s*my\s+[$@%]|=(?:pod|head1)\b|__(?:END|DATA)__$)/m;
-
-/**
- * Resolves a `.pl` file without a shebang to Prolog or Perl when only one of
- * them matches its leading content. Both or neither leaves it ambiguous.
- */
-function perlOrPrologByContent(content: string): string | undefined {
-  const prefix = content.slice(0, MAX_CONTENT_SNIFF_LENGTH);
-  const prolog = PROLOG_LINE.test(prefix);
-  const perl = PERL_LINE.test(prefix);
-  if (prolog === perl) return undefined;
-  return prolog ? "prolog" : "perl";
 }
 
 // C++-only constructs; `extern "C"` guards and C23 attributes are not among them.
