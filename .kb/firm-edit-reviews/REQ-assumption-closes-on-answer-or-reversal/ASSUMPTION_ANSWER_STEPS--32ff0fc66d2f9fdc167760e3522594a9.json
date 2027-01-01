@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "ASSUMPTION_ANSWER_STEPS",
   "verdict": "keeps",
-  "note": "Says the person's words or a reversal by revert close it, and that putting a kept copy back does not.",
+  "note": "Only the wording of how the person answers; for a kept copy it says putting it back does not close the record. What closes a record is unchanged.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:3e10192edbbcff2a1c819e50471f7e6d3689cf5880cb5b21f2f157631f817c35",
+  "codeHash": "sha256:03c303a6ada39d2f395e529a135287aadb5e89f6ce1e0464dcf23546b2d78d44",
   "startLine": 630,
   "endLine": 632,
-  "recordedAt": "2027-01-01T02:57:42.088Z"
+  "recordedAt": "2027-01-01T04:14:05.979Z"
 }

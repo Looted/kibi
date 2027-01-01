@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionRollbackText only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:48013917db78934d7d3855c70ff95451623964fe42495672a0801c9023d995e4",
-  "recordedAt": "2027-01-01T02:57:20.567Z"
+  "codeHash": "sha256:0d172caf7b335f997d68f8c95b54b2caab72fc2fe1cc3b96c2052fb4433af85d",
+  "recordedAt": "2027-01-01T04:13:58.222Z"
 }

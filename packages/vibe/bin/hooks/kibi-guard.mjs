@@ -12601,7 +12601,7 @@ function firmEditAssumed(workspaceRoot, sourceFile, askedAt) {
   };
 }
 function assumptionRollbackText(record) {
-  const kept = record.snapshotBlob === undefined ? "" : " (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)";
+  const kept = record.snapshotBlob === undefined ? "" : " (putting the copy back does not close the assumption; the person's answer does)";
   return `${rollbackSteps(record)}${kept}`;
 }
 function rollbackSteps(record) {
@@ -12629,7 +12629,7 @@ function describeAssumption(record) {
   return `${assumptionSubject(record)}${where}${behind}. Question: ${record.question} Recommendation: ${record.recommendation} Roll back: ${assumptionRollbackText(record)}.`;
 }
 var ASSUME_AND_CARRY_ON = 'Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice.';
-var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption: only the person's answer, or a full reversal by revert, does.`;
+var ASSUMPTION_ANSWER_STEPS = `To confirm one, record verdict "holds" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption; the person's answer does.`;
 function record(value) {
   return value !== null && typeof value === "object" ? value : undefined;
 }

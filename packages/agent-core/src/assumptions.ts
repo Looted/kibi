@@ -579,7 +579,7 @@ export function assumptionRollbackText(record: Assumption): string {
   const kept =
     record.snapshotBlob === undefined
       ? ""
-      : " (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)";
+      : " (putting the copy back does not close the assumption; the person's answer does)";
   return `${rollbackSteps(record)}${kept}`;
 }
 
@@ -629,7 +629,7 @@ export const ASSUME_AND_CARRY_ON =
 
 /** How the person answers an open assumption. */
 export const ASSUMPTION_ANSWER_STEPS =
-  "To confirm one, record verdict \"holds\" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption: only the person's answer, or a full reversal by revert, does.";
+  "To confirm one, record verdict \"holds\" with kb_review_firm_edit and the person's words where the rule stays, or supersede the requirement with kb_supersede citing them; record their words on a Kibi level or required_evidence change with kibi signoff --approve; approve an unapproved requirement by recording origin.approved_by; to reverse one, roll its work back. Where Kibi kept a copy of the file, putting that copy back does not close the assumption; the person's answer does.";
 
 function record(value: unknown): Record<string, unknown> | undefined {
   // rationale: every field read from a value that is no object is undefined,

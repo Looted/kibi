@@ -1224,6 +1224,21 @@ describe("whether a kept copy's changes are all gone", () => {
     expect(gone(added)).toBe(false);
   });
 
+  for (const [what, line] of [
+    ["a blank line", ""],
+    ["a brace", "}"],
+  ] as const)
+    test(`is not so while ${what} the copy inserted is still there`, () => {
+      const inserted = BASE.replace("b\n", `b\n${line}\n`);
+      const blob = keep(inserted);
+      git("commit", "-q", "-m", "feat: work", "--", FILE);
+      git("revert", "--no-edit", "HEAD");
+      expect(gone(blob)).toBe(true);
+      // No word tells it apart, so only where it was inserted does.
+      write(FILE, inserted);
+      expect(gone(blob)).toBe(false);
+    });
+
   test("is not told without the start, the copy or the file", () => {
     const blob = keep("a\nb work\nc\nd\n");
     write(FILE, BASE);
@@ -1297,7 +1312,7 @@ describe("reverting commits of work taken with a kept copy", () => {
     write(FILE, W1);
     expect(assumptionReversed(root, taken)).toBe(false);
     expect(assumptionRollbackText(taken)).toBe(
-      "undo the uncommitted edit (putting the copy back does not close the assumption: only the person's answer, or a full reversal by revert, does)",
+      "undo the uncommitted edit (putting the copy back does not close the assumption; the person's answer does)",
     );
   });
 });
