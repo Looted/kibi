@@ -825,3 +825,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1285569e9fbc
+  - type: implements
+    from: SYM-diagnostic-log-path-resolve-diagnostic-usage-log-path
+    to: REQ-diagnostic-mode-kibi-send-usage-rows
+    created_at: 2027-01-01T10:17:55.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91d2fd731c1a
+  - type: covered_by
+    from: SYM-diagnostic-log-path-resolve-diagnostic-usage-log-path
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:26:41.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-035008eb305d

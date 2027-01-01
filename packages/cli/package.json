@@ -179,6 +179,10 @@
       "types": "./dist/public/telemetry-remediation.d.ts",
       "default": "./dist/public/telemetry-remediation.js"
     },
+    "./search-usage": {
+      "types": "./dist/public/search-usage.d.ts",
+      "default": "./dist/public/search-usage.js"
+    },
     "./diagnostic-usage": {
       "types": "./dist/public/diagnostic-usage.d.ts",
       "default": "./dist/public/diagnostic-usage.js"

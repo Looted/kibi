@@ -49,7 +49,7 @@ Every event also carries:
 
 Kibi never sends source code, file paths, file names, search queries, entity ids or titles, requirement text, KB content, error messages, repository or branch names, or anything else you typed. Events don't create PostHog person profiles, and GeoIP lookup is disabled.
 
-The detailed diagnostic log that `KIBI_DIAGNOSTIC_MODE` writes to `.kb/usage.log` is separate. It stays in your workspace and is never sent.
+The detailed diagnostic log that `KIBI_DIAGNOSTIC_MODE` writes to `.kb/usage.log` (or to the folder `KIBI_DIAGNOSTIC_DIR` names) is separate. It stays on your machine or in that folder and is never sent.
 
 ## How it is sent
 

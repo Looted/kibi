@@ -1518,3 +1518,45 @@ describe("a card row says its text once", () => {
     expect(withoutFieldsOfLine(row).entity.firmness).toBe("default");
   });
 });
+
+describe("executeSearch trace for the usage row", () => {
+  test("is filled from decision search, its provider and its query", async () => {
+    const calls = decisionFakes({
+      cards: [card("REQ-1")],
+      seeds: [seed("REQ-1")],
+    });
+    rankerFake();
+    const searchTrace: Loose = {};
+    await search(
+      { query: "  login  " },
+      context({ ensurePlugins, searchTrace }),
+    );
+    const candidates = [{ id: "REQ-1", fusedRank: 1 }];
+    calls.found.mock.calls[0]?.[1].trace(candidates);
+    expect(searchTrace).toStrictEqual({
+      anchorFiles: [],
+      normalizedQuery: "login",
+      hintsProvider: "p",
+      candidates,
+    });
+  });
+
+  test("of a typed search names the query and the anchored files", async () => {
+    spy(entities, "loadSearchCandidates").mockResolvedValue([]);
+    spy(ranking, "rankEntities").mockResolvedValue([]);
+    const searchTrace: Loose = {};
+    await search(
+      {
+        query: " login ",
+        type: "test",
+        rankingMode: "legacy",
+        sourceLocations: [{ path: "src/a.ts" }],
+      },
+      context({ searchTrace }),
+    );
+    expect(searchTrace).toStrictEqual({
+      normalizedQuery: "login",
+      anchorFiles: ["src/a.ts"],
+    });
+  });
+});

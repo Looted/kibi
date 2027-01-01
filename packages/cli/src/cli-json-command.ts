@@ -20,6 +20,7 @@ import {
   diagnosticEnvOptIn,
 } from "./public/diagnostic-usage.js";
 import type { OperationName } from "./public/operations/types.js";
+import type { SearchTrace } from "./public/search-usage.js";
 import { createCliRuntime } from "./runtime/cli-runtime.js";
 import {
   noteCliErrorCategory,
@@ -200,6 +201,8 @@ export async function runJsonInvocation(
   const inputIssues = prepared.valid ? undefined : prepared.issues;
   const telemetry = prepared.valid ? (prepared.telemetry ?? null) : null;
   const runtime = createCliRuntime({ workspaceRoot });
+  const searchTrace: SearchTrace | undefined =
+    diagnostic && invocation.operationName === "kb_search" ? {} : undefined;
   let result: Awaited<ReturnType<typeof executeProtocolOperation>>;
   try {
     result = await withConsoleOnStderr(async () => {
@@ -220,6 +223,7 @@ export async function runJsonInvocation(
       } catch (error) {
         return openFailureResult(invocation.operationName, spec, error);
       }
+      if (searchTrace) Object.assign(context, { searchTrace });
       const executed = await executeProtocolOperation(
         invocation.operationName,
         input,
@@ -257,6 +261,7 @@ export async function runJsonInvocation(
       startedAt,
       status: result.exitCode === 0 ? "success" : "error",
       result: structuredResult(result.stdout),
+      ...(searchTrace ? { searchTrace } : {}),
       ...(result.exitCode === 0 || result.stderr === undefined
         ? {}
         : { error: resultErrorText(result.stdout, result.stderr) }),

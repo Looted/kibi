@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5eb66f01d51d
+  - type: assumes
+    from: SCEN-NEG-diagnostic-run-logs-shared-file
+    to: FACT-NEG-diagnostic-log-shared-run-file
+    created_at: 2027-01-01T10:21:37.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae612f2eca6d
+  - type: verified_by
+    from: SCEN-NEG-diagnostic-run-logs-shared-file
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:21:37.615Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8992dc7b83c5

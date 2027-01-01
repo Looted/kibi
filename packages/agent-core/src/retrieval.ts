@@ -458,6 +458,26 @@ export type RetrievalContext = Readonly<{
   vectorWeight?: number;
   /** Only decisions of these types are returned (default: both). */
   types?: readonly DecisionCardData["type"][];
+  /**
+   * Told how the leading candidates were ranked, best fused rank first.
+   * Listening changes nothing in the result.
+   */
+  trace?: (candidates: readonly RankedCandidate[]) => void;
+}>;
+
+/** How one decision was ranked, reported to `RetrievalContext.trace`. */
+export type RankedCandidate = Readonly<{
+  id: string;
+  /** Rank by the question's words (BM25), 1 first; absent when unmatched. */
+  bm25Rank?: number;
+  /** Rank by meaning, 1 first; absent without a meaning ranking or score. */
+  meaningRank?: number;
+  /** Rank after the rankings are fused, before scope, status and file weights. */
+  fusedRank: number;
+  /** Rank after those weights, before look-alikes fold; 1 first. */
+  finalRank: number;
+  /** A file in play that the decision is linked to, or one beside it, raised it. */
+  anchored: boolean;
 }>;
 
 export type DecisionCard = Readonly<{
@@ -521,6 +541,8 @@ const TIE_EPSILON = 1e-12;
 const RELEVANCE_SLOT = 2;
 /** Rankings fused: each list contributes at most this many candidates. */
 const MAX_LIST = 300;
+/** Candidates `RetrievalContext.trace` is told about, at most. */
+const TRACE_LIMIT = 30;
 /** Near-identical titles share at least this share of their signal words. */
 const DUPLICATE_SIMILARITY = 0.8;
 /** Only the leading rows fold look-alikes: deeper rows are never shown. */
@@ -656,19 +678,23 @@ export function retrieve(
 
   const questionTokens = signalTokens(context.text ?? "");
   const lists: number[][] = [];
+  let wordList: readonly number[] = [];
+  let meaningList: readonly number[] = [];
   let questionScores: Scored = new Map();
   let questionIdf = new Map<string, number>();
   if (questionTokens.length > 0) {
     const ranked = bm25(index, questionTokens);
     questionScores = ranked.scores;
     questionIdf = ranked.idf;
-    lists.push(order(index, questionScores));
+    wordList = order(index, questionScores);
+    lists.push(wordList as number[]);
   }
   const weights = new Map<readonly number[], number>();
   if (context.vectorScores) {
     const list = order(index, context.vectorScores.entries());
     weights.set(list, context.vectorWeight ?? 1);
     lists.push(list);
+    meaningList = list;
   }
   if (edits.length > 0) {
     lists.push(order(index, bm25(index, signalTokens(editText(edits))).scores));
@@ -697,6 +723,7 @@ export function retrieve(
     card: number;
     score: number;
     authored: boolean;
+    anchored: boolean;
     evidence: string[];
   }> = [];
   for (const [position, base] of fused) {
@@ -741,6 +768,7 @@ export function retrieve(
       card: position,
       score: score * (1 + boost),
       authored,
+      anchored: boost > 0,
       evidence,
     });
   }
@@ -773,6 +801,34 @@ export function retrieve(
         scored.splice(RELEVANCE_SLOT - 1, 0, entry);
       }
     }
+  }
+
+  if (context.trace) {
+    const rankOf = (list: readonly number[], card: number) =>
+      list.indexOf(card) + 1 || undefined;
+    const fusedOrder = [...scored]
+      .sort(
+        (a, b) =>
+          (fused.get(b.card) as number) - (fused.get(a.card) as number) ||
+          a.card - b.card,
+      )
+      .map((entry) => entry.card);
+    const finalOrder = scored.map((entry) => entry.card);
+    context.trace(
+      fusedOrder.slice(0, TRACE_LIMIT).map((position, at) => {
+        const bm25Rank = rankOf(wordList, position);
+        const meaningRank = rankOf(meaningList, position);
+        const finalRank = finalOrder.indexOf(position) + 1;
+        return {
+          id: (index.cards[position] as DecisionCardData).id,
+          ...(bm25Rank === undefined ? {} : { bm25Rank }),
+          ...(meaningRank === undefined ? {} : { meaningRank }),
+          fusedRank: at + 1,
+          finalRank,
+          anchored: (scored[finalRank - 1] as (typeof scored)[number]).anchored,
+        };
+      }),
+    );
   }
 
   // Collapse: replaced decisions into their successor, near-identical ones

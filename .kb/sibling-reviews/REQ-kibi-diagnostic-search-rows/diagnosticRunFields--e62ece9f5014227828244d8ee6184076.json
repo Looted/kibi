@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "diagnosticRunFields",
+  "verdict": "holds",
+  "testId": "TEST-diagnostic-search-rows",
+  "note": "It puts run_kind on every row, normal when the variable gives none.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:6d3ac97005324f6c34d51b0964fa4b99784bf9f080649f4b4a0cf38b6f80bb2f",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

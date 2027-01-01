@@ -462,3 +462,39 @@ describe("decision search", () => {
     }
   });
 });
+
+describe("searchDecisions trace", () => {
+  const query = "how long is a decision card line";
+
+  test("adds each candidate's meaning score and changes nothing", async () => {
+    const meaning = async (
+      _query: string,
+      entities: readonly SearchHintsEntity[],
+    ) => new Map(entities.map((entity) => [entity.id, 0.5]));
+    let candidates: readonly { id: string; meaningScore?: number }[] = [];
+    const traced = await searchDecisions(workspace, {
+      query,
+      meaning,
+      trace: (seen) => {
+        candidates = seen;
+      },
+    });
+    expect(traced).toStrictEqual(
+      await searchDecisions(workspace, { query, meaning }),
+    );
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates[0]?.meaningScore).toBe(0.5);
+  });
+
+  test("has no meaning score without a meaning ranking", async () => {
+    let candidates: readonly { meaningScore?: number }[] = [];
+    await searchDecisions(workspace, {
+      query,
+      trace: (seen) => {
+        candidates = seen;
+      },
+    });
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates.every((entry) => !("meaningScore" in entry))).toBe(true);
+  });
+});

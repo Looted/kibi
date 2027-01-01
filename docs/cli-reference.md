@@ -14,7 +14,7 @@ kibi query --input request.json
 printf '%s\n' '{"query":"login","limit":10}' | kibi search --input -
 ```
 
-The input root must be a JSON object that matches the corresponding operation schema. In JSON mode, do not also pass business flags or positional arguments; mixed input is rejected. Optional `_diagnostic_telemetry` is transport metadata and is removed before business-schema validation. Add the global `--diagnostic-mode` flag to append the operation outcome to `.kb/usage.log`; supplied opaque `session_id` and `actor_id` fields are preserved for workflow correlation.
+The input root must be a JSON object that matches the corresponding operation schema. In JSON mode, do not also pass business flags or positional arguments; mixed input is rejected. Optional `_diagnostic_telemetry` is transport metadata and is removed before business-schema validation. Add the global `--diagnostic-mode` flag to append the operation outcome to `.kb/usage.log` (or, with `KIBI_DIAGNOSTIC_DIR` set, to this run's file in that folder; `KIBI_DIAGNOSTIC_RUN_KIND` labels the rows. See the [diagnostic usage log](mcp-reference.md#diagnostic-usage-log-opt-in)); supplied opaque `session_id` and `actor_id` fields are preserved for workflow correlation.
 
 | Operation | Dedicated CLI route |
 | --- | --- |
@@ -1458,7 +1458,7 @@ kibi usage-metrics [--format json|table] [--limit N] [--require-acceptance]
 ```
 
 **Behavior:**
-- Reads `.kb/usage.log` from the current repository
+- Reads `.kb/usage.log` from the current repository, or this run's file when diagnostic mode is on and `KIBI_DIAGNOSTIC_DIR` is set
 - Summarizes tool usage, branch activity, and success/error outcomes
 - Reports telemetry completeness and zero-result rates
 - Shows `kb_check` violation trend entries and grouped `kb_upsert` error categories

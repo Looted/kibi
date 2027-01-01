@@ -685,3 +685,116 @@ describe("decision coverage", () => {
     expect(decisionCoverage(index, "the of and", "REQ-a")).toBe(0);
   });
 });
+
+describe("retrieve trace", () => {
+  const { entities, edges } = store();
+  const index = buildRetrievalIndex(entities, edges, { fileExists });
+  const context = {
+    text: "how many tags can an organization create",
+    paths: ["src/orgs/orgs.usecases.ts"],
+  };
+  const traced = (extra: Parameters<typeof retrieve>[1]) => {
+    const calls: Parameters<
+      NonNullable<Parameters<typeof retrieve>[1]["trace"]>
+    >[0][] = [];
+    const result = retrieve(index, {
+      ...extra,
+      trace: (candidates) => calls.push(candidates),
+    });
+    expect(calls).toHaveLength(1);
+    return { result, candidates: calls[0] ?? [] };
+  };
+
+  test("reports how each candidate was ranked without changing the result", () => {
+    const vectorScores = index.cards.map((card) =>
+      card.id === "REQ-tag-trim" ? 0.9 : 0,
+    );
+    const { result, candidates } = traced({ ...context, vectorScores });
+    expect(result).toStrictEqual(retrieve(index, { ...context, vectorScores }));
+    expect(candidates.map((candidate) => candidate.fusedRank)).toEqual(
+      candidates.map((_, at) => at + 1),
+    );
+    const byId = new Map(candidates.map((entry) => [entry.id, entry]));
+    expect(byId.get("REQ-tag-trim")?.meaningRank).toBe(1);
+    expect(byId.get("REQ-tag-cap")?.meaningRank).toBeUndefined();
+    expect(byId.get("REQ-tag-cap")?.bm25Rank).toBe(1);
+    // Only the card linked to the file in play was raised by it.
+    expect(
+      candidates.filter((entry) => entry.anchored).map((entry) => entry.id),
+    ).toEqual(["REQ-org-cap"]);
+    expect([...candidates].map((entry) => entry.finalRank).sort()).toEqual(
+      candidates.map((_, at) => at + 1).sort(),
+    );
+  });
+
+  test("orders candidates with equal fused scores the same way each time", () => {
+    const twins = buildRetrievalIndex(
+      [
+        req("REQ-alpha", "Quota limit for teams", { firmness: "firm" }),
+        req("REQ-beta", "Quota limit for every team of an organization", {
+          firmness: "firm",
+        }),
+      ],
+      [],
+    );
+    let byWords: string[] = [];
+    retrieve(twins, {
+      text: "quota limit",
+      trace: (candidates) => {
+        byWords = candidates.map((entry) => entry.id);
+      },
+    });
+    // The meaning list reverses the word list, so the two fused scores tie.
+    const vectorScores = twins.cards.map((card) =>
+      card.id === byWords[1] ? 0.9 : 0.8,
+    );
+    const run = () => {
+      let ids: string[] = [];
+      retrieve(twins, {
+        text: "quota limit",
+        vectorScores,
+        trace: (candidates) => {
+          ids = candidates.map((entry) => entry.id);
+        },
+      });
+      return ids;
+    };
+    expect(run()).toEqual(run());
+    expect([...run()].sort()).toEqual(["REQ-alpha", "REQ-beta"]);
+  });
+
+  test("leaves the word rank out of a candidate no word matched", () => {
+    const vectorScores = index.cards.map((card) =>
+      card.id === "REQ-fresh" ? 0.9 : 0,
+    );
+    const { candidates } = traced({ text: "zebra", vectorScores });
+    expect(candidates).toEqual([
+      {
+        id: "REQ-fresh",
+        meaningRank: 1,
+        fusedRank: 1,
+        finalRank: 1,
+        anchored: false,
+      },
+    ]);
+  });
+
+  test("reports the thirty leading candidates at most", () => {
+    const many = buildRetrievalIndex(
+      Array.from({ length: 40 }, (_, at) =>
+        req(`REQ-limit-${at}`, `Quota limit number ${at}`, {
+          firmness: "firm",
+        }),
+      ),
+      [],
+    );
+    let seen = 0;
+    retrieve(many, {
+      text: "quota limit",
+      trace: (candidates) => {
+        seen = candidates.length;
+      },
+    });
+    expect(seen).toBe(30);
+  });
+});

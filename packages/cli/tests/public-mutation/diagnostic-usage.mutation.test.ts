@@ -614,6 +614,7 @@ describe("appendCliDiagnosticUsage", () => {
       error_message: "boom",
       telemetry_status: "missing",
       result_summary: "kb_status completed",
+      run_kind: "normal",
     });
     const second = JSON.parse(lines[1] as string);
     expect(second.request_id).toMatch(/^cli-[0-9a-f-]{36}$/);

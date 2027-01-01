@@ -713,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5679212f96ed
+  - type: verified_by
+    from: SCEN-diagnostic-search-rows
+    to: TEST-diagnostic-search-rows
+    created_at: 2027-01-01T10:21:52.774Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3560d2e81a14

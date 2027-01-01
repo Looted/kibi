@@ -197,6 +197,7 @@ describe("appendHookUsage", () => {
       kb_operation: "kb_query",
       kb_used_before: false,
       status: "success",
+      run_kind: "normal",
     });
     expect(sparse).toMatchObject({
       package_version: null,

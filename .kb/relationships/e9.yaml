@@ -874,3 +874,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1addc4de4a98
+  - type: constrains
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: FACT-SUBJECT-kibi-diagnostic-usage-log
+    created_at: 2027-01-01T10:20:55.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe4f7a67262a
+  - type: requires_property
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: FACT-PROP-diagnostic-log-runs-per-file
+    created_at: 2027-01-01T10:20:55.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2672b1b4c4cb
+  - type: specified_by
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: SCEN-diagnostic-run-logs
+    created_at: 2027-01-01T10:21:39.423Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-380c5a373f6a
+  - type: specified_by
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: SCEN-NEG-diagnostic-run-logs-shared-file
+    created_at: 2027-01-01T10:21:39.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f0f472ae3a9
+  - type: verified_by
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T10:21:39.516Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f453342d51f7

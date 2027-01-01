@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/decision-search.ts",
   "symbol": "searchDecisions",
   "verdict": "keeps",
-  "note": "Only the related-by-meaning list filter rose to 0.27; ranking of decisions, crediting, row types and exposed scores and weak states are untouched.",
+  "note": "Only adds an optional trace listener; ranking, cards and weak states are computed as before.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:ccecba9a0ac336157f90bf37b097e75fb200857b8d23e28662e3f20d7a6ea0d2",
-  "startLine": 271,
-  "endLine": 397,
-  "codeLines": 120,
-  "recordedAt": "2026-12-25T09:37:09.612Z"
+  "codeHash": "sha256:4fb950d34c96f1bf980a964145785bca892421c7f23525cc155fb4e214e11095",
+  "importsHash": "sha256:b669ec8b030513d1247c51f3d5f6c64694bf10f78921d082df944edcf5e270e7",
+  "startLine": 288,
+  "endLine": 431,
+  "codeLines": 137,
+  "recordedAt": "2027-01-01T10:29:47.186Z"
 }

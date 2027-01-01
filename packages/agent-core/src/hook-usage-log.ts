@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
-import path from "node:path";
 
+import {
+  appendDiagnosticLine,
+  diagnosticRunFields,
+  resolveDiagnosticUsageLogPath,
+} from "./diagnostic-log-path.js";
 import { hostKbOperation } from "./kb-mcp-tools.js";
 import { classifyPath } from "./path-policy.js";
 import { kibiSkillLoad } from "./telemetry-signals.js";
@@ -25,8 +29,8 @@ import {
  * only afterwards; the telemetry acceptance report turns that into the
  * `lookup_before_first_edit` metric.
  *
- * Rows go to the same `.kb/usage.log` as MCP and CLI rows, tagged
- * `interface: "hook"`, so the existing ignore rule covers them. They are
+ * Rows go to the same log as MCP and CLI rows (`.kb/usage.log`, or the run's
+ * file under `KIBI_DIAGNOSTIC_DIR`), tagged `interface: "hook"`. They are
  * written only when the operator opted in with `KIBI_DIAGNOSTIC_MODE`, the
  * same signal the MCP server and CLI honor; installing a plugin never
  * enables them.
@@ -142,9 +146,14 @@ export function appendHookUsage(
     duration_ms: finishedAt.getTime() - row.startedAt.getTime(),
   };
   try {
-    const logPath = path.join(row.workspaceRoot, ".kb", "usage.log");
-    fs.mkdirSync(path.dirname(logPath), { recursive: true });
-    fs.appendFileSync(logPath, `${JSON.stringify(record)}\n`);
+    appendDiagnosticLine(
+      resolveDiagnosticUsageLogPath(row.workspaceRoot, env),
+      `${JSON.stringify({
+        ...record,
+        ...diagnosticRunFields(row.workspaceRoot, env),
+      })}\n`,
+      env,
+    );
   } catch {
     // Telemetry is best effort and must never disturb the tool call.
   }

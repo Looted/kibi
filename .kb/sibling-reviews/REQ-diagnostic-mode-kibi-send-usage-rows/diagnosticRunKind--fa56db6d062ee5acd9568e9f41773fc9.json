@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "diagnosticRunKind",
+  "verdict": "not_applicable",
+  "note": "It reads the run kind label and has no say in where rows go.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:03aeb9d8a8efa751d5250555373019ff8bcc0daa9e4d5b656a6846ee4e12cf4f",
+  "recordedAt": "2027-01-01T12:26:21.858Z"
+}

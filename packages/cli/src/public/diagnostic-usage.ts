@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  appendDiagnosticLine,
+  diagnosticDirectory,
+  diagnosticRunFields,
+  resolveDiagnosticUsageLogPath,
+} from "@getkibi/agent-core/diagnostic-log-path";
 import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
 import { redactCredentialValues } from "../credential-values.js";
 import {
@@ -13,6 +19,7 @@ import {
   appendPayloadCountField,
   normalizeResultPayload,
 } from "./operations/result-envelope.js";
+import { type SearchTrace, searchUsageFields } from "./search-usage.js";
 
 export interface DiagnosticUsageInput {
   readonly workspaceRoot: string;
@@ -26,6 +33,8 @@ export interface DiagnosticUsageInput {
   readonly error?: string;
   readonly requestId?: string;
   readonly logPath?: string;
+  /** What a kb_search recorded about its ranking, in diagnostic mode. */
+  readonly searchTrace?: SearchTrace;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -294,6 +303,25 @@ export function diagnosticCliHost(
   return detectTelemetryHost(env) ?? "unknown";
 }
 
+/**
+ * The log a command reads back: this run's file under `KIBI_DIAGNOSTIC_DIR`
+ * while diagnostic mode is on, else `.kb/usage.log`.
+ */
+export function currentUsageLogPath(
+  workspaceRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+  argv: readonly string[] = process.argv,
+): string {
+  const on =
+    diagnosticEnvOptIn(env) ||
+    // Set by the MCP server, which may have been opted in by its flag.
+    env.KIBI_MCP_DIAGNOSTIC_MODE === "1" ||
+    argv.includes("--diagnostic-mode");
+  return on && diagnosticDirectory(env) !== undefined
+    ? resolveDiagnosticUsageLogPath(workspaceRoot, env)
+    : path.join(workspaceRoot, ".kb", "usage.log");
+}
+
 function manifestVersion(manifestPath: string): string | null {
   try {
     const parsed: unknown = JSON.parse(String(readFileSync(manifestPath)));
@@ -331,9 +359,8 @@ export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
   const logPath =
     input.logPath ??
     process.env.KIBI_CLI_DIAGNOSTIC_USAGE_LOG_PATH ??
-    path.join(input.workspaceRoot, ".kb", "usage.log");
-  mkdirSync(path.dirname(logPath), { recursive: true });
-  appendFileSync(
+    resolveDiagnosticUsageLogPath(input.workspaceRoot);
+  appendDiagnosticLine(
     logPath,
     // A refused write is logged with its arguments; no secret value is kept.
     `${JSON.stringify(
@@ -356,6 +383,15 @@ export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
               duration_ms: finishedAt.getTime() - input.startedAt.getTime(),
               active_branch: process.env.KIBI_BRANCH ?? null,
               ...(input.error ? { error_message: input.error } : {}),
+              ...diagnosticRunFields(input.workspaceRoot),
+              ...(input.tool === "kb_search"
+                ? searchUsageFields({
+                    workspaceRoot: input.workspaceRoot,
+                    args: input.businessArgs,
+                    result: input.result,
+                    trace: input.searchTrace,
+                  })
+                : {}),
               ...deriveDiagnosticUsageFields(
                 input.tool,
                 input.businessArgs,

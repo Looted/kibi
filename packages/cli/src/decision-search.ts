@@ -21,6 +21,7 @@ import path from "node:path";
 
 import {
   type DecisionCard,
+  type RankedCandidate,
   type RetrievalIndex,
   type RetrievalResult,
   buildRetrievalIndex,
@@ -131,6 +132,13 @@ export type DecisionSearchInput = Readonly<{
   limit?: number;
   offset?: number;
   meaning?: MeaningRanker;
+  /**
+   * Told how the leading candidates were ranked, each with its meaning score
+   * when a meaning ranking answered. Changes nothing in the result.
+   */
+  trace?: (
+    candidates: readonly (RankedCandidate & { meaningScore?: number })[],
+  ) => void;
 }>;
 
 export type MeaningItem = Readonly<{
@@ -314,6 +322,23 @@ export async function searchDecisions(
     limit: offset + Math.max(limit, 1),
     ...(vectorScores ? { vectorScores, vectorWeight: MEANING_WEIGHT } : {}),
     ...(input.types ? { types: input.types } : {}),
+    ...(input.trace
+      ? {
+          trace: (candidates: readonly RankedCandidate[]) => {
+            const scoreById = new Map(
+              index.cards.map((card, at) => [card.id, meaningScores?.[at]]),
+            );
+            input.trace?.(
+              candidates.map((candidate) => {
+                const meaningScore = scoreById.get(candidate.id);
+                return meaningScore === undefined
+                  ? candidate
+                  : { ...candidate, meaningScore };
+              }),
+            );
+          },
+        }
+      : {}),
   });
   const cards = retrieval.cards.slice(offset, offset + limit);
   const shown = new Set(

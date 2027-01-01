@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/cli/src/public/search-usage.ts",
+  "symbol": "kbGitState",
+  "verdict": "not_applicable",
+  "note": "It reads the searched commit and KB state, never the log location.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:4c41fa5f56e8f27768a5b7f6a6ba57e7f5eb4c0ce6aba8bff59eb4b3d4949011",
+  "recordedAt": "2027-01-01T10:29:40.091Z"
+}

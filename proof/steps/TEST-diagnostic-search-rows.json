@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-diagnostic-search-rows",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/mcp/tests/diagnostic-dir-e2e.test.ts"
+    ]
+  ]
+}
