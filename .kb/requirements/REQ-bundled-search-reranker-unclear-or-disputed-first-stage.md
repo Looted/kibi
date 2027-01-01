@@ -6,6 +6,8 @@ required_evidence: tested
 origin:
   kind: agent
   recorded_at: '2027-01-01T10:25:23.239Z'
+  ref: 'Maintainer decision, 2027-01-01T16:07:56Z, on the question "Approve the four rule wordings for the search anchor and fusion fix?": "Approve all four".'
+  approved_by: maintainer
 tags: []
 rationale: Word matches can lead clearly while the decision closest in meaning sits outside the first three cards, so the model reads that answer too; chosen on held-out data, not yet approved by the maintainer. A first stage that is already clear gains nothing from a second opinion on its order, and reordering it risks moving a right answer; the confidence label may still score it.
 semantic_text: The bundled search reranker must reorder by model score only the leading cards of a first stage that is unclear or that the meaning ranking disputes.

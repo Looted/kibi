@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T10:18:59.897Z'
+  ref: 'Maintainer decision, 2027-01-01T16:07:56Z, on the question "Approve the four rule wordings for the search anchor and fusion fix?": "Approve all four".'
+  approved_by: maintainer
 rationale: The first ranking fuses meaning at half weight, so a decision found by meaning alone ranks behind about sixty word matches and never reaches the ten cards a reranker reads. The window was chosen on held-out data.
 semantic_text: When a meaning ranking is fused, kb_search must keep up to three of its ten leading card places for the current decisions closest in meaning that none of the first seven cards shows.
 semantic_inventory_version: kibi.semantic-inventory.v1

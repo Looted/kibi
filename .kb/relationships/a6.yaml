@@ -573,13 +573,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d981d127048
-  - type: assumes
-    from: SCEN-firm-requirement-other-rules-on-code-path
-    to: FACT-PROP-firm-requirement-other-rules-c01
-    created_at: 2026-12-10T16:39:23.298Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d8d18de77f41
   - type: requires_property
     from: REQ-hook-asks-missing-firm-reason
     to: FACT-PROP-hook-asks-missing-firm-reason
@@ -867,3 +860,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7e3adebaa93
+  - type: assumes
+    from: SCEN-firm-requirement-other-rules-on-code-path
+    to: FACT-PROP-firm-requirement-other-rules-c02
+    created_at: 2027-01-01T16:19:45.562Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-471015853e64

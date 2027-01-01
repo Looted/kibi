@@ -55221,7 +55221,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-read-context-other-rule-line
     title: otherRuleLine
     status: active
@@ -55234,7 +55234,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-read-context-other-rules-question
     title: otherRulesQuestion
     status: active
@@ -55247,7 +55247,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-read-context-describe-other-rules
     title: describeOtherRules
     status: active
@@ -55260,7 +55260,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-read-context-other-rule
     title: OtherRule
     status: active
@@ -55273,7 +55273,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-knowledge-index-workspace-knowledge-index
     title: workspaceKnowledgeIndex
     status: active
@@ -55286,7 +55286,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-cli-other-rules-of
     title: otherRulesOf
     status: active
@@ -55301,7 +55301,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-search-result-text-once
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
       - type: implements
         target: REQ-kb-search-result-text-once
   - id: SYM-cli-other-rules
@@ -55316,7 +55316,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
       - type: implements
-        target: REQ-firm-requirement-other-rules-on-code-path
+        target: REQ-firm-requirement-other-rules-unless-abstained
   - id: SYM-agent-core-assumption-text-choose-assumptions
     title: chooseAssumptions
     status: active

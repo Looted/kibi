@@ -496,13 +496,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fac3fec453a2
-  - type: implements
-    from: SYM-cli-other-rules-of
-    to: REQ-firm-requirement-other-rules-on-code-path
-    created_at: 2026-12-10T16:29:04.321Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e245be67c633
   - type: covered_by
     from: SYM-cli-other-rules-of
     to: TEST-firm-requirement-other-rules
@@ -888,3 +881,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-28100e492158
+  - type: implements
+    from: SYM-cli-other-rules-of
+    to: REQ-firm-requirement-other-rules-unless-abstained
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c25ecb43220

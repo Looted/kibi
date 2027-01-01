@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/other-rules.ts",
+  "symbol": "otherRulesOf",
+  "verdict": "not_applicable",
+  "note": "It handles reads of the index and no refused write.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:bd3df3bc2f37c7892c29673316a04612a74780b34e67f40f894dd1d253027065",
+  "recordedAt": "2027-01-01T16:16:36.206Z"
+}

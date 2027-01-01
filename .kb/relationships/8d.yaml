@@ -1042,3 +1042,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c25f3108ba0b
+  - type: constrains
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: FACT-SUBJ-kibi-firm-requirement-result
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6912bc52b071
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: SCEN-firm-requirement-other-rules-on-code-path
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99511fcc82d7
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: SCEN-NEG-firm-requirement-other-rules-extra-field
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c076cad177f7
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: SCEN-NEG-firm-requirement-other-rules-none
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2df9af41bd4e
+  - type: supersedes
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59802787e55c
+  - type: verified_by
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: TEST-firm-requirement-other-rules
+    created_at: 2027-01-01T16:11:12.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-669125c6aa5f
+  - type: requires_property
+    from: REQ-firm-requirement-other-rules-unless-abstained
+    to: FACT-PROP-firm-requirement-other-rules-c02
+    created_at: 2027-01-01T16:13:06.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-afd924828a86

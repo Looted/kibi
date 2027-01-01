@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T09:55:47.979Z'
+  ref: 'Maintainer decision, 2027-01-01T16:07:56Z, on the question "Approve the four rule wordings for the search anchor and fusion fix?": "Approve all four".'
+  approved_by: maintainer
 rationale: Callers name the files they work on in few searches. In an offline replay, anchoring on files edited before the search too raised governing coverage by 4.6 to 7.5 points with no false governing answer, while adding files only read gave false ones. No session record of edits is shared by every host and by a call without one, so the uncommitted changes against HEAD stand for them.
 semantic_text: The search confidence label must also read the links of the files with uncommitted edits in the workspace.
 semantic_inventory_version: kibi.semantic-inventory.v1

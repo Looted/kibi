@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2027-01-01T11:22:37.410Z'
+  ref: 'Maintainer decision, 2027-01-01T16:07:56Z, on the question "Approve the four rule wordings for the search anchor and fusion fix?": "Approve all four".'
+  approved_by: maintainer
 rationale: Its cards are hints found by meaning alone, so no requirement is shown as governing and there is nothing to ask about.
 semantic_text: An abstained kb_search must not ask the person about the requirements linked to the cards it lists.
 semantic_inventory_version: kibi.semantic-inventory.v1
