@@ -26,17 +26,17 @@ id: TEST-proof-source-path-dangling-rule
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a0f67f8a994cd987eecd35b7
+    receipt_id: PR-6e7e517e54248408bea55b30
     test_id: TEST-proof-source-path-dangling-rule
     scope: unit
     outcome: passed
-    code_snapshot: 2aa1504a66155e972dff70a9a2b65629ef702acc7658dbce8fe4a2d1948d64bf
+    code_snapshot: 53a95130eeca7aa3b1659b229f1819e22534f27b9e8b6c9b3c25e2ea2eead38f
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2027-01-01T17:53:37.275Z'
-    finished_at: '2027-01-01T17:56:10.286Z'
-    artifact_digest: a72435e6231eb290ea1d0e7490469353d5c55e85bf66f38e0137f502d9d14b38
+    started_at: '2027-01-01T20:12:25.356Z'
+    finished_at: '2027-01-01T20:17:01.885Z'
+    artifact_digest: cb387b6b9fa73b1d3fecc7d5c3530c43b71f52d1bf279ca60555de046f477879
     contract_hash: b4fafd8920e32f5af7ec2567a5eb18126d9345b044e83326f6270c7edaed6e50
-    binding_hash: 4f60dd77947ba10c683a12ddaac2b6accecd98aac76368fbb68fd8a8798987e6
+    binding_hash: 05eb6be3f2057ceb4e840bc852307e2d20eb98dbea9f4b643fe223cbb4f1dbae
     fingerprint: d516889059d84de040fd1e12666e8651b12fa3b5c0d7c49642364cdf57d83b0a
     fingerprint_components:
       contract: b4fafd8920e32f5af7ec2567a5eb18126d9345b044e83326f6270c7edaed6e50

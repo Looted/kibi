@@ -545,6 +545,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4e1fb7d1618f
+  - type: verified_by
+    from: REQ-schema-read-git-tree-take-migrations
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:17:16.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86799b267ce9
+  - type: requires_property
+    from: REQ-schema-read-git-tree-take-migrations
+    to: FACT-kibi-schema-tree-read-sources-only-that-tree
+    created_at: 2027-01-01T01:20:09.104Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee23c85509cd
+  - type: requires_property
+    from: REQ-schema-read-git-tree-take-migrations
+    to: FACT-kibi-schema-tree-read-refused-unless-whole
+    created_at: 2027-01-01T01:20:09.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-904d347c3b53
+  - type: specified_by
+    from: REQ-schema-read-git-tree-take-migrations
+    to: SCEN-kibi-schema-tree-read
+    created_at: 2027-01-01T01:20:09.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83ab094f798a
+  - type: specified_by
+    from: REQ-schema-read-git-tree-take-migrations
+    to: SCEN-NEG-kibi-schema-tree-read
+    created_at: 2027-01-01T01:33:47.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5454a971ba2
+  - type: constrains
+    from: REQ-schema-read-git-tree-take-migrations
+    to: FACT-SUBJ-kibi-schema-tree
+    created_at: 2027-01-01T01:33:47.159Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a055555331f
   - type: covered_by
     from: SYM-bands-knowledge-base-stats
     to: TEST-search-confidence-bands

@@ -74,6 +74,7 @@ import { KbRejection } from "../../cli-errors.js";
 import { originKind } from "../../decision-firmness.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
+import { schemaObjectCode } from "../../schema-objects/object-code.js";
 import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import { readBaseSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import {
@@ -246,6 +247,8 @@ export type ReviewFirmEditDeps = {
   siblingKnowledge?: SiblingReviewDeps["knowledge"];
   /** The files the change renames (see `readReviewRenames`). */
   siblingRenames?: NonNullable<SiblingReviewDeps["renames"]>;
+  /** The definition hash of a schema object a record names. */
+  schemaObject?: typeof schemaObjectCode;
   now: () => Date;
 };
 
@@ -366,6 +369,7 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   changedGate: runChangedGate,
   siblingKnowledge: readReviewKnowledge,
   siblingRenames: readReviewRenames,
+  schemaObject: schemaObjectCode,
   now: () => new Date(),
 };
 
@@ -499,9 +503,41 @@ async function reviewedCode(input: {
   name: string;
   content: string | undefined;
   deps: ReviewFirmEditDeps;
+  staged: boolean;
 }): Promise<ReviewedCode> {
   const { workspaceRoot, requirementId, sourceFile, name, content, deps } =
     input;
+  const object = await deps.schemaObject?.(
+    workspaceRoot,
+    sourceFile,
+    name,
+    input.staged,
+  );
+  // A schema object's code is its definition, which no line of a file holds.
+  if (object !== undefined) {
+    const link = { sourceFile, name, requirementId };
+    const removed = {
+      codeHash: FIRM_EDIT_REMOVED_CODE_HASH,
+      startLine: 0,
+      endLine: 0,
+    };
+    if (
+      linkingRecord(readImpactManifestResults(workspaceRoot), link) ===
+      undefined
+    ) {
+      if (linkingRecord(deps.headKnowledge(workspaceRoot), link) !== undefined)
+        return removed;
+      refuse(
+        `${name} in ${sourceFile} does not implement ${requirementId}.`,
+        "symbol",
+      );
+    }
+    if (typeof object === "string")
+      refuse(`${name} in ${sourceFile} cannot be reviewed: ${object}`);
+    return object.hash === undefined
+      ? removed
+      : { ...removed, codeHash: object.hash };
+  }
   const declared =
     content === undefined
       ? []
@@ -774,6 +810,7 @@ async function planReceipt(
     name,
     content,
     deps,
+    staged,
   });
   const note = entry.note.trim();
   if (note === "")
@@ -2079,6 +2116,7 @@ async function planSiblingReviews(
           knowledge: deps.siblingKnowledge,
           baseKnowledge: deps.headKnowledge,
           renames: deps.siblingRenames,
+          schemaObject: deps.schemaObject,
         },
         recordedAt,
         staged,

@@ -711,6 +711,27 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-7f9254c3bfe8
   - type: implements
+    from: SYM-read-tree-reader
+    to: REQ-schema-read-git-tree-take-migrations
+    created_at: 2027-01-01T01:17:23.779Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eac283fe4e0a
+  - type: covered_by
+    from: SYM-read-tree-reader
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:17:23.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af2fc8b8d3b3
+  - type: covered_by
+    from: SYM-read-tree-reader
+    to: TEST-kibi-schema-object-review
+    created_at: 2027-01-01T13:58:40.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b35616046e0b
+  - type: implements
     from: SYM-index-may-download
     to: REQ-search-rerank-model-pin
     created_at: 2026-12-30T10:34:23.326Z

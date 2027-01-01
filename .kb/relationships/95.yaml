@@ -300,3 +300,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5f10c13e347
+  - type: executable_for
+    from: SYM-schema-stub-reads
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:22:58.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-871db65022ce

@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-schema-tree-read",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/schema-objects/tree-plugin.test.ts",
+      "./packages/cli/tests/schema-objects/tree.test.ts",
+      "./packages/cli/tests/schema-objects/read.test.ts"
+    ]
+  ]
+}
