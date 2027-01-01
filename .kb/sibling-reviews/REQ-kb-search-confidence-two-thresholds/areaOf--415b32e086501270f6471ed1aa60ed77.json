@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "areaOf",
+  "verdict": "not_applicable",
+  "note": "Returns an area name from a key, with no score feature, probability or band involved.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:4f7e7d549cf70cbc6d921dcf89f05d285107f0b29317e0049917edfd0710177a",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

@@ -636,6 +636,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3460802a184f
+  - type: covered_by
+    from: SYM-bands-band
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T10:48:32.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52b27e9ade1a
   - type: validates
     from: TEST-kibi-planned-symbol-link
     to: SCEN-kibi-planned-symbol-link
@@ -650,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e582c9253eb7
+  - type: implements
+    from: SYM-bands-band
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:42.722Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12d99f7df44c

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "knowledgeBaseStats",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Returns nothing under ten scores, which leaves the frozen prior until usable knowledge base scores exist, as the parent says.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:00a85663ddf3645e5bc9aa98b45e722cb32038e4ea778d42f5cd5980a31157d8",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

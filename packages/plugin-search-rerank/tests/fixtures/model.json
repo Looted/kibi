@@ -1,0 +1,9 @@
+{
+  "query": "does a slow provider block the search?",
+  "documents": [
+    "Search hints are on by default.",
+    "A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. A provider that fails leaves the order as it is. ",
+    ""
+  ],
+  "logits": [-4.706455230712891, -5.057841777801514, -5.567566394805908]
+}

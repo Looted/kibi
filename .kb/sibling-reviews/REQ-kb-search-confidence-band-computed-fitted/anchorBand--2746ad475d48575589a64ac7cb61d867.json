@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-fitted",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "anchorBand",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-anchor",
+  "note": "It only raises a band already computed from the fitted parameters and null scores; the proposed rewording of the sibling names this step.",
+  "statementHash": "sha256:a33a7b820dd7dc57615b814a3135f7a73760be54aa1a90f0bc648bb2c88cc680",
+  "codeHash": "sha256:d214d8fce8ac2ddbffb8e2c77fb1dfd750ed0238e02275a3dbaa1da906ce999b",
+  "recordedAt": "2026-12-31T11:20:15.243Z"
+}

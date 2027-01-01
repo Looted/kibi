@@ -601,6 +601,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-80af67446bff
+  - type: covered_by
+    from: SYM-decision-search-rerank-requirements
+    to: TEST-search-rerank-order
+    created_at: 2026-12-31T10:45:58.523Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88afb0b6deaa
+  - type: implements
+    from: SYM-decision-search-rerank-requirements
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T12:12:41.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f35c0115d2c
   - type: requires_rule
     from: REQ-multilingual-language-catalog
     to: FACT-RULE-FAE57094F7AE6F74

@@ -524,6 +524,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-04f063b70f8a
+  - type: verified_by
+    from: REQ-search-rerank-plugin-unpack-onnx-runtime
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:14:02.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-044c93c50d11
+  - type: constrains
+    from: REQ-search-rerank-plugin-unpack-onnx-runtime
+    to: FACT-search-rerank-onnx-runtime-subject
+    created_at: 2026-12-30T18:16:56.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-241c5db16093
+  - type: requires_property
+    from: REQ-search-rerank-plugin-unpack-onnx-runtime
+    to: FACT-search-rerank-runtime-pin
+    created_at: 2026-12-30T18:16:56.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-944979a3a3a0
+  - type: specified_by
+    from: REQ-search-rerank-plugin-unpack-onnx-runtime
+    to: SCEN-search-rerank-runtime-pin
+    created_at: 2026-12-30T18:16:56.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3fcc70c0e62
+  - type: specified_by
+    from: REQ-search-rerank-plugin-unpack-onnx-runtime
+    to: SCEN-NEG-search-rerank-runtime-pin
+    created_at: 2026-12-30T18:16:56.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91ff01729236
   - type: validates
     from: TEST-cfamily-local-variables-installed
     to: SCEN-cfamily-local-variables-ask-no-record

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-fitted",
+  "sourceFile": "packages/cli/src/search-rerank.ts",
+  "symbol": "searchConfidenceNote",
+  "verdict": "not_applicable",
+  "note": "It only formats a label that was already computed into one sentence.",
+  "statementHash": "sha256:a33a7b820dd7dc57615b814a3135f7a73760be54aa1a90f0bc648bb2c88cc680",
+  "codeHash": "sha256:cc595ce48d3f92e0b291360319f233a8f20604d12cdf0c93c1a89f32455ad10e",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "rerankRequirements",
+  "verdict": "not_applicable",
+  "note": "Builds requirement records only; no score, probability or band passes through it.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:733091713abc9e7e35b98bdf0ee2a9a8a22c8082c71b79fe1aaad0a8931600e4",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}
