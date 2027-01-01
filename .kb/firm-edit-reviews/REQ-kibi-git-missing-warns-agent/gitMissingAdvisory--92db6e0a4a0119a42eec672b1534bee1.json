@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-warns-agent",
+  "sourceFile": "packages/agent-core/src/version-control.ts",
+  "symbol": "gitMissingAdvisory",
+  "verdict": "keeps",
+  "note": "The advisory still says how to restore Git and now names only finishable commands",
+  "statementHash": "sha256:1f90080f973b4c240acade1b60e934376dc794c1bbdc80f072ec7425e56e50af",
+  "codeHash": "sha256:9ae2d6f3dc3c65e86a834378777fa6cdf1eac30ded56e3e2c63982a999a1e90b",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 213,
+  "endLine": 223,
+  "recordedAt": "2027-01-01T16:43:16.726Z"
+}

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import {
   defaultResolveChildCommand,
   gitCommonDirectory,
@@ -184,6 +185,22 @@ describe("gitCommonDirectory", () => {
     const sub = path.join(repo, "sub");
     mkdirSync(sub);
     expect(gitCommonDirectory(sub)).toBe(path.join(repo, ".git"));
+  });
+
+  test("finds a Git installed after the server started", () => {
+    const repo = tempDir();
+    const git = Bun.which("git") as string;
+    spawnSync(git, ["init", "-q", repo]);
+    const savedPath = process.env.PATH;
+    process.env.PATH = tempDir();
+    overrideGitLookup({ locations: () => [git] });
+    try {
+      expect(gitCommonDirectory(repo)).toBe(path.join(repo, ".git"));
+      expect(process.env.PATH).toEndWith(path.dirname(git));
+    } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
   });
 
   test("is null outside a repository", () => {

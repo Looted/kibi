@@ -79974,3 +79974,16 @@ symbols:
         target: TEST-kibi-git-found-outside-path
       - type: implements
         target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-hook-engine-ensure-git-for-kibi-project
+    title: ensureGitForKibiProject
+    status: active
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:43:13.451Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look

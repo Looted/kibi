@@ -43,6 +43,8 @@ export interface GitLookupHost {
 
 const REGISTRY_KEYS = [
   "HKLM\\SOFTWARE\\GitForWindows",
+  // A 32-bit Git for Windows records itself here on 64-bit Windows.
+  "HKLM\\SOFTWARE\\WOW6432Node\\GitForWindows",
   "HKCU\\SOFTWARE\\GitForWindows",
 ];
 
@@ -68,7 +70,42 @@ function registryInstallPath(host: GitLookupHost, key: string): string | null {
   ]);
   // A failed query reads as the text "null", which has no InstallPath line.
   const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(String(output));
-  return match?.[1] ?? null;
+  const installed = match?.[1];
+  if (installed === undefined) return null;
+  // reg.exe writes in the console's OEM code page, so a folder with other than
+  // ASCII letters does not survive being read as UTF-8.
+  return installed.includes("\uFFFD")
+    ? powershellInstallPath(host, root, key)
+    : installed;
+}
+
+/** The same value through PowerShell, asked to answer in UTF-8. */
+function powershellInstallPath(
+  host: GitLookupHost,
+  root: string,
+  key: string,
+): string | null {
+  const hives: Record<string, string> = {
+    HKLM: "HKEY_LOCAL_MACHINE",
+    HKCU: "HKEY_CURRENT_USER",
+  };
+  const value = `Registry::${key.replace(/^HK(?:LM|CU)/, (hive) => hives[hive] as string)}`;
+  const output = host.run(
+    path.win32.join(
+      root,
+      "System32",
+      "WindowsPowerShell",
+      "v1.0",
+      "powershell.exe",
+    ),
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-ItemProperty -LiteralPath '${value}').InstallPath`,
+    ],
+  );
+  return output?.trim() || null;
 }
 
 function* windowsLocations(host: GitLookupHost): Generator<string> {
@@ -111,9 +148,6 @@ export function isExecutableFile(
   }
 }
 
-// rationale: an emptied catch block returns undefined, which both callers read
-// as they read null: no InstallPath line and no version answer.
-// Stryker disable BlockStatement
 function runForOutput(file: string, args: readonly string[]): string | null {
   try {
     return execFileSync(file, [...args], {
@@ -125,12 +159,13 @@ function runForOutput(file: string, args: readonly string[]): string | null {
       // Stryker disable next-line BooleanLiteral
       windowsHide: true,
     });
+    // rationale: an emptied catch block returns undefined, which both callers
+    // read as they read null: no InstallPath line and no version answer.
+    // Stryker disable next-line BlockStatement
   } catch {
     return null;
   }
 }
-
-// Stryker restore BlockStatement
 
 const SYSTEM_HOST: GitLookupHost = {
   platform: process.platform,

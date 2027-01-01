@@ -217,7 +217,7 @@ export function notCheckedLine(): string {
 export function gitMissingAdvisory(branch: string): string {
   return [
     `Git is missing: no git executable is on PATH or in the usual install folders. Kibi read branch '${branch}' from the repository's own files and keeps recording to it.`,
-    "Fix it now. If Git is installed somewhere else, add its folder to PATH and restart this session. If it is not installed, ask the person once whether to install it and, if they agree, install it yourself (Windows: `winget install --id Git.Git -e`; macOS: `brew install git` or `xcode-select --install`; Linux: the distribution's package manager). Kibi finds a Git installed in a usual folder without a restart.",
+    "Fix it now. If Git is installed somewhere else, add its folder to PATH and restart this session. If it is not installed, ask the person once whether to install it and, if they agree, install it yourself where no password or window is needed (Windows: `winget install --id Git.Git -e`; macOS with Homebrew: `brew install git`), and otherwise ask them to (macOS: `xcode-select --install`; Linux: the system's package manager). Kibi finds a Git installed in a usual folder without a restart.",
     `Until then these checks are NOT CHECKED, so never report them as passed or clean: ${notCheckedNames()}.`,
   ].join(" ");
 }

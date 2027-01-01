@@ -1,10 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 
 import kibiOpencodePlugin from "../src/plugin";
+import { resolveCurrentBranch } from "../src/plugin-startup";
 
 const roots: string[] = [];
 const savedPath = process.env.PATH;
@@ -30,9 +32,39 @@ test("loading the plugin finds an installed Git that is not on PATH", async () =
   const empty = tempRoot();
   process.env.PATH = empty;
   const workspace = tempRoot();
+  mkdirSync(path.join(workspace, ".kb"));
+  writeFileSync(path.join(workspace, ".kb", "manifest.json"), "{}");
   await kibiOpencodePlugin({
     directory: workspace,
     worktree: workspace,
   } as never);
   expect(process.env.PATH).toBe(`${empty}${path.delimiter}${installed}`);
+});
+
+test("outside a Kibi project loading the plugin leaves PATH alone", async () => {
+  const installed = tempRoot();
+  const git = path.join(installed, "git");
+  writeFileSync(git, "#!/bin/sh\necho git version 9.9.9\n", { mode: 0o755 });
+  overrideGitLookup({ locations: () => [git] });
+  const empty = tempRoot();
+  const workspace = tempRoot();
+  mkdirSync(path.join(workspace, ".git"));
+  process.env.PATH = empty;
+  await kibiOpencodePlugin({
+    directory: workspace,
+    worktree: workspace,
+  } as never);
+  expect(process.env.PATH).toBe(empty);
+});
+
+test("the branch is read with a Git installed after the host started", () => {
+  const git = Bun.which("git") as string;
+  const workspace = tempRoot();
+  mkdirSync(path.join(workspace, ".kb"));
+  writeFileSync(path.join(workspace, ".kb", "manifest.json"), "{}");
+  execFileSync(git, ["init", "-q", "-b", "topic", workspace]);
+  process.env.PATH = tempRoot();
+  overrideGitLookup({ locations: () => [git] });
+  expect(resolveCurrentBranch(workspace)).toBe("topic");
+  expect(process.env.PATH).toEndWith(path.dirname(git));
 });

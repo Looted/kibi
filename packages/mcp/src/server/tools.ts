@@ -16,6 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 import process from "node:process";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import {
   KB_SCHEMA_NEWER_CODE,
   newerKbSchemaRefusal,
@@ -529,6 +530,9 @@ export function addTool<TProlog>(
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
     recordRoute("mcp", name);
+    // This server lives long: a Git installed since it started is found on
+    // the next call.
+    ensureGitOnPath();
     const startedAt = new Date();
     const diagnosticModeEnabled = runtime.diagnosticModeEnabled();
     let args = rawArgs;

@@ -18,7 +18,10 @@ import {
   isExecutableFile,
   overrideGitLookup,
 } from "../src/git-executable.js";
-import { createHookEngine } from "../src/hook-engine.js";
+import {
+  createHookEngine,
+  ensureGitForKibiProject,
+} from "../src/hook-engine.js";
 
 const roots: string[] = [];
 const savedPath = process.env.PATH;
@@ -216,8 +219,8 @@ describe("gitInstallLocations", () => {
     LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local",
     USERPROFILE: "C:\\Users\\a",
   };
-  const query = (hive: string) =>
-    `C:\\Windows\\System32\\reg.exe query ${hive}\\SOFTWARE\\GitForWindows /v InstallPath`;
+  const query = (hive: string, key = "SOFTWARE\\GitForWindows") =>
+    `C:\\Windows\\System32\\reg.exe query ${hive}\\${key} /v InstallPath`;
   const answer = (folder: string) =>
     `\r\nHKEY\\SOFTWARE\\GitForWindows\r\n    InstallPath    REG_SZ    ${folder}\r\n\r\n`;
 
@@ -297,8 +300,60 @@ describe("gitInstallLocations", () => {
       outputs: { [query("HKCU")]: "ERROR" },
     });
     expect([...gitInstallLocations(host)]).toEqual([]);
-    expect(runs).toEqual([query("HKLM"), query("HKCU")]);
+    expect(runs).toEqual([
+      query("HKLM"),
+      query("HKLM", "SOFTWARE\\WOW6432Node\\GitForWindows"),
+      query("HKCU"),
+    ]);
   });
+
+  test("Windows: a 32-bit Git is found under WOW6432Node", () => {
+    const { host } = machine({
+      platform: "win32",
+      env: { SystemRoot: "C:\\Windows" },
+      outputs: {
+        [query("HKLM", "SOFTWARE\\WOW6432Node\\GitForWindows")]:
+          answer("C:\\Git32"),
+      },
+    });
+    expect([...gitInstallLocations(host)]).toEqual(["C:\\Git32\\cmd\\git.exe"]);
+  });
+
+  // reg.exe answers in the OEM code page, so read as UTF-8 a folder with
+  // other than ASCII letters comes out with replacement characters.
+  test.each([
+    ["HKLM", "HKEY_LOCAL_MACHINE"],
+    ["HKCU", "HKEY_CURRENT_USER"],
+  ])(
+    "Windows: a garbled %s folder is read again through PowerShell",
+    (hive, full) => {
+      const powershell = `C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -NonInteractive -Command [Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-ItemProperty -LiteralPath 'Registry::${full}\\SOFTWARE\\GitForWindows').InstallPath`;
+      const env = { SystemRoot: "C:\\Windows" };
+      const found = machine({
+        platform: "win32",
+        env,
+        outputs: {
+          [query(hive)]: answer("D:\\J\uFFFDrg\\Git"),
+          [powershell]: "D:\\Jörg\\Git\r\n",
+        },
+      });
+      expect([...gitInstallLocations(found.host)]).toEqual([
+        "D:\\Jörg\\Git\\cmd\\git.exe",
+      ]);
+      // Without an answer the garbled folder is not offered at all.
+      for (const silent of [undefined, "\r\n"]) {
+        const none = machine({
+          platform: "win32",
+          env,
+          outputs: {
+            [query(hive)]: answer("D:\\J\uFFFDrg\\Git"),
+            ...(silent === undefined ? {} : { [powershell]: silent }),
+          },
+        });
+        expect([...gitInstallLocations(none.host)]).toEqual([]);
+      }
+    },
+  );
 
   test.each([{}, { SystemRoot: "Windows" }])(
     "Windows: runs no reg.exe without an absolute SystemRoot (%o)",
@@ -457,6 +512,55 @@ describe("ensureGitOnPath on this machine", () => {
     }
   });
 
+  test.each([
+    ["cwd", (root: string) => ({ cwd: root })],
+    ["workspace_roots", (root: string) => ({ workspace_roots: [root] })],
+    ["workspaceRoots", (root: string) => ({ workspaceRoots: [root] })],
+    ["workspacePaths", (root: string) => ({ workspacePaths: [root] })],
+  ])("a payload naming a Kibi project by %s puts git on PATH", (_, payload) => {
+    const root = tempRoot();
+    mkdirSync(path.join(root, ".kb"));
+    writeFileSync(path.join(root, ".kb", "manifest.json"), "{}");
+    const other = tempRoot();
+    mkdirSync(path.join(other, ".git"));
+    const git = fakeGit("echo git version 9.9.9");
+    overrideGitLookup({ locations: () => [git] });
+    const empty = tempRoot();
+    process.env.PATH = empty;
+    ensureGitForKibiProject(payload(other), {});
+    expect(process.env.PATH).toBe(empty);
+    ensureGitForKibiProject(payload(root), {});
+    expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);
+  });
+
+  test("an empty cwd falls back to the host's project folder", () => {
+    const root = tempRoot();
+    mkdirSync(path.join(root, ".kb"));
+    writeFileSync(path.join(root, ".kb", "manifest.json"), "{}");
+    const git = fakeGit("echo git version 9.9.9");
+    overrideGitLookup({ locations: () => [git] });
+    const empty = tempRoot();
+    process.env.PATH = empty;
+    ensureGitForKibiProject({ cwd: " " }, { CLAUDE_PROJECT_DIR: root });
+    expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);
+  });
+
+  test("only a missing Git starts the session hooks' search", () => {
+    // A git that answers too late is there: nothing else is looked for.
+    const slow = fakeGit("exec /bin/sleep 5");
+    process.env.PATH = path.dirname(slow);
+    let searched = 0;
+    overrideGitLookup({
+      isExecutable: () => false,
+      locations: () => {
+        searched += 1;
+        return [];
+      },
+    });
+    workspaceWithoutGit(tempRoot());
+    expect(searched).toBe(0);
+  }, 20_000);
+
   test("a hook engine in an opted-in workspace puts git on PATH", () => {
     const root = tempRoot();
     mkdirSync(path.join(root, ".kb"));
@@ -465,7 +569,10 @@ describe("ensureGitOnPath on this machine", () => {
     overrideGitLookup({ locations: () => [git] });
     const empty = tempRoot();
     process.env.PATH = empty;
-    createHookEngine({ cwd: tempRoot(), env: {}, stateBaseDir: tempRoot() });
+    // Its .git entry ends the upward search, whatever lies above the temp dir.
+    const other = tempRoot();
+    mkdirSync(path.join(other, ".git"));
+    createHookEngine({ cwd: other, env: {}, stateBaseDir: tempRoot() });
     expect(process.env.PATH).toBe(empty);
     createHookEngine({ cwd: root, env: {}, stateBaseDir: tempRoot() });
     expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);

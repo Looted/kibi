@@ -12,7 +12,7 @@ import {
   runKibi,
 } from "./kibi-common.mjs";
 import {
-  ensureGitOnPath,
+  ensureGitForKibiProject,
   kbSchemaGate,
   pluginOfferSessionNote,
   recordRoute,
@@ -20,10 +20,10 @@ import {
 } from "./kibi-guard.mjs";
 
 try {
-  // The hook reads Git, which may not be on the host's PATH.
-  ensureGitOnPath();
   recordRoute("hook", "vibe:session-context");
   const payload = await readStdinJson();
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitForKibiProject(payload);
   const workspace = resolveHookWorkspace(payload);
   const refusal = kbSchemaNotice(
     "session-start",

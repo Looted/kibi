@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52c2f8e04066
+  - type: implements
+    from: SYM-hook-engine-ensure-git-for-kibi-project
+    to: REQ-before-kibi-treats-git-missing-look
+    created_at: 2027-01-01T16:43:15.330Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1164a98dd14
+  - type: covered_by
+    from: SYM-hook-engine-ensure-git-for-kibi-project
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T16:43:15.354Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-170ec77988b4

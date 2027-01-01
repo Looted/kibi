@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-records-to-branch-store",
+  "sourceFile": "packages/opencode/src/plugin-startup.ts",
+  "symbol": "resolveCurrentBranch",
+  "verdict": "keeps",
+  "note": "The branch is still read from repository files in a Kibi project without Git",
+  "statementHash": "sha256:c7076280b87b51de7baa05c74b12c3dbb01c8e9a250e8171b38261d1a461951e",
+  "codeHash": "sha256:89a8977be2fadd9fa11a784326352c83ab18a1ee7eb894cee49886007183d0fd",
+  "importsHash": "sha256:6cae7e29ab608bd312a7bcaccb177310eb9d6210d03c3e5388398462564fdd21",
+  "startLine": 86,
+  "endLine": 109,
+  "codeLines": 21,
+  "recordedAt": "2027-01-01T16:43:16.726Z"
+}

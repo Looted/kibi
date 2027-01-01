@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "The Git lookup now runs first inside the hook's try block; it writes nothing, its errors are caught there, and workspace and path resolution are unchanged.",
+  "note": "The Git lookup stays inside the try block, so any failure fails open",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:c5c4be40062356d66755dcea07f7f0c25733666768731c8793d578bdb4f080a7",
+  "codeHash": "sha256:563fbcd9c3c9bac87af5b1b3ed250f7635ba74b99147c5e9e4cf7c5e86e4d7e9",
   "startLine": 1,
   "endLine": 40,
   "stripFrom": 40,
-  "recordedAt": "2027-01-01T14:17:21.937Z"
+  "recordedAt": "2027-01-01T16:43:16.726Z"
 }

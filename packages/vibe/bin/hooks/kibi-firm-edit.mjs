@@ -14,7 +14,7 @@ import {
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
 import {
-  ensureGitOnPath,
+  ensureGitForKibiProject,
   firmEditBeforeReason,
   kbSchemaGate,
   pullRequestBeforeReason,
@@ -22,10 +22,10 @@ import {
 } from "./kibi-guard.mjs";
 
 try {
-  // The hook reads Git, which may not be on the host's PATH.
-  ensureGitOnPath();
   recordRoute("hook", "vibe:firm-edit");
   const payload = await readStdinJson();
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitForKibiProject(payload);
   const workspace = resolveHookWorkspace(payload);
   // A KB a newer Kibi wrote holds nothing this build can judge an edit by.
   if (kbRefused(workspace, payload, kbSchemaGate)) process.exit(0);

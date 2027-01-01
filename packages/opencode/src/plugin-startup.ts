@@ -1,6 +1,8 @@
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { ensureGitForKibiProject } from "@getkibi/agent-core/hook-engine";
+import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 
 import {
   gitMissingIn,
@@ -87,7 +89,9 @@ export function resolveCurrentBranch(cwd: string): string {
   if (envBranch) {
     return envBranch;
   }
-  // 2. Fall back to git branch
+  // 2. Fall back to git branch. This process lives long: a Git installed
+  // since it started is found before the call.
+  ensureGitForKibiProject({ cwd });
   try {
     const branch = execSync("git branch --show-current", {
       cwd,
@@ -106,7 +110,8 @@ export function resolveCurrentBranch(cwd: string): string {
 
 /** The branch read from the repository when no Git executable can be found. */
 function branchFromFiles(cwd: string): string | null {
-  if (!gitMissingIn(cwd)) return null;
+  // Outside a Kibi project the host's PATH is left alone, and no branch read.
+  if (!resolveKibiWorkspace(cwd).optedIn || !gitMissingIn(cwd)) return null;
   try {
     return readHeadBranch(locateRepository(cwd));
   } catch {

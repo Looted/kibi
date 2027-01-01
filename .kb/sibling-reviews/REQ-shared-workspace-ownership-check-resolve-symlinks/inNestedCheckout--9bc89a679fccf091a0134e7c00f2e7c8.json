@@ -4,8 +4,8 @@
   "sourceFile": "packages/cursor/src/hook-runner.ts",
   "symbol": "inNestedCheckout",
   "verdict": "not_applicable",
-  "note": "The function body is unchanged; this change only adds a Git PATH lookup at hook start.",
+  "note": "The symbol body is unchanged; only a Git lookup import changed in this file",
   "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
-  "codeHash": "sha256:13407eb71bd6d2d71205b358e73dcdac8af5735e128c5d9a9704455e03ce173a",
-  "recordedAt": "2027-01-01T12:10:42.733Z"
+  "codeHash": "sha256:fbf67a1665f58e917a8d03543971d19e690664aa68a9fa4f1ce35d5eff0aead8",
+  "recordedAt": "2027-01-01T16:45:21.417Z"
 }

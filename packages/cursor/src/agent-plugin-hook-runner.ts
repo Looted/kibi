@@ -54,7 +54,7 @@ import {
   startDecisionSession,
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
-import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
+import { ensureGitForKibiProject } from "@getkibi/agent-core/hook-engine";
 import { createHookEngine } from "@getkibi/agent-core/hook-engine";
 import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import {
@@ -881,8 +881,9 @@ export async function runHook(
 
 export async function main(): Promise<void> {
   recordRoute("hook", HOST);
-  ensureGitOnPath();
-  const result = await runHook(parseStdinJson(await readStdin()));
+  const payload = parseStdinJson(await readStdin());
+  ensureGitForKibiProject(payload);
+  const result = await runHook(payload);
   if (result !== undefined) {
     process.stdout.write(`${JSON.stringify(result)}\n`);
   }

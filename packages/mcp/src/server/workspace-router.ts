@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { gitAvailable } from "@getkibi/agent-core/git-executable";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
@@ -249,6 +250,8 @@ function commonDirectoryFromFiles(directory: string): string | null {
 
 /** The repository's shared git directory, so worktrees compare equal. */
 export function gitCommonDirectory(directory: string): string | null {
+  // This server lives long: a Git installed since it started is found here.
+  gitAvailable();
   const result = spawnSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: directory,
     encoding: "utf8",

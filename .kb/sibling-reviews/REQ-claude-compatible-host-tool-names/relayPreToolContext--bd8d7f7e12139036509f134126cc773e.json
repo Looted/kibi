@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "relayPreToolContext",
   "verdict": "not_applicable",
-  "note": "The function body is unchanged; how other hosts' tool names and fields are read is untouched.",
+  "note": "The symbol body is unchanged; only a Git lookup import changed in this file",
   "statementHash": "sha256:f2a2d117a82387dd0f34a41209b69d4f0d621038126a975a2f8152cf44608332",
-  "codeHash": "sha256:c4a82cab1dd100ef9da4bd631e23329d0bfd51ca7e7b0b1117e3f7d169b4e91f",
-  "recordedAt": "2027-01-01T12:10:42.733Z"
+  "codeHash": "sha256:71be39a50b98df5dd8f4f91d5bd82476ab4654c241e3f907d186c9ca3da9b95c",
+  "recordedAt": "2027-01-01T16:45:21.417Z"
 }

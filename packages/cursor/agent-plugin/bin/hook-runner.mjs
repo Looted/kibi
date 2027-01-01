@@ -7244,10 +7244,10 @@ import path30 from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 
 // ../agent-core/dist/assumptions.js
-import { execFileSync as execFileSync2 } from "node:child_process";
+import { execFileSync as execFileSync3 } from "node:child_process";
 import { createHash as createHash3 } from "node:crypto";
 import fs10 from "node:fs";
-import path13 from "node:path";
+import path14 from "node:path";
 
 // ../agent-core/dist/bash-command.js
 import { spawnSync } from "node:child_process";
@@ -11312,7 +11312,7 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
 // ../agent-core/dist/level-guard.js
 import { spawnSync as spawnSync3 } from "node:child_process";
 import fs7 from "node:fs";
-import path10 from "node:path";
+import path11 from "node:path";
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/index.js
 var composer = require_composer();
@@ -11359,6 +11359,129 @@ var $parseDocument = publicApi.parseDocument;
 var $stringify = publicApi.stringify;
 var $visit = visit.visit;
 var $visitAsync = visit.visitAsync;
+
+// ../agent-core/dist/git-executable.js
+import { execFileSync } from "node:child_process";
+import { statSync } from "node:fs";
+import * as path10 from "node:path";
+var REGISTRY_KEYS = [
+  "HKLM\\SOFTWARE\\GitForWindows",
+  "HKLM\\SOFTWARE\\WOW6432Node\\GitForWindows",
+  "HKCU\\SOFTWARE\\GitForWindows"
+];
+var UNIX_LOCATIONS = ["/usr/bin/git", "/usr/local/bin/git", "/bin/git"];
+var MAC_LOCATIONS = [
+  "/opt/homebrew/bin/git",
+  "/usr/local/bin/git",
+  "/usr/bin/git"
+];
+function registryInstallPath(host, key) {
+  const root = host.env.SystemRoot;
+  if (root === undefined || !path10.win32.isAbsolute(root))
+    return null;
+  const output = host.run(path10.win32.join(root, "System32", "reg.exe"), [
+    "query",
+    key,
+    "/v",
+    "InstallPath"
+  ]);
+  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(String(output));
+  const installed = match?.[1];
+  if (installed === undefined)
+    return null;
+  return installed.includes("�") ? powershellInstallPath(host, root, key) : installed;
+}
+function powershellInstallPath(host, root, key) {
+  const hives = {
+    HKLM: "HKEY_LOCAL_MACHINE",
+    HKCU: "HKEY_CURRENT_USER"
+  };
+  const value = `Registry::${key.replace(/^HK(?:LM|CU)/, (hive) => hives[hive])}`;
+  const output = host.run(path10.win32.join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), [
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-ItemProperty -LiteralPath '${value}').InstallPath`
+  ]);
+  return output?.trim() || null;
+}
+function* windowsLocations(host) {
+  const under = function* (base, ...parts) {
+    if (base !== undefined && path10.win32.isAbsolute(base))
+      yield path10.win32.join(base, ...parts);
+  };
+  const { env } = host;
+  yield* under(env.ProgramFiles, "Git", "cmd", "git.exe");
+  yield* under(env.ProgramW6432, "Git", "cmd", "git.exe");
+  yield* under(env["ProgramFiles(x86)"], "Git", "cmd", "git.exe");
+  yield* under(env.LOCALAPPDATA, "Programs", "Git", "cmd", "git.exe");
+  for (const key of REGISTRY_KEYS) {
+    const installed = registryInstallPath(host, key);
+    yield* under(installed ?? undefined, "cmd", "git.exe");
+  }
+  yield* under(env.USERPROFILE, "scoop", "shims", "git.exe");
+}
+function gitInstallLocations(host) {
+  if (host.platform === "win32")
+    return windowsLocations(host);
+  return host.platform === "darwin" ? MAC_LOCATIONS : UNIX_LOCATIONS;
+}
+function isExecutableFile(file, platform = process.platform) {
+  try {
+    const stats = statSync(file);
+    return stats.isFile() && (platform === "win32" || (stats.mode & 73) !== 0);
+  } catch {
+    return false;
+  }
+}
+function runForOutput(file, args) {
+  try {
+    return execFileSync(file, [...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+      windowsHide: true
+    });
+  } catch {
+    return null;
+  }
+}
+var SYSTEM_HOST = {
+  platform: process.platform,
+  env: process.env,
+  isExecutable: isExecutableFile,
+  run: runForOutput,
+  locations: gitInstallLocations
+};
+var overrides = {};
+function pathKey(env) {
+  return env.PATH === undefined && env.Path !== undefined ? "Path" : "PATH";
+}
+function gitOnPath(host) {
+  const windows = host.platform === "win32";
+  const { delimiter, isAbsolute, join } = windows ? path10.win32 : path10.posix;
+  const names = windows ? ["git.exe", "git.com"] : ["git"];
+  return (host.env[pathKey(host.env)] ?? "").split(delimiter).map((entry) => windows ? entry.replaceAll('"', "") : entry).some((entry) => isAbsolute(entry) && names.some((name) => host.isExecutable(join(entry, name))));
+}
+function ensureGitOnPath(host = { ...SYSTEM_HOST, ...overrides }) {
+  if (gitOnPath(host))
+    return null;
+  const { delimiter, dirname } = host.platform === "win32" ? path10.win32 : path10.posix;
+  for (const candidate of host.locations(host)) {
+    if (!host.isExecutable(candidate))
+      continue;
+    if (!host.run(candidate, ["--version"])?.startsWith("git version "))
+      continue;
+    const key = pathKey(host.env);
+    const current = host.env[key];
+    host.env[key] = current ? `${current}${delimiter}${dirname(candidate)}` : dirname(candidate);
+    return candidate;
+  }
+  return null;
+}
+function gitAvailable(host = { ...SYSTEM_HOST, ...overrides }) {
+  return gitOnPath(host) || ensureGitOnPath(host) !== null;
+}
 
 // ../agent-core/dist/operation-registry.generated.js
 var OPERATION_REGISTRY = [
@@ -11775,12 +11898,12 @@ function levelInJson(text, settings) {
 }
 function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   const normalized = normalizeWorkspacePath(relativePath);
-  const hasPackage = fs7.existsSync(path10.join(workspaceRoot, "package.json"));
+  const hasPackage = fs7.existsSync(path11.join(workspaceRoot, "package.json"));
   const settings = normalized === "package.json" ? "package" : normalized === ".kb/setup.json" && !hasPackage ? "setup" : undefined;
   if (settings === undefined)
     return;
   const from = readKibiLevel(workspaceRoot).level;
-  const absolutePath = path10.join(workspaceRoot, normalized);
+  const absolutePath = path11.join(workspaceRoot, normalized);
   const after = proposedContent(absolutePath, toolInput);
   let to;
   if (after !== undefined) {
@@ -11868,7 +11991,7 @@ function walkMarkdownFiles(dir, out) {
     return;
   }
   for (const entry of entries) {
-    const full = path10.join(dir, entry.name);
+    const full = path11.join(dir, entry.name);
     if (entry.isDirectory())
       walkMarkdownFiles(full, out);
     else if (entry.isFile() && entry.name.endsWith(".md"))
@@ -11876,7 +11999,7 @@ function walkMarkdownFiles(dir, out) {
   }
 }
 function currentRequirement(workspaceRoot, requirementId) {
-  const directPath = path10.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`);
+  const directPath = path11.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`);
   const directText = readText6(directPath);
   if (directText !== undefined) {
     const direct = frontmatter(directText);
@@ -11884,7 +12007,7 @@ function currentRequirement(workspaceRoot, requirementId) {
       return direct;
   }
   const files = [];
-  walkMarkdownFiles(path10.join(workspaceRoot, ".kb", "requirements"), files);
+  walkMarkdownFiles(path11.join(workspaceRoot, ".kb", "requirements"), files);
   for (const file of files) {
     if (file === directPath)
       continue;
@@ -11919,14 +12042,14 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
   const normalized = normalizeWorkspacePath(relativePath);
   if (!REQUIREMENT_PATH.test(normalized))
     return;
-  const absolutePath = path10.join(workspaceRoot, normalized);
+  const absolutePath = path11.join(workspaceRoot, normalized);
   const currentText = readText6(absolutePath);
   if (currentText === undefined)
     return;
   const current = frontmatter(currentText);
   if (current === undefined)
     return;
-  const requirementId = current.id ?? path10.basename(normalized, ".md");
+  const requirementId = current.id ?? path11.basename(normalized, ".md");
   const from = floorOfDocument(current);
   const after = proposedContent(absolutePath, toolInput);
   if (after !== undefined) {
@@ -12101,7 +12224,7 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
 }
 function kbCallWorkspace(workspaceRoot, toolInput) {
   const named = toolInput.workspaceRoot;
-  return typeof named === "string" && named.trim() !== "" ? path10.resolve(workspaceRoot, named.trim()) : workspaceRoot;
+  return typeof named === "string" && named.trim() !== "" ? path11.resolve(workspaceRoot, named.trim()) : workspaceRoot;
 }
 function guardedChangeOf(input) {
   const operation = canonicalKbToolName(input.toolName);
@@ -12125,6 +12248,8 @@ function levelChangeSinceCommit(workspaceRoot, relativePath) {
   const normalized = normalizeWorkspacePath(relativePath);
   if (normalized !== "package.json" && normalized !== ".kb/setup.json")
     return;
+  if (!gitAvailable())
+    return;
   const head = spawnSync3("git", ["rev-parse", "--verify", "--quiet", "HEAD"], {
     cwd: workspaceRoot,
     stdio: "ignore",
@@ -12142,17 +12267,17 @@ function guardedChangeSince(workspaceRoot, relativePath, before) {
   if (before === undefined)
     return levelChangeSinceCommit(workspaceRoot, relativePath);
   const normalized = normalizeWorkspacePath(relativePath);
-  const now = readText6(path10.join(workspaceRoot, normalized));
+  const now = readText6(path11.join(workspaceRoot, normalized));
   if (now === undefined) {
     if (!REQUIREMENT_PATH.test(normalized))
       return;
     const earlier = frontmatter(before);
     if (earlier === undefined)
       return;
-    const requirementId = earlier.id ?? path10.basename(normalized, ".md");
+    const requirementId = earlier.id ?? path11.basename(normalized, ".md");
     return lowering(requirementId, floorOfDocument(earlier), "unverified");
   }
-  const settings = normalized === "package.json" ? "package" : normalized === ".kb/setup.json" && !fs7.existsSync(path10.join(workspaceRoot, "package.json")) ? "setup" : undefined;
+  const settings = normalized === "package.json" ? "package" : normalized === ".kb/setup.json" && !fs7.existsSync(path11.join(workspaceRoot, "package.json")) ? "setup" : undefined;
   if (settings !== undefined) {
     const from = levelInJson(before, settings);
     const to = readKibiLevel(workspaceRoot).level;
@@ -12164,7 +12289,7 @@ function guardedChangeSince(workspaceRoot, relativePath, before) {
   if (earlier === undefined)
     return;
   const current = frontmatter(now);
-  const requirementId = current?.id ?? earlier.id ?? path10.basename(normalized, ".md");
+  const requirementId = current?.id ?? earlier.id ?? path11.basename(normalized, ".md");
   const to = current === undefined ? "unverified" : floorOfDocument(current);
   return lowering(requirementId, floorOfDocument(earlier), to);
 }
@@ -12179,7 +12304,7 @@ function guardedChangeNotice(change) {
 
 // ../agent-core/dist/unapproved-requirements.js
 import fs9 from "node:fs";
-import path12 from "node:path";
+import path13 from "node:path";
 
 // ../agent-core/dist/approval-clock.js
 var UNAPPROVED_IMPLEMENTED_GRACE_DAYS = 14;
@@ -12209,11 +12334,11 @@ function pastApprovalGrace(since, checkedAt) {
 }
 
 // ../agent-core/dist/default-branch.js
-import { execFileSync } from "node:child_process";
+import { execFileSync as execFileSync2 } from "node:child_process";
 function gitText(root, args) {
   let text;
   try {
-    text = execFileSync("git", [...args], {
+    text = execFileSync2("git", [...args], {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"]
@@ -12242,7 +12367,7 @@ function branchBase(root, head = "HEAD", env = process.env) {
 
 // ../agent-core/dist/kb-schema.js
 import fs8 from "node:fs";
-import path11 from "node:path";
+import path12 from "node:path";
 var SUPPORTED_KB_SCHEMA_VERSION = 24;
 var SUPPORTED_KB_MANIFEST_VERSION = 1;
 var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
@@ -12253,7 +12378,7 @@ function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VER
 function readManifest(workspaceRoot) {
   let parsed;
   try {
-    parsed = JSON.parse(fs8.readFileSync(path11.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
+    parsed = JSON.parse(fs8.readFileSync(path12.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
   } catch {
     return null;
   }
@@ -12288,7 +12413,7 @@ var NOTICE_MARKER = "kb-schema-newer.noted";
 function markNoticed(stateDir) {
   try {
     fs8.mkdirSync(stateDir, { recursive: true });
-    fs8.writeFileSync(path11.join(stateDir, NOTICE_MARKER), "");
+    fs8.writeFileSync(path12.join(stateDir, NOTICE_MARKER), "");
   } catch {}
 }
 function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
@@ -12301,7 +12426,7 @@ function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_
     return { refused: true, notice: refusal.message };
   }
   if (event === "prompt" && stateDir !== undefined) {
-    if (fs8.existsSync(path11.join(stateDir, NOTICE_MARKER))) {
+    if (fs8.existsSync(path12.join(stateDir, NOTICE_MARKER))) {
       return { refused: true, notice: null };
     }
     markNoticed(stateDir);
@@ -12358,7 +12483,7 @@ var lines = (text, sep = `
 function readWorkTree(root, file) {
   let text;
   try {
-    text = fs9.readFileSync(path12.join(root, file)).toString();
+    text = fs9.readFileSync(path13.join(root, file)).toString();
   } catch {}
   return text;
 }
@@ -12403,7 +12528,7 @@ function unapprovedRequirements(workspaceRoot, options = {}) {
   ];
   return changed.filter((file) => file.endsWith(".md")).map((file) => {
     const data = frontMatter(read(file)) ?? {};
-    const id = filled(data.id) ? data.id : path12.basename(file, ".md");
+    const id = filled(data.id) ? data.id : path13.basename(file, ".md");
     return { id, file, data, sources: implementing(id) };
   }).filter(({ id, file, data, sources }) => sources.length > 0 && waitsForApproval(data) && moved(file, data) && pastApprovalGrace(since(data), now) && supersedingRequirement(workspaceRoot, id) === undefined).map(({ id, file, data, sources }) => ({
     requirementId: id,
@@ -12449,7 +12574,7 @@ function assumptionPath(requirementId, kind, sourceFile = "", symbol = "", chang
   }
   const file = sourceFile !== "" && kind !== CODE_CONTRADICTION_KIND ? `${kind}:${sourceFile}` : sourceFile;
   const receipt = firmEditReceiptPath(String(requirementId), file || kind, symbol || kind);
-  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path13.basename(receipt)}`;
+  return receipt === undefined ? undefined : `${ASSUMPTIONS_DIR}/${requirementId}/${path14.basename(receipt)}`;
 }
 function assumptionFile(record) {
   return assumptionPath(record.requirementId, record.kind, record.sourceFile, record.symbol, record.change);
@@ -12471,7 +12596,7 @@ function parseAssumption(text) {
   return record;
 }
 function readAssumptions(workspaceRoot) {
-  const root = path13.join(workspaceRoot, ASSUMPTIONS_DIR);
+  const root = path14.join(workspaceRoot, ASSUMPTIONS_DIR);
   const list = (dir) => {
     try {
       return fs10.readdirSync(dir).sort();
@@ -12479,10 +12604,10 @@ function readAssumptions(workspaceRoot) {
       return [];
     }
   };
-  return list(root).flatMap((id) => list(path13.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
+  return list(root).flatMap((id) => list(path14.join(root, id)).filter((name) => name.endsWith(".json")).flatMap((name) => {
     let text;
     try {
-      text = fs10.readFileSync(path13.join(root, id, name), "utf8");
+      text = fs10.readFileSync(path14.join(root, id, name), "utf8");
     } catch {}
     const record = parseAssumption(text);
     return record === undefined ? [] : [record];
@@ -12493,7 +12618,7 @@ function assumptionFileHash(text) {
 }
 function git2(workspaceRoot, args) {
   try {
-    return execFileSync2("git", ["-C", workspaceRoot, ...args], {
+    return execFileSync3("git", ["-C", workspaceRoot, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"]
     });
@@ -12503,7 +12628,7 @@ function git2(workspaceRoot, args) {
 function assumptionReversed(workspaceRoot, record) {
   if (record.sourceFile !== undefined && record.baseFileHash !== undefined && record.baseFileHash !== record.workFileHash) {
     try {
-      const text = fs10.readFileSync(path13.join(workspaceRoot, record.sourceFile), "utf8");
+      const text = fs10.readFileSync(path14.join(workspaceRoot, record.sourceFile), "utf8");
       if (assumptionFileHash(text) === record.baseFileHash)
         return true;
     } catch {}
@@ -12673,111 +12798,6 @@ import { spawnSync as spawnSync4 } from "node:child_process";
 import * as fs11 from "node:fs";
 import * as path17 from "node:path";
 
-// ../agent-core/dist/git-executable.js
-import { execFileSync as execFileSync3 } from "node:child_process";
-import { statSync } from "node:fs";
-import * as path14 from "node:path";
-var REGISTRY_KEYS = [
-  "HKLM\\SOFTWARE\\GitForWindows",
-  "HKCU\\SOFTWARE\\GitForWindows"
-];
-var UNIX_LOCATIONS = ["/usr/bin/git", "/usr/local/bin/git", "/bin/git"];
-var MAC_LOCATIONS = [
-  "/opt/homebrew/bin/git",
-  "/usr/local/bin/git",
-  "/usr/bin/git"
-];
-function registryInstallPath(host, key) {
-  const root = host.env.SystemRoot;
-  if (root === undefined || !path14.win32.isAbsolute(root))
-    return null;
-  const output = host.run(path14.win32.join(root, "System32", "reg.exe"), [
-    "query",
-    key,
-    "/v",
-    "InstallPath"
-  ]);
-  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(String(output));
-  return match?.[1] ?? null;
-}
-function* windowsLocations(host) {
-  const under = function* (base, ...parts) {
-    if (base !== undefined && path14.win32.isAbsolute(base))
-      yield path14.win32.join(base, ...parts);
-  };
-  const { env } = host;
-  yield* under(env.ProgramFiles, "Git", "cmd", "git.exe");
-  yield* under(env.ProgramW6432, "Git", "cmd", "git.exe");
-  yield* under(env["ProgramFiles(x86)"], "Git", "cmd", "git.exe");
-  yield* under(env.LOCALAPPDATA, "Programs", "Git", "cmd", "git.exe");
-  for (const key of REGISTRY_KEYS) {
-    const installed = registryInstallPath(host, key);
-    yield* under(installed ?? undefined, "cmd", "git.exe");
-  }
-  yield* under(env.USERPROFILE, "scoop", "shims", "git.exe");
-}
-function gitInstallLocations(host) {
-  if (host.platform === "win32")
-    return windowsLocations(host);
-  return host.platform === "darwin" ? MAC_LOCATIONS : UNIX_LOCATIONS;
-}
-function isExecutableFile(file, platform = process.platform) {
-  try {
-    const stats = statSync(file);
-    return stats.isFile() && (platform === "win32" || (stats.mode & 73) !== 0);
-  } catch {
-    return false;
-  }
-}
-function runForOutput(file, args) {
-  try {
-    return execFileSync3(file, [...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      timeout: 5000,
-      windowsHide: true
-    });
-  } catch {
-    return null;
-  }
-}
-var SYSTEM_HOST = {
-  platform: process.platform,
-  env: process.env,
-  isExecutable: isExecutableFile,
-  run: runForOutput,
-  locations: gitInstallLocations
-};
-var overrides = {};
-function pathKey(env) {
-  return env.PATH === undefined && env.Path !== undefined ? "Path" : "PATH";
-}
-function gitOnPath(host) {
-  const windows = host.platform === "win32";
-  const { delimiter, isAbsolute, join } = windows ? path14.win32 : path14.posix;
-  const names = windows ? ["git.exe", "git.com"] : ["git"];
-  return (host.env[pathKey(host.env)] ?? "").split(delimiter).map((entry) => windows ? entry.replaceAll('"', "") : entry).some((entry) => isAbsolute(entry) && names.some((name) => host.isExecutable(join(entry, name))));
-}
-function ensureGitOnPath(host = { ...SYSTEM_HOST, ...overrides }) {
-  if (gitOnPath(host))
-    return null;
-  const { delimiter, dirname } = host.platform === "win32" ? path14.win32 : path14.posix;
-  for (const candidate of host.locations(host)) {
-    if (!host.isExecutable(candidate))
-      continue;
-    if (!host.run(candidate, ["--version"])?.startsWith("git version "))
-      continue;
-    const key = pathKey(host.env);
-    const current = host.env[key];
-    host.env[key] = current ? `${current}${delimiter}${dirname(candidate)}` : dirname(candidate);
-    return candidate;
-  }
-  return null;
-}
-function gitAvailable(host = { ...SYSTEM_HOST, ...overrides }) {
-  return gitOnPath(host) || ensureGitOnPath(host) !== null;
-}
-
 // ../agent-core/dist/git-repository-files.js
 import { lstatSync as lstatSync2, readFileSync as readFileSync4, realpathSync as realpathSync2, statSync as statSync2 } from "node:fs";
 import * as path16 from "node:path";
@@ -12869,7 +12889,7 @@ function notCheckedNames() {
 function gitMissingAdvisory(branch) {
   return [
     `Git is missing: no git executable is on PATH or in the usual install folders. Kibi read branch '${branch}' from the repository's own files and keeps recording to it.`,
-    "Fix it now. If Git is installed somewhere else, add its folder to PATH and restart this session. If it is not installed, ask the person once whether to install it and, if they agree, install it yourself (Windows: `winget install --id Git.Git -e`; macOS: `brew install git` or `xcode-select --install`; Linux: the distribution's package manager). Kibi finds a Git installed in a usual folder without a restart.",
+    "Fix it now. If Git is installed somewhere else, add its folder to PATH and restart this session. If it is not installed, ask the person once whether to install it and, if they agree, install it yourself where no password or window is needed (Windows: `winget install --id Git.Git -e`; macOS with Homebrew: `brew install git`), and otherwise ask them to (macOS: `xcode-select --install`; Linux: the system's package manager). Kibi finds a Git installed in a usual folder without a restart.",
     `Until then these checks are NOT CHECKED, so never report them as passed or clean: ${notCheckedNames()}.`
   ].join(" ");
 }
@@ -13102,7 +13122,8 @@ function workspaceWithoutGit(workspaceRoot) {
     timeout: 2000
   });
   let probe = ask();
-  if (probe.error !== undefined && ensureGitOnPath() !== null)
+  const missing = probe.error?.code;
+  if (missing === "ENOENT" && ensureGitOnPath() !== null)
     probe = ask();
   if (probe.status === 0)
     return null;
@@ -15242,6 +15263,19 @@ function bareToolName(toolName) {
 function stopReminder(shown, total) {
   const more = total > shown.length ? ` and ${total - shown.length} more` : "";
   return `Kibi: ${total} source ${total === 1 ? "file" : "files"} changed this session without a Kibi impact check: ${shown.join(", ")}${more}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(shown)}}) before finishing; the commit gate judges the same changes.`;
+}
+function ensureGitForKibiProject(payload, env = process.env) {
+  const record = Object(payload);
+  const first = (value) => Array.isArray(value) ? value[0] : value;
+  const named = [
+    record.cwd,
+    first(record.workspace_roots),
+    first(record.workspaceRoots),
+    first(record.workspacePaths),
+    env.CLAUDE_PROJECT_DIR
+  ].find((value) => typeof value === "string" && value.trim() !== "");
+  if (resolveKibiWorkspace(named, env).optedIn)
+    ensureGitOnPath();
 }
 function createHookEngine(options = {}) {
   const resolved = resolveKibiWorkspace(options.cwd, options.env);
@@ -17962,8 +17996,9 @@ async function runHook(rawInput, environment = {}) {
 }
 async function main() {
   recordRoute("hook", HOST);
-  ensureGitOnPath();
-  const result = await runHook(parseStdinJson(await readStdin()));
+  const payload = parseStdinJson(await readStdin());
+  ensureGitForKibiProject(payload);
+  const result = await runHook(payload);
   if (result !== undefined) {
     process.stdout.write(`${JSON.stringify(result)}
 `);

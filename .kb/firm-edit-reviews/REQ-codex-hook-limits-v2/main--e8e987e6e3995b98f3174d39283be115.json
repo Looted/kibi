@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main only adds a PATH lookup for Git before handling the event; it denies no tool call and writes nothing under .kb.",
+  "note": "Only the Git lookup moved after reading the payload; hook output and limits are unchanged",
   "statementHash": "sha256:402020816d4ec1dac5d32a775e357e52c4ec2607b5cd3a612e29adf403fcd481",
-  "codeHash": "sha256:79878d7f2a5e4a97d8b1e469bc08cfea54deae5660a00ebf6e7be0d40cb1122d",
+  "codeHash": "sha256:e09abb2d57218c015aa111f4c315cc813666b5a1d8e62fa931073e83a57bc811",
   "startLine": 1,
-  "endLine": 1074,
-  "stripFrom": 1074,
-  "recordedAt": "2027-01-01T12:10:47.377Z"
+  "endLine": 1075,
+  "stripFrom": 1075,
+  "recordedAt": "2027-01-01T16:43:16.726Z"
 }
