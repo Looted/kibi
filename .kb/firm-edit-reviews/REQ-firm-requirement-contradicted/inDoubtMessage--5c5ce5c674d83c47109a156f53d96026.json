@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "Unchanged from origin/develop merge; PR #1277 only merges relationship shards in indexedWorkspaceSymbols.",
+  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before. Severity, blocking and the refusal of keeps are unchanged; the finding and the refusal only add the recorded question.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:f8e7dc47284d70a142a1843a56bcca6239f6ce1cb3f0a136d3e546d24830823c",
-  "startLine": 1291,
-  "endLine": 1308,
-  "recordedAt": "2026-12-28T19:32:00.415Z"
+  "codeHash": "sha256:55e323cbaa32c55d59bd2c2bc19244d3abffd7921daa661d92acadf0545dd78b",
+  "importsHash": "sha256:2826be6572ba6fdd8e84b2e38e25bd7ed78482cbf8cea74b45d64682c3fee628",
+  "startLine": 1460,
+  "endLine": 1477,
+  "recordedAt": "2027-01-01T04:09:04.151Z"
 }

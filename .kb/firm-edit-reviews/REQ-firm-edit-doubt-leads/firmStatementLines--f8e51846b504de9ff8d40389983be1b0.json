@@ -4,11 +4,12 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "The doubt and the contradicted instruction still come before the keeps instruction; the merge combines the history lookup with the assumption wording.",
+  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still puts the doubt and the instruction to ask the person before the statement.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:a1578b43b62f922ea26ce60d12a22724a6f77aa90ebdc5943ee4b511ca562958",
-  "startLine": 223,
-  "endLine": 311,
+  "codeHash": "sha256:224583ff1fb87ba68bc19d4544e4dbfef9dfd2d9e6e0cbea5e13864cb13bf7a6",
+  "importsHash": "sha256:be9e7a18a9497d185b0858497771e37516bd6db668eced5f36445d7a55dbe113",
+  "startLine": 227,
+  "endLine": 315,
   "codeLines": 85,
-  "recordedAt": "2026-12-27T08:40:43.111Z"
+  "recordedAt": "2027-01-01T04:08:04.526Z"
 }

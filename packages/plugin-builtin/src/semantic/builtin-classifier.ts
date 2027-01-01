@@ -117,18 +117,30 @@ const MEASURE_NOUN =
  */
 const HYPHENATED_WORD_COUNT = `\\b(?!one\\b|zero\\b)${NUMBER_WORD}-(?:nanosecond|microsecond|millisecond|second|minute|hour|day|week|month|year|byte|node|member|replica|character|word|line|item|row|record|request|user|seat|key|file)\\b`;
 
+/** Words that name a design or a kind, not a measure: `3-way`, `2-factor`. */
+const NOT_A_MEASURE =
+  "(?:based|click|dimensional|factor|fold|indexed|legged|phase|star|tier|to|way|wheel)";
+
 /**
  * Digits joined to a lowercase word that modifies the next one: `6-digit
  * code`, `256-bit AES`. Not `2-d` or `3-dimensional`, a range, a version, an identifier with more
  * parts, or the `24-hour format` of a clock.
  */
-const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])(?!24-hour${GAP}+(?:format|clock|notation)\\b)(?:\\d{1,3}(?:,\\d{3})+|\\d+)-(?!dimensional\\b)[a-z]{2,}(?=${GAP}+[A-Za-z])`;
+const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])(?!0-day\\b)(?!24-hour${GAP}+(?:format|clock|notation)\\b)(?:\\d{1,3}(?:,\\d{3})+|\\d+)-(?!${NOT_A_MEASURE}\\b)[a-z]{2,}(?=${GAP}+[A-Za-z(]|-[a-z]|,${GAP}+[a-z])`;
 
 /**
  * A count of an acronym plural: `2 CPUs`, `1,000 MAUs`, `4 vGPUs`. Letter case
  * tells `CPUs` from `status`.
  */
-const ACRONYM_COUNT = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)(?!(?<=\\b(?:[Ii]n|[Ss]ince|[Ff]rom|[Dd]uring|[Oo]f|[Tt]he|[Uu]ntil|[Bb]efore|[Aa]fter)\\s+)(?:19|20)\\d\\d\\b)${PLURAL_COUNT}\\+?${GAP}+(?:[a-z]+${GAP}+){0,2}?[a-z]?[A-Z]{2,}s\\b`;
+const ACRONYM_COUNT = `(?<![A-Za-z0-9_#.,:/$-])(?<![-=]>\\s*)(?!(?<=\\b(?:[Ii]n|[Ss]ince|[Ff]rom|[Dd]uring|[Oo]f|[Tt]he|[Uu]ntil|[Bb]efore|[Aa]fter)\\s+)(?:19|20)\\d\\d\\b)${PLURAL_COUNT}\\+?${GAP}+(?:${WORD}${GAP}+){0,2}?[a-z]?[A-Z]{2,}s\\b`;
+
+/**
+ * A number from 100 to 599 reads as a status code when one of these words is
+ * among the two before it: `Handle 404 URLs`, not `Provision 200 VMs`. The
+ * acronym then loses its plural `s`.
+ */
+const ACRONYM_AFTER_STATUS =
+  /(?<=\b(?:[Rr]eturns?|[Rr]esponds?|[Rr]eply|[Ss]ends?|[Hh]andles?|[Tt]hrows?|[Ee]mits?|[Ww]ith|HTTP|[Ss]tatus|[Cc]ode|[Ee]rror)\s+(?:[\w-]+\s+)?)([1-5]\d\d\+?[^\S\r\n]+(?:[a-z]+[^\S\r\n]+){0,2}[a-z]?[A-Z]{2,})s\b/g;
 
 const CURRENCY_CODE =
   "(?:AUD|BRL|CAD|CHF|CNY|CZK|DKK|EUR|GBP|HKD|HUF|INR|JPY|KRW|MXN|NOK|NZD|PLN|SEK|SGD|USD|ZAR)";
@@ -289,7 +301,9 @@ export function detectSignals(prose: string): readonly DetectedSignal[] {
   const nonQuestionProse = withoutQuestionSentences(prose);
   // `Test 2` reads as `Test #2`, which no count pattern starts at. Only the
   // count patterns read a label, so the other patterns see the same matches.
-  const unlabelled = prose.replace(VERB_LABEL_BEFORE_NUMBER, "$1#");
+  const unlabelled = prose
+    .replace(VERB_LABEL_BEFORE_NUMBER, "$1#")
+    .replace(ACRONYM_AFTER_STATUS, "$1");
   // Each kind appears once in SIGNAL_PATTERNS, so every kind is reported at
   // most once without further de-duplication.
   return SIGNAL_PATTERNS.flatMap((candidate: SignalPattern) => {

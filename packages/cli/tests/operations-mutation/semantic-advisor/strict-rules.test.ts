@@ -2183,12 +2183,30 @@ describe("expiry statements with a modal or negation", () => {
       "Sessions with no activity must not expire after 30 minutes.",
       "Sessions that can be refreshed never expire after 7 days.",
       "Sessions should not be allowed to expire after 30 minutes.",
-      "Sessions must expire after 30 minutes.",
-      "Sessions should always expire after 30 minutes.",
-      "Sessions shall expire after 30 minutes.",
-      "Sessions will expire after 30 minutes.",
     ]) {
       expect(reading(statement), statement).not.toContain("expiry_");
+    }
+  });
+});
+
+describe("expiry statements with an obligation", () => {
+  test("keep the value and leave the modal out of the subject", () => {
+    for (const [statement, subject] of [
+      ["Sessions must expire after 30 minutes.", "session"],
+      ["Sessions  must expire after 30 minutes.", "session"],
+      ["Session tokens must expire after 60 minutes.", "session.token"],
+      ["Sessions should expire after 7 days.", "session"],
+      ["Sessions should always expire after 30 minutes.", "session"],
+      ["Sessions shall expire after 30 minutes.", "session"],
+      ["Sessions will  expire after 30 minutes.", "session"],
+      ["Sessions must  also expire after 30 minutes.", "session"],
+      ["Sessions must automatically  expire after 30 minutes.", "session"],
+      ["Sessions must  automatically expire after 30 minutes.", "session"],
+      ["Mustard sessions expire after 30 minutes.", "mustard.session"],
+    ] as const) {
+      expect(reading(statement), statement).toContain(
+        `"subject_key":"${subject}","property_key":"expiry_`,
+      );
     }
   });
 });
@@ -2318,4 +2336,27 @@ test.each([
   ],
 ])("reads the older shape of %s", (statement, subject) => {
   expect(reading(statement)).toContain(`"subject_key":"${subject}"`);
+});
+
+// A version keeps a decimal default as a string, so the string is what shows
+// the trailing zero.
+describe("a version default written as a string", () => {
+  test.each(["1.0", "12.50", "-1.0", "1.250"])(
+    "is not read when %s ends in zero",
+    (value) => {
+      expect(reading(`The TLS version must default to ${value}.`)).toBe("null");
+    },
+  );
+
+  test.each(["1.05", "10.2", "v1.0", "1.0.1"])("keeps %s", (value) => {
+    expect(reading(`The TLS version must default to ${value}.`)).toContain(
+      `"value_string":"${value}"`,
+    );
+  });
+});
+
+test("keeps the expiry value past a modifier written with extra spaces", () => {
+  expect(
+    reading("Sessions that  can be refreshed expire after 7 days."),
+  ).toContain('"property_key":"expiry_days"');
 });

@@ -3,7 +3,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { rulePromptNote } from "@getkibi/agent-core/decision-guard";
+import {
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "@getkibi/agent-core/code-contradictions";
+import {
+  captureReminder,
+  rulePromptNote,
+} from "@getkibi/agent-core/decision-guard";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   type HookResult,
   guardedNotice,
@@ -512,5 +520,53 @@ describe("Codex prompts", () => {
       "prompt_silent",
       "prompt_rule_note",
     ]);
+  });
+});
+
+describe("the first stop after a source edit with a contradiction open", () => {
+  test("is the waiting note, then the capture reminder, and nothing else", async () => {
+    const statement = "Totals must round half up to two decimals.";
+    const run = async (contradicted: boolean) => {
+      const workspace = linkedWorkspace();
+      if (contradicted)
+        write(
+          workspace,
+          codeContradictionPath(
+            "REQ-checkout-rounding",
+            "src/checkout.ts",
+            "computeTotal",
+          ) as string,
+          serializeCodeContradiction({
+            version: 1,
+            requirementId: "REQ-checkout-rounding",
+            sourceFile: "src/checkout.ts",
+            symbol: "computeTotal",
+            note: "Rounds half to even.",
+            statementHash: firmEditStatementHash(statement),
+            codeHash: "sha256:x",
+            startLine: 3,
+            endLine: 7,
+            recordedAt: "2026-01-01",
+          }),
+        );
+      const { event } = session(workspace);
+      await event({
+        hook_event_name: "PostToolUse",
+        tool_name: "Bash",
+        tool_input: { command: "sed -i s/true/false/ src/guard.ts" },
+      });
+      const stopped = await event({ hook_event_name: "Stop" });
+      return (stopped.reason ?? "").split("\n");
+    };
+    const alone = await run(false);
+    expect(alone[0]).toBe(captureReminder(undefined).split("\n")[0] as string);
+    const both = await run(true);
+    expect(both[0]).toStartWith("Kibi: the person has not decided something");
+    expect(both.slice(-alone.length)).toEqual(alone);
+    expect(both.slice(0, -alone.length).filter((line) => line === "")).toEqual(
+      [],
+    );
+    expect(both.join("\n")).not.toContain("Stryker");
+    expect(alone.join("\n")).not.toContain("Stryker");
   });
 });

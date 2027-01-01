@@ -203,6 +203,15 @@ function summaryBody(summary: SignoffSummary): string {
       ),
     );
   }
+  if (summary.contradictions !== undefined) {
+    sections.push(
+      `<h2>Contradictions waiting for you (${summary.contradictions.length})</h2>`,
+      ...summary.contradictions.map(
+        (each) =>
+          `<p class="callout"><span class="id">${escapeHtml(each.requirement)}</span> ${escapeHtml(each.question ?? "which holds, the requirement or the code?")}<br>Contradicted: ${escapeHtml(each.note)}<br>Code: ${escapeHtml(each.code)}${each.behaviourCommit ? `, from ${escapeHtml(each.behaviourCommit)}` : ""}<br>Confirm: ${escapeHtml(each.confirm)}</p>`,
+      ),
+    );
+  }
   if (summary.unapproved !== undefined) {
     sections.push(
       `<h2>Implemented requirements nobody approved (${summary.unapproved.length})</h2>`,
