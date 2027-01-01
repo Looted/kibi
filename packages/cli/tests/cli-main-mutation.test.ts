@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { Command } from "commander";
 import { isClosedOutputError, main } from "../src/cli";
 import * as updateCheck from "../src/update-check";
@@ -103,6 +104,24 @@ describe("closed output streams", () => {
 });
 
 describe("the CLI entry", () => {
+  test("finds an installed Git that is not on PATH", async () => {
+    const installed = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cli-git-"));
+    restores.push(() => {
+      overrideGitLookup({});
+      fs.rmSync(installed, { recursive: true, force: true });
+    });
+    const git = path.join(installed, "git");
+    fs.writeFileSync(git, "#!/bin/sh\necho git version 9.9.9\n", {
+      mode: 0o755,
+    });
+    overrideGitLookup({ locations: () => [git] });
+    const empty = path.join(installed, "empty");
+    process.env.PATH = empty;
+    process.argv = [process.execPath, "kibi", "plan-bootstrap"];
+    await main();
+    expect(process.env.PATH).toBe(`${empty}${path.delimiter}${installed}`);
+  });
+
   test("records the command and its exit code, then exits with it", async () => {
     const telemetry = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cli-tel-"));
     restores.push(() => fs.rmSync(telemetry, { recursive: true, force: true }));

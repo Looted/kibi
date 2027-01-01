@@ -4,6 +4,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -397,6 +398,34 @@ describe("ensureGitOnPath on this machine", () => {
     });
     expect(ensureGitOnPath()).toBeNull();
     expect(process.env.PATH).toBe(empty);
+  });
+
+  test("the session hooks ask a git on PATH once, and take its answer", () => {
+    const calls = path.join(tempRoot(), "calls");
+    // Succeeds only for the question asked; the folder has no .git entry, so
+    // only that answer makes it a repository.
+    const git = fakeGit(
+      `echo "$*" >> ${calls}; [ "$*" = "rev-parse --is-inside-work-tree" ]`,
+    );
+    process.env.PATH = path.dirname(git);
+    expect(workspaceWithoutGit(tempRoot())).toBeNull();
+    expect(readFileSync(calls, "utf8")).toBe(
+      "rev-parse --is-inside-work-tree\n",
+    );
+  });
+
+  test("the session hooks search for another git only when none ran", () => {
+    const installed = fakeGit("exit 0");
+    // The lookup sees no git on PATH, so a search would add the installed one.
+    overrideGitLookup({
+      isExecutable: (file) => file === installed,
+      locations: () => [installed],
+      run: () => "git version 9.9.9",
+    });
+    const onPath = path.dirname(fakeGit("exit 128"));
+    process.env.PATH = onPath;
+    workspaceWithoutGit(tempRoot());
+    expect(process.env.PATH).toBe(onPath);
   });
 
   test("the session hooks find a git that is not on PATH", () => {

@@ -112,7 +112,6 @@ export function workspaceWithoutGit(workspaceRoot: string): NoGitReason | null {
   const ask = () =>
     spawnSync("git", ["rev-parse", "--is-inside-work-tree"], {
       cwd: workspaceRoot,
-      encoding: "utf8",
       timeout: 2000,
     });
   let probe = ask();

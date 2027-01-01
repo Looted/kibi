@@ -13412,7 +13412,6 @@ function missingHooksNote(workspaceRoot) {
 function workspaceWithoutGit(workspaceRoot) {
   const ask = () => spawnSync3("git", ["rev-parse", "--is-inside-work-tree"], {
     cwd: workspaceRoot,
-    encoding: "utf8",
     timeout: 2000
   });
   let probe = ask();
