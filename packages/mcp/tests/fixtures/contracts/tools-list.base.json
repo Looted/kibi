@@ -2120,7 +2120,7 @@
             "type": "string"
           },
           "requirementId": {
-            "description": "Optional requirement ID the strict write set updates instead of minting a REQ-AUTO id.",
+            "description": "Optional ID of the requirement the strict write set updates.",
             "type": "string"
           },
           "schemaId": {
@@ -7334,6 +7334,12 @@
           "statement": {
             "description": "The new rule as one statement; it becomes the new requirement's body.",
             "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "description": "A short title for the new requirement. Left out, Kibi takes one from the statement.",
+            "minLength": 1,
+            "pattern": "\\S",
             "type": "string"
           },
           "to": {
