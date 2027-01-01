@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-skills-ask-only-for-decisions-v2",
+  "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
+  "symbol": "kibi-decisions",
+  "verdict": "keeps",
+  "note": "The skill still puts each decision to the person at the end; it now says to record the question on the contradicted review.",
+  "statementHash": "sha256:f42d4dba3f401bf5c9f181d158cfd263447ee16e9bdab726544ef5db2eedea77",
+  "codeHash": "sha256:9fe5fbf919e9d098972f540941663ac0bae0d72e847ecdd1542b81881eb56b3e",
+  "startLine": 1,
+  "endLine": 394,
+  "stripFrom": 394,
+  "recordedAt": "2026-12-29T11:29:58.600Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "behaviourBeforeRecord",
+  "verdict": "not_applicable",
+  "note": "It only names the commit a contradiction reports; it decides nothing that REQ-kb-review-firm-edit-find-requirement states about reviews, receipts, gates or doubt.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:43317a4e896255eca9fdc0f29113cee94edbf8b3c41db26766fd422b555623eb",
+  "recordedAt": "2026-12-30T17:46:42.362Z"
+}

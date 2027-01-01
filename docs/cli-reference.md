@@ -963,6 +963,12 @@ words) or waiting for the person's answer; the JSON view carries them as
 lookup, which runs a full coverage pass and can take tens of seconds on a
 large knowledge base.
 
+Open choices come first: the assumptions waiting for you, then each firm
+requirement the code was recorded as contradicting that no assumption covers,
+with what contradicts it, the commit behind that code and the question the
+agent recorded (`conflictQuestion` on the `contradicted` review); the JSON view
+carries them as `assumptions` and `contradictions`.
+
 **Questions view (`--questions`):** reads JSON from a file or stdin (`-`):
 `{"questions":[{"id"?, "title"?, "statement", "quote"?, "firmness"?, "governs"?, "conflictsWith"?, "question"?, "answer"?}]}`
 or a bare array. Each decision is numbered, and the view quotes the recorded
