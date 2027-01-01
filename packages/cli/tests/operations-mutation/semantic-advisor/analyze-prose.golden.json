@@ -3,7 +3,7 @@
     "signals": [
       {
         "kind": "numeric_cardinality",
-        "evidence": "12",
+        "evidence": "12 active sessions",
         "candidate_lane": "strict_property",
         "confidence": 0.92
       },
@@ -1376,7 +1376,7 @@
     "signals": [
       {
         "kind": "numeric_cardinality",
-        "evidence": "15",
+        "evidence": "rate limited to 15",
         "candidate_lane": "strict_property",
         "confidence": 0.92
       }
@@ -4017,7 +4017,7 @@
     "signals": [
       {
         "kind": "numeric_cardinality",
-        "evidence": "12",
+        "evidence": "12 active sessions",
         "candidate_lane": "strict_property",
         "confidence": 0.92
       },
@@ -4440,7 +4440,7 @@
     "signals": [
       {
         "kind": "numeric_cardinality",
-        "evidence": "3",
+        "evidence": "3 audit fields",
         "candidate_lane": "strict_property",
         "confidence": 0.92
       },
@@ -4532,7 +4532,7 @@
     "signals": [
       {
         "kind": "numeric_cardinality",
-        "evidence": "9",
+        "evidence": "9 years",
         "candidate_lane": "strict_property",
         "confidence": 0.92
       },
@@ -4818,12 +4818,6 @@
   },
   "supplied clause with regex characters": {
     "signals": [
-      {
-        "kind": "numeric_cardinality",
-        "evidence": "5",
-        "candidate_lane": "strict_property",
-        "confidence": 0.92
-      },
       {
         "kind": "numeric_threshold",
         "evidence": "below 5",

@@ -546,6 +546,41 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-99997fe6cc1c
   - type: covered_by
+    from: SYM-runtime-create-scorer
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:53.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0272a0bb57e
+  - type: covered_by
+    from: SYM-runtime-create-scorer
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:53.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c347a12d100
+  - type: implements
+    from: SYM-runtime-create-scorer
+    to: REQ-bundled-search-reranker-model-score-only
+    created_at: 2026-12-30T18:11:23.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87344e0d5d18
+  - type: implements
+    from: SYM-bands-min-null-values
+    to: REQ-kb-search-confidence-own-null-scores-from-ten
+    created_at: 2026-12-31T17:30:49.516Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-642bea821498
+  - type: covered_by
+    from: SYM-bands-min-null-values
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T17:30:49.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86a745f0946e
+  - type: covered_by
     from: SYM-import-bindings-unused-import-only-change
     to: TEST-kibi-staged-firm-edit-import-change
     created_at: 2026-12-31T22:32:26.998Z

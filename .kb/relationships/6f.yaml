@@ -601,6 +601,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9fb057059bf4
+  - type: covered_by
+    from: SYM-src-bands-band-features
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:14.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2050260fb1c
+  - type: implements
+    from: SYM-src-bands-band-features
+    to: REQ-kb-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:29:14.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6c1bac18295
   - type: assumes
     from: SCEN-refusal-retry-issue-order
     to: FACT-PROP-refusal-retry-issue-order

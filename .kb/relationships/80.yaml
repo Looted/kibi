@@ -468,3 +468,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b6ab326369be
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-anchor
+    to: TEST-search-confidence-anchor
+    created_at: 2026-12-31T10:47:22.426Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f720b8a3973
+  - type: assumes
+    from: SCEN-NEG-search-confidence-anchor
+    to: FACT-NEG-search-confidence-anchor-c01
+    created_at: 2026-12-31T11:51:14.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-389ceaca52fb
+  - type: assumes
+    from: SCEN-NEG-search-confidence-anchor
+    to: FACT-NEG-search-confidence-anchor-c02
+    created_at: 2026-12-31T11:51:15.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a7063dc1ec4
+  - type: assumes
+    from: SCEN-NEG-search-confidence-anchor
+    to: FACT-NEG-search-confidence-anchor-c03
+    created_at: 2026-12-31T11:51:15.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa0a009fe889

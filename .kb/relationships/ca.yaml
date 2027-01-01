@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c87bcb62687
+  - type: covered_by
+    from: SYM-pseudo-nulls-pseudo-null
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:48:58.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9991164038d1
+  - type: implements
+    from: SYM-pseudo-nulls-pseudo-null
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:24:15.105Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-019361467f7b

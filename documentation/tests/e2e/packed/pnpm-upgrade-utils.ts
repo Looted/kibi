@@ -29,6 +29,7 @@ export interface Tarballs {
   "plugin-sdk": string;
   "plugin-builtin": string;
   "plugin-search-hints": string;
+  "plugin-search-rerank": string;
   swipl: string;
 }
 
@@ -331,6 +332,7 @@ export async function packAllForPnpmUpgrade(): Promise<Tarballs> {
     "plugin-sdk": tarballs["plugin-sdk"],
     "plugin-builtin": tarballs["plugin-builtin"],
     "plugin-search-hints": tarballs["plugin-search-hints"],
+    "plugin-search-rerank": tarballs["plugin-search-rerank"],
     swipl: tarballs.swipl,
   };
 }

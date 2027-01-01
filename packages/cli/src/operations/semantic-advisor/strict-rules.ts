@@ -278,6 +278,32 @@ export function detectSourceShape(
   return null;
 }
 
+/**
+ * A negation or weak modal left in an expiry subject changes what the sentence
+ * says (`must not expire`, `may expire`), so it states no expiry value.
+ */
+const UNSTATED_EXPIRY =
+  /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would)\b|n['’]t\b/i;
+
+/** `must expire` states the value: the obligation is not part of the subject. */
+const OBLIGATION_BEFORE_EXPIRY =
+  /\b(?:must|shall|should|will)(?:\s+(?:always|also|[a-z]+ly))?\s*$/i;
+
+/**
+ * A modifier whose negation or modal does not govern `expire`: `with no
+ * activity`, `that can be refreshed`.
+ */
+const SUBJECT_MODIFIER =
+  /\bwith\s+no\s+[\w-]+|\b(?:that|which|who)\s+(?:can|cannot|could|may|might|must|shall|should|will|would)\s+(?:not\s+)?be\s+[\w-]+(?:ed|en)\b/i;
+
+/**
+ * A subject that holds another clause: a second `expire`, a clause
+ * connective, or `and`/`or` with words before it that can hold a verb.
+ * `Sessions and tokens` stays one phrase.
+ */
+const COMPOUND_EXPIRY_SUBJECT =
+  /;|[.!?]\s|\b(?:but|whereas|yet|because|then|expires?)\b|\swhile\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
+
 export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
@@ -286,13 +312,21 @@ export function detectStrictSuggestion(
     statement,
     /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
   );
-  if (expiry) {
+  if (
+    expiry &&
+    !COMPOUND_EXPIRY_SUBJECT.test(expiry.subject) &&
+    !expiry.subject
+      .split(SUBJECT_MODIFIER)
+      .some((part) => UNSTATED_EXPIRY.test(part))
+  ) {
     const unit = expiry.unit.toLowerCase().replace(/s?$/, "s");
     return suggestion(
       payload,
       `expire after ${expiry.value} ${expiry.unit}`,
       {
-        subject_key: normalizeSubjectKey(expiry.subject),
+        subject_key: normalizeSubjectKey(
+          expiry.subject.replace(OBLIGATION_BEFORE_EXPIRY, ""),
+        ),
         property_key: `expiry_${unit}`,
         operator: "eq",
         value_type: "int",

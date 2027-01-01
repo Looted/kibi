@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-two-thresholds",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "spreadFloor",
+  "verdict": "not_applicable",
+  "note": "Floors the null spread before any probability exists; it sets no threshold on that probability.",
+  "statementHash": "sha256:f29f597e0c815ff6b5ceea702f464072380255fa61bcaa6cff32fb2c902624e1",
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

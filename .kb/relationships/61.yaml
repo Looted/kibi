@@ -601,6 +601,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c591b43ee4a6
+  - type: assumes
+    from: SCEN-search-rerank-reorders
+    to: FACT-search-rerank-keeps-every-card
+    created_at: 2026-12-30T10:27:34.046Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-428676ba37b8
+  - type: verified_by
+    from: SCEN-search-rerank-reorders
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:39:12.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e96811e3bdd
+  - type: verified_by
+    from: SCEN-search-rerank-reorders
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:39:12.812Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c60e37d52501
   - type: implements
     from: SYM-implemented-by-resolve-schema-object
     to: REQ-kibi-schema-object-link-targets

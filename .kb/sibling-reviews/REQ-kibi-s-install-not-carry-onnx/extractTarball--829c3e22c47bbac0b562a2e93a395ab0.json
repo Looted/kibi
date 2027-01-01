@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-s-install-not-carry-onnx",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime-store.ts",
+  "symbol": "extractTarball",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-runtime",
+  "note": "The runtime is still unpacked from a first-use download; only entries leaving the directory are now refused.",
+  "statementHash": "sha256:fed7ee9f64fa772fc83c556f896b4f21e7be60d9ca9d9c8c46a47b0a512c598a",
+  "codeHash": "sha256:81283a87040a4db51ab88a298cab00d339bc4f91ceab7d670530c76539a23d7f",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
+}

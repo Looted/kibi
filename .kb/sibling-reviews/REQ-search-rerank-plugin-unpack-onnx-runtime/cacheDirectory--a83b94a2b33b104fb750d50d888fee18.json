@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-plugin-unpack-onnx-runtime",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "cacheDirectory",
+  "verdict": "not_applicable",
+  "note": "It names, checks or loads paths of the cache and unpacks no tarball.",
+  "statementHash": "sha256:4b768c2f154088861ba9047785858c90fa2ffec2a40f42a5c18322ab612d126d",
+  "codeHash": "sha256:218e8c9c493b182b94cca3c5c48f3b8db225c39e01a527666d31e33a5e8b849f",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

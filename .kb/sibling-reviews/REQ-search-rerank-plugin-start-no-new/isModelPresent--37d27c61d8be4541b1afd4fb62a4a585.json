@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-plugin-start-no-new",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "isModelPresent",
+  "verdict": "not_applicable",
+  "note": "It compares file sizes and starts nothing.",
+  "statementHash": "sha256:c2811cd37f0e03936813d2c9810c3fd7803696e8f885248bf8c456fc2eddb25a",
+  "codeHash": "sha256:0b9795506501773b6dba57fc25806baa64d36b867fbe5d74d519e3e19a8078d5",
+  "recordedAt": "2026-12-30T20:10:34.270Z"
+}

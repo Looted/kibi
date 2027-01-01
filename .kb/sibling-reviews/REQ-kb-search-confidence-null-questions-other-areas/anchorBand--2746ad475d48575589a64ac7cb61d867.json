@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "anchorBand",
+  "verdict": "not_applicable",
+  "note": "Raises a band for a linked leading card and takes no part in building null questions.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:d214d8fce8ac2ddbffb8e2c77fb1dfd750ed0238e02275a3dbaa1da906ce999b",
+  "recordedAt": "2026-12-31T18:04:14.667Z"
+}

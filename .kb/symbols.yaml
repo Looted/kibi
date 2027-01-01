@@ -78358,6 +78358,1169 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-macro-calls
+  - id: SYM-test-search-rerank-order
+    title: search-rerank.test.ts
+    status: active
+    sourceFile: packages/cli/tests/search-rerank.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:24:07.424Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-order
+  - id: SYM-test-search-rerank-download
+    title: store.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/store.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:24:12.355Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-download
+  - id: SYM-test-search-rerank-gating
+    title: plugin.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/plugin.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:24:17.135Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-gating
+  - id: SYM-decision-search-decision-search-input
+    title: DecisionSearchInput
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:17.591Z
+  - id: SYM-decision-search-rerank-decision
+    title: RerankDecision
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:22.546Z
+  - id: SYM-decision-search-decision-reranker
+    title: DecisionReranker
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:27.233Z
+  - id: SYM-compose-search-rerank-composed-search-rerank
+    title: ComposedSearchRerank
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:31.978Z
+  - id: SYM-compose-search-rerank-search-rerank-timeout-ms
+    title: SEARCH_RERANK_TIMEOUT_MS
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:36.868Z
+  - id: SYM-external-allowlist-external-search-rerank-operations
+    title: EXTERNAL_SEARCH_RERANK_OPERATIONS
+    status: active
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:41.437Z
+  - id: SYM-registry-capability-registry-options
+    title: CapabilityRegistryOptions
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:46.003Z
+  - id: SYM-registry-bundled-search-rerank-package
+    title: BUNDLED_SEARCH_RERANK_PACKAGE
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:50.614Z
+  - id: SYM-registry-no-search-rerank
+    title: NO_SEARCH_RERANK
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:29:55.954Z
+  - id: SYM-search-rerank-search-rerank-analysis
+    title: SearchRerankAnalysis
+    status: active
+    sourceFile: packages/cli/src/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:00.613Z
+  - id: SYM-search-rerank-search-rerank-max-candidates
+    title: SEARCH_RERANK_MAX_CANDIDATES
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:05.732Z
+  - id: SYM-search-rerank-search-rerank-candidate
+    title: SearchRerankCandidate
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:10.318Z
+  - id: SYM-search-rerank-search-rerank-input
+    title: SearchRerankInput
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:14.774Z
+  - id: SYM-search-rerank-search-confidence-bands
+    title: SEARCH_CONFIDENCE_BANDS
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:19.209Z
+  - id: SYM-search-rerank-search-confidence
+    title: SearchConfidence
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:23.551Z
+  - id: SYM-search-rerank-search-rerank-result
+    title: SearchRerankResult
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:27.977Z
+  - id: SYM-search-rerank-search-rerank-status
+    title: SearchRerankStatus
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:32.490Z
+  - id: SYM-search-rerank-search-rerank-v1
+    title: SearchRerankV1
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:37.231Z
+  - id: SYM-protocol-search-rerank-capability-id
+    title: SEARCH_RERANK_CAPABILITY_ID
+    status: active
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:42.091Z
+  - id: SYM-bands-band-features
+    title: BAND_FEATURES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:46.620Z
+  - id: SYM-bands-band-params
+    title: BandParams
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:51.111Z
+  - id: SYM-bands-null-stats
+    title: NullStats
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:30:55.755Z
+  - id: SYM-config-model-id
+    title: MODEL_ID
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:00.413Z
+  - id: SYM-config-model-revision
+    title: MODEL_REVISION
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:05.119Z
+  - id: SYM-config-model-label
+    title: MODEL_LABEL
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:10.121Z
+  - id: SYM-config-model-file
+    title: ModelFile
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:14.800Z
+  - id: SYM-config-model-files
+    title: MODEL_FILES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:19.930Z
+  - id: SYM-config-max-length
+    title: MAX_LENGTH
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:25.091Z
+  - id: SYM-config-rerank-top-k
+    title: RERANK_TOP_K
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:29.792Z
+  - id: SYM-config-clear-margin
+    title: CLEAR_MARGIN
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:34.444Z
+  - id: SYM-config-clear-coverage
+    title: CLEAR_COVERAGE
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:39.554Z
+  - id: SYM-config-near-clear-margin
+    title: NEAR_CLEAR_MARGIN
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:44.093Z
+  - id: SYM-config-near-clear-coverage
+    title: NEAR_CLEAR_COVERAGE
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:48.923Z
+  - id: SYM-config-distant-penalty
+    title: DISTANT_PENALTY
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:53.544Z
+  - id: SYM-config-fusion-weights
+    title: FUSION_WEIGHTS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:31:58.228Z
+  - id: SYM-index-search-rerank-env
+    title: SEARCH_RERANK_ENV
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:03.042Z
+  - id: SYM-index-band-params-file
+    title: BAND_PARAMS_FILE
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:07.799Z
+  - id: SYM-index-search-rerank-options
+    title: SearchRerankOptions
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:13.011Z
+  - id: SYM-packages-plugin-search-rerank-src-index-kibi-plugin
+    title: kibiPlugin
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:17.851Z
+  - id: SYM-runtime-scorer
+    title: Scorer
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:22.633Z
+  - id: SYM-runtime-encoder
+    title: Encoder
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:28.164Z
+  - id: SYM-runtime-ort-module
+    title: OrtModule
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:33.372Z
+  - id: SYM-store-lock-stale-ms
+    title: LOCK_STALE_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:38.398Z
+  - id: SYM-store-failure-retry-ms
+    title: FAILURE_RETRY_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:43.547Z
+  - id: SYM-store-download-lock
+    title: DOWNLOAD_LOCK
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:48.584Z
+  - id: SYM-worker-null-job
+    title: NullJob
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/worker.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:53.308Z
+  - id: SYM-params-params
+    title: PARAMS
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/params.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:32:57.914Z
+  - id: SYM-stryker-conf-mutation-packages
+    title: MUTATION_PACKAGES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:02.628Z
+  - id: SYM-compose-search-rerank-compose-search-rerank
+    title: composeSearchRerank
+    sourceFile: packages/cli/src/plugins/compose-search-rerank.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:11.395Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-external-allowlist-allows-external-search-rerank
+    title: allowsExternalSearchRerank
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:14.769Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-provider-consulted-only-bundled
+  - id: SYM-registry-capability-registry-resolve-search-rerank
+    title: CapabilityRegistry.resolveSearchRerank
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:17.872Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-provider-consulted-only-bundled
+  - id: SYM-search-rerank-provider-decision-reranker
+    title: providerDecisionReranker
+    sourceFile: packages/cli/src/search-rerank.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:20.888Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-validate-search-rerank-validate-search-rerank
+    title: validateSearchRerank
+    sourceFile: packages/plugin-sdk/src/validate-search-rerank.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:23.873Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-provider-consulted-only-bundled
+  - id: SYM-validate-search-rerank-validate-search-rerank-result
+    title: validateSearchRerankResult
+    sourceFile: packages/plugin-sdk/src/validate-search-rerank.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:26.974Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-policy-leading
+    title: leading
+    sourceFile: packages/plugin-search-rerank/src/policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:30.260Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-bundled-search-reranker-model-score-only
+  - id: SYM-policy-is-clear
+    title: isClear
+    sourceFile: packages/plugin-search-rerank/src/policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:33.599Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-bundled-search-reranker-model-score-only
+  - id: SYM-policy-rerank-order
+    title: rerankOrder
+    sourceFile: packages/plugin-search-rerank/src/policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:36.599Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-index-create-search-rerank
+    title: createSearchRerank
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:39.617Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-index-rerank-off-reason
+    title: rerankOffReason
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:42.603Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-runtime-encode-pairs
+    title: encodePairs
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:45.657Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-bundled-search-reranker-model-score-only
+  - id: SYM-runtime-load-ort
+    title: loadOrt
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:48.752Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-create-scorer
+    title: createScorer
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:51.660Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-bundled-search-reranker-model-score-only
+  - id: SYM-config-model-file-url
+    title: modelFileUrl
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:33:59.948Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-store-model-directory
+    title: modelDirectory
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:03.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-store-is-model-present
+    title: isModelPresent
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:06.268Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-store-acquire-lock
+    title: acquireLock
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:09.171Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-store-is-locked
+    title: isLocked
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:12.279Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-store-recent-failure
+    title: recentFailure
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:15.406Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-store-download-model
+    title: downloadModel
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:18.372Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-index-may-download
+    title: mayDownload
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:21.239Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-index-start-worker
+    title: startWorker
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:24.232Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-worker-run-worker
+    title: runWorker
+    sourceFile: packages/plugin-search-rerank/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:27.370Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-model-pin
+  - id: SYM-search-rerank-search-confidence-note
+    title: searchConfidenceNote
+    sourceFile: packages/cli/src/search-rerank.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:36.383Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-search-confidence-advisory
+  - id: SYM-bands-parse-band-params
+    title: parseBandParams
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:39.568Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-bands-read-band-params
+    title: readBandParams
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:42.485Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-bands-percentile
+    title: percentile
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:45.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-src-bands-null-stats
+    title: nullStats
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:48.123Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-src-bands-band-features
+    title: bandFeatures
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:51.059Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-absent-probability
+    title: absentProbability
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:53.886Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-band-of
+    title: bandOf
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:56.859Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-worker-score-null-job
+    title: scoreNullJob
+    sourceFile: packages/plugin-search-rerank/src/worker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:34:59.658Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-doctor-check-search-rerank
+    title: checkSearchRerank
+    sourceFile: packages/cli/src/commands/doctor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T10:35:07.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-doctor-workflows
+      - type: implements
+        target: REQ-cli-doctor
+  - id: SYM-config-band-candidates
+    title: BAND_CANDIDATES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T11:57:14.383Z
+  - id: SYM-policy-band-scores
+    title: bandScores
+    sourceFile: packages/plugin-search-rerank/src/policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T11:57:23.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-bundled-search-reranker-model-score-only
+  - id: SYM-test-search-rerank-runtime
+    title: runtime-store.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/runtime-store.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:06:09.068Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-runtime
+  - id: SYM-runtime-store-install-runtime
+    title: installRuntime
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:06:17.984Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-store-is-runtime-present
+    title: isRuntimePresent
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:09:44.484Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-store-runtime-directory
+    title: runtimeDirectory
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:09:47.750Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-store-unsupported-platform
+    title: unsupportedPlatform
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:09:50.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-store-runtime-entry
+    title: runtimeEntry
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:09:54.085Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
+  - id: SYM-runtime-store-extract-tarball
+    title: extractTarball
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:14:04.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-search-rerank-plugin-unpack-onnx-runtime
+  - id: SYM-config-runtime-tarball-url
+    title: runtimeTarballUrl
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:14:09.613Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-search-rerank-plugin-unpack-onnx-runtime
+  - id: SYM-config-binary-path
+    title: binaryPath
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:14:13.889Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-search-rerank-plugin-unpack-onnx-runtime
+  - id: SYM-store-fetch-verified
+    title: fetchVerified
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:14:18.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-search-rerank-model-pin
+      - type: implements
+        target: REQ-search-rerank-plugin-unpack-onnx-runtime
+  - id: SYM-test-search-confidence-bands
+    title: bands.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/bands.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:18:18.485Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-confidence-bands
+  - id: SYM-config-runtime-version
+    title: RUNTIME_VERSION
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:07.603Z
+  - id: SYM-config-runtime-package
+    title: RuntimePackage
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:12.754Z
+  - id: SYM-config-runtime-binaries
+    title: RUNTIME_BINARIES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:17.727Z
+  - id: SYM-config-runtime-packages
+    title: RUNTIME_PACKAGES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:22.960Z
+  - id: SYM-runtime-store-host-platform
+    title: HOST_PLATFORM
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime-store.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:28.411Z
+  - id: SYM-store-pinned
+    title: Pinned
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:33.427Z
+  - id: SYM-test-fake-runtime-sized
+    title: sized
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/fake-runtime.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:39.004Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-runtime
+  - id: SYM-test-fake-runtime-installfake
+    title: installFake
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/fake-runtime.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:44.103Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-runtime
+  - id: SYM-store-cache-directory
+    title: cacheDirectory
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T18:36:52.806Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-runtime
+      - type: implements
+        target: REQ-kibi-s-install-not-carry-onnx
   - id: SYM-rpc-protocol-assert-error-subset
     title: AssertPrologErrorCodeSubset
     status: active
@@ -78596,6 +79759,403 @@ symbols:
         target: TEST-cfamily-staged-macros
       - type: implements
         target: REQ-cfamily-left-out-keeps-names
+  - id: SYM-config-max-query-tokens
+    title: MAX_QUERY_TOKENS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:13.998Z
+  - id: SYM-config-idle-release-ms
+    title: IDLE_RELEASE_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:18.529Z
+  - id: SYM-config-download-spawn-grace-ms
+    title: DOWNLOAD_SPAWN_GRACE_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/config.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:23.278Z
+  - id: SYM-search-rerank-search-rerank-default-limit
+    title: SEARCH_RERANK_DEFAULT_LIMIT
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:28.339Z
+  - id: SYM-runtime-query-too-long-error
+    title: QueryTooLongError
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/runtime.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:33.086Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-search-rerank-order-only
+  - id: SYM-store-break-stale
+    title: breakStale
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:37.852Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-store-refresh-lock
+    title: refreshLock
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/store.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:42.702Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-download
+      - type: implements
+        target: REQ-search-rerank-plugin-start-no-new
+  - id: SYM-isolate-home-isolate-home
+    title: isolateHome
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/isolate-home.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-30T22:43:52.217Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-gating
+  - id: SYM-test-search-confidence-anchor
+    title: anchor.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/anchor.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:40:49.621Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-confidence-anchor
+  - id: SYM-anchor-anchor-band
+    title: anchorBand
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:40:58.693Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-linked-requirements
+    title: linkedRequirements
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:01.914Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-context-files
+    title: contextFiles
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:04.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-anchor-normalize-path
+    title: normalizePath
+    sourceFile: packages/plugin-search-rerank/src/anchor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:41:07.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-anchor
+      - type: implements
+        target: REQ-when-search-names-file-requirement-implemented
+  - id: SYM-decision-search-rerank-requirements
+    title: rerankRequirements
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:45:55.855Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-order
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-search-rerank-requirement
+    title: SearchRerankRequirement
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:00.967Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-band-computed-in-domain
+  - id: SYM-search-rerank-confidence-low-band
+    title: SEARCH_CONFIDENCE_LOW_BAND
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/search-rerank.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:05.910Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-erf
+    title: erf
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:11.034Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-linear-logit
+    title: linearLogit
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:16.250Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-band-label
+    title: bandLabel
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:21.101Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-bands-null-prior
+    title: NullPrior
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:26.061Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-bands-band
+    title: Band
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:31.223Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-two-thresholds
+  - id: SYM-pseudo-nulls-content-tokens
+    title: contentTokens
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:36.436Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-area-of
+    title: areaOf
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:41.410Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-pseudo-nulls
+    title: pseudoNulls
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:46.570Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-pseudo-null
+    title: PseudoNull
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:52.140Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-version
+    title: PSEUDO_NULL_VERSION
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:46:57.270Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-probes
+    title: PSEUDO_NULL_PROBES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:47:02.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-pseudo-nulls-distractors
+    title: PSEUDO_NULL_DISTRACTORS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T10:47:07.543Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-gating
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
+  - id: SYM-bands-min-null-values
+    title: MIN_NULL_VALUES
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:26.737Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-bands-spread-floor
+    title: spreadFloor
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:33.714Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-bands-knowledge-base-stats
+    title: knowledgeBaseStats
+    sourceFile: packages/plugin-search-rerank/src/bands.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:40.700Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-own-null-scores-from-ten
+  - id: SYM-pseudo-nulls-shared-prefix
+    title: sharedPrefix
+    sourceFile: packages/plugin-search-rerank/src/pseudo-nulls.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T13:44:47.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-confidence-bands
+      - type: implements
+        target: REQ-kb-search-confidence-null-questions-other-areas
   - id: SYM-test-kibi-test-plan-outcomes
     title: Test plan outcomes consumer suite
     status: active
@@ -79796,8 +81356,6 @@ symbols:
         target: TEST-kibi-schema-object-review
       - type: implements
         target: REQ-comparison-schema-across-two-git-trees
-      - type: implements
-        target: REQ-kibi-firm-edit-receipts
   - id: SYM-schema-sources-nowhere
     title: NOWHERE
     status: active
