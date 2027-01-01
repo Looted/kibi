@@ -274,7 +274,11 @@ describe("handleKbUpsert", () => {
       /Relationship source must match the upserted entity REQ-SOURCE-MISMATCH[\s\S]*To add REQ-OTHER -> SCEN-001, upsert REQ-OTHER instead/,
     );
 
-    expect(query).not.toHaveBeenCalled();
+    // Nothing is written: the only goals are the read of the owner the retry is built from.
+    expect(query.mock.calls.map(([goal]) => goal)).toEqual([
+      "once(kb_entity('REQ-OTHER', _, _))",
+      "findall(['REQ-OTHER','req',Props], kb_entity('REQ-OTHER', 'req', Props), Results)",
+    ]);
   });
 
   test("accepts coarse symbol traceability when only type-shape symbols are available", async () => {

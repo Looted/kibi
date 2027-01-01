@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-typed-value",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "not_applicable",
+  "note": "This code neither reads nor changes a fact's typed value fields; it handles a different part of a refusal.",
+  "statementHash": "sha256:4aeb4575c0777b214388dfd19fe49439cea0a439f38c4cd2a7839b7419d6be8a",
+  "codeHash": "sha256:1b885bfc69d22661f10908b29108e6b0b801e221fb1faeb675246342e79c2b11",
+  "recordedAt": "2026-12-29T17:00:19.070Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-input-kb-review-firm-edit",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "fixTypedValueProperties",
+  "verdict": "not_applicable",
+  "note": "It corrects value fields in a refused fact write and never builds a kb_review_firm_edit retry.",
+  "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
+  "codeHash": "sha256:184f01772b1b295f1da11f296cf06a4c70a21554dabd754b9c36d0a0e4b7d45d",
+  "recordedAt": "2026-12-30T14:50:58.840Z"
+}

@@ -315,7 +315,7 @@ Service must retain audit records.
   assert.match(
     rewriteResult.errors.join("\n"),
     new RegExp(
-      `Modeled claims with no grounding fact declaring their claim_key: '${rewordedClaimKey}'\\. Grounding facts whose claim_key the inventory no longer models: FACT-AUDIT-RETENTION \\('CLAIM-0E1557A5C7262A64'\\)`,
+      `Modeled claims with no grounding fact declaring their claim_key: '${rewordedClaimKey}'\\. Expected clause text: '${rewordedClaimKey}' = "Service keeps audit records"\\. Grounding facts whose claim_key the inventory no longer models: FACT-AUDIT-RETENTION \\('CLAIM-0E1557A5C7262A64'\\)`,
     ),
   );
 }

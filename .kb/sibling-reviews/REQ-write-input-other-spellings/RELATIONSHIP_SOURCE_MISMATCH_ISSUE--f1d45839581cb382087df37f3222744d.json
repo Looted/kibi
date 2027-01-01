@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/operations/mutation/relationships.ts",
+  "symbol": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE",
+  "verdict": "not_applicable",
+  "note": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:bd3cba6b807e7a8ade90c5efcbc3d8b02a8acc3220b1993b56d00dec91c02d43",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

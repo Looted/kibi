@@ -78,7 +78,7 @@ export const WORKSPACE_ROOT_ARGUMENT = "workspaceRoot";
 export const WORKSPACE_ROOT_SCHEMA = {
   type: "string",
   description:
-    "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+    "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
 } as const;
 
 /** Mirror of the runtime's workspace env keys; any of them pins the server. */
