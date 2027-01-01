@@ -2360,3 +2360,15 @@ test("keeps the expiry value past a modifier written with extra spaces", () => {
     reading("Sessions that  can be refreshed expire after 7 days."),
   ).toContain('"property_key":"expiry_days"');
 });
+
+test.each([
+  "- The timeout must be 30 seconds.",
+  "* The timeout must be 30 seconds.",
+  "+ The timeout must be 30 seconds.",
+  "1. The timeout must be 30 seconds.",
+  "2) The timeout must be 30 seconds.",
+])("drops the list marker of %s", (statement) => {
+  expect(reading(statement)).toContain(
+    '"subject_key":"timeout","property_key":"value"',
+  );
+});

@@ -1013,7 +1013,7 @@ describe("isScopedOrConditional", () => {
 
 describe("a hyphenated value without literal marks", () => {
   test.each([
-    "The release id must be REQ-001.",
+    "The release id must be req-001.",
     "The image tags must be build-7.",
   ])("is read for a naming noun: %s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).not.toBeNull();
@@ -1341,5 +1341,147 @@ describe("a dotted name", () => {
       subject_key: "node.js.version",
       property_key: "nodejs_version",
     });
+  });
+});
+
+describe("a value that describes a format states no literal", () => {
+  test.each([
+    "Database column names must be snake_case.",
+    "Environment variable names must be UPPER_SNAKE_CASE.",
+    "Constant names shall be UPPER_CASE.",
+    "JSON field names must be lower_snake_case.",
+    "Identifiers must be snake_case.",
+    "The file name must be snake_case.",
+    "The identifier name must be camelCase.",
+    "The identifier name must be kebab-case.",
+    "The identifier name must be PascalCase.",
+    "Release tags must be vX.Y.Z.",
+    "The release tag must be vMAJOR.MINOR.PATCH.",
+    "Version numbers must be MAJOR.MINOR.PATCH.",
+    "The start time must be HH:MM.",
+    "Timestamps must be HH:MM:SS.",
+    "The date must be DD.MM.YYYY.",
+    "The timestamp must be YYYY-MM-DDTHH:MM.",
+    "The timestamp must be ISO_8601.",
+    "The file name must be YYYY-MM-DD.",
+    "The file name must be YYYY-MM-DD.log.",
+    "The encryption key must be AES-256.",
+    "The signing key must be RSA-4096.",
+    "The language tag must be BCP-47.",
+    "The key must be FIPS-140-2.",
+    "The request ID must be UUID-4.",
+    "The command must be POSIX-2008.",
+    "The release id must be REQ-001.",
+    "The language tag must be BCP47.",
+    "The release tag must be X.Y.",
+    "The release tag must be x.camelCase.",
+    "The date must be yyyy.mm.dd.",
+    "The release tag must be 1.X.",
+    "The encoding name must be utf-8.",
+    "The encoding name must be iso-8859.",
+    "The ID must be ULID-26.",
+    "The release tag must default to vX.Y.Z.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each(["format", "convention", "pattern", "style"])(
+    "is kept under a %s",
+    (noun) => {
+      expect(claimOf(`The naming ${noun} must be snake_case.`)).toMatchObject({
+        property_key: noun,
+        value_string: "snake_case",
+      });
+    },
+  );
+
+  test.each([
+    "v2.1.0",
+    "02:00",
+    "kibi.showcase",
+    "app_case_id",
+    "app.useCaseId",
+    "app.caselaw",
+    "AES-256-GCM.v1",
+    "X-Request.ID",
+    "main.log",
+    "x.main",
+    "A-1:b",
+    "ab12.cd",
+    "my.AES-256",
+    "dd.log.d1x",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+});
+
+describe("a scope beside the subject", () => {
+  test.each([
+    "The session timeout (for admins) must be 15 minutes.",
+    "The timeout (per request) must be at most 30 seconds.",
+    "The max upload size (guests) must be 5 MB.",
+    "The timeout (staging) must be 5 minutes.",
+    "The retention (production only) must be 30 days.",
+    "The cache size [per node] must be at most 2 GB.",
+    "The cache size {node} must be at most 2 GB.",
+    "The page size (default) must be 50.",
+    "The timeout (in ms) must be 30000.",
+    "The timeout - admin only - must be 15 minutes.",
+    "The timeout – admin – must be 15 minutes.",
+    "The timeout — admin — must be 15 minutes.",
+    "The timeout / admin must be 15 minutes.",
+    "Timeouts other than login must be 60 seconds.",
+    "The response time excl. network must be at most 200 ms.",
+    "The response time incl network must be at most 200 ms.",
+    "Timeouts net of retries must be 5 seconds.",
+    "The size inclusive of headers must be 5 MB.",
+    "The size exclusive of headers must be 5 MB.",
+    "Timeouts excepting login must be 5 seconds.",
+    "Timeouts not counting login must be 5 seconds.",
+    "Timeouts sans login must be 5 seconds.",
+    "Timeouts post-login must be 5 seconds.",
+    "Timeouts pre-login must be 5 seconds.",
+    "Timeouts cross-region must be 5 seconds.",
+    "Timeouts in-region must be 5 seconds.",
+    "Timeouts intra-region must be 5 seconds.",
+    "Timeouts mid-upload must be 5 seconds.",
+    "However timeouts must be 30 seconds.",
+    "Thus timeouts must be 30 seconds.",
+    "Hence timeouts must be 30 seconds.",
+    "Perhaps the timeout must be 30 seconds.",
+    "Maybe the timeout must be 30 seconds.",
+    "The upload size max must be 5 MB.",
+    "The upload size min must be 5 MB.",
+    "The upload size maximum must be 5 MB.",
+    "The upload size minimum must be 5 MB.",
+    "The latency end-to-end must be 5 ms.",
+    "The timeout here must be 5 seconds.",
+    "The timeout itself must be 5 seconds.",
+    "The timeout too must be 5 seconds.",
+    "The timeout alone must be 5 seconds.",
+    "The timeout now must be 5 seconds.",
+    "The timeout today must be 5 seconds.",
+    "The timeout therefore must be 5 seconds.",
+    "The timeout TBD must be 5 seconds.",
+    "The upload limit hard must be 5 MB.",
+    "The timeout soft must be 5 seconds.",
+    "The response time worst case must be 5 ms.",
+    "NFR-12 Timeout must be 30 seconds.",
+    "REQ-7 Uploads must be at most 5 MB.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "The climax must be 5.",
+    "The admin timeout must be 30 seconds.",
+    "The UTF-8 limit must be 5.",
+    "The `size (bytes)` limit must be 5.",
+    "The sign-in delay must be 5 seconds.",
+    "The nowhere count must be 5.",
+  ])("keeps %s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(false);
   });
 });

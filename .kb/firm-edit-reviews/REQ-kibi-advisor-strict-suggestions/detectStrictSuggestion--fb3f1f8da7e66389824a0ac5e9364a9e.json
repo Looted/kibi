@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/strict-rules.ts",
   "symbol": "detectStrictSuggestion",
   "verdict": "keeps",
-  "note": "A sentence stating one measurable value still gets its strict fact; no claim is suggested where an expiry subject holds a second clause or a governing negation, or the value cannot be read exactly.",
+  "note": "Every shape is still read; a leading list marker is dropped first, as the modeler does.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:44150624e8faa26a4eb5895535883f8335508d028d1c3dc7393b9f2ed9dd0309",
-  "startLine": 348,
-  "endLine": 364,
-  "codeLines": 16,
-  "recordedAt": "2027-01-01T02:13:23.185Z"
+  "codeHash": "sha256:a741b7c86b0b77a28bbb9c49557a0d0f72b5e3396637e59d461af6efcf497541",
+  "importsHash": "sha256:7c89f1e4dd5b06556c54918a3d3c22da4a46580cf100148220f9f0c6f8afa42d",
+  "startLine": 353,
+  "endLine": 371,
+  "codeLines": 17,
+  "recordedAt": "2027-01-01T10:51:09.196Z"
 }

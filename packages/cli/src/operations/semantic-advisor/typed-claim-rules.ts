@@ -136,17 +136,25 @@ const PREPOSITION_SCOPE =
 // Words and hyphenated forms that qualify a subject the way a preposition does
 // ("including retries"), so its last word is not the quantity.
 const SUBJECT_QUALIFIER =
-  /(?<![-\w])(?:including|excluding|vs|versus|plus|minus|using|assuming|given|regardless of|irrespective of|instead of)(?![-\w])| w\//i;
+  /(?<![-\w])(?:including|excluding|vs|versus|plus|minus|using|assuming|given|regardless of|irrespective of|instead of|other than|incl|excl|net of|inclusive of|exclusive of|excepting|not counting|sans)(?![-\w])| w\//i;
 // A closing "on-prem" or "per-tenant" narrows the subject; "per-test report"
 // only modifies the word after it.
-const SCOPE_TAIL = / (?:on|off|per)-[\w-]+$/i;
+const SCOPE_TAIL = / (?:on|off|per|post|pre|in|intra|cross|mid)-[\w-]+$/i;
 // "size allowed", "files stored locally": a subject that ends in a participle
 // or an adverb names no property with its last word.
 const QUALIFIED_TAIL = /(?:ed|ing|ly)$/i;
+// Closing words that are not the quantity either ("size max", "timeout here").
+const NON_NOUN_TAIL =
+  /(?<![\w])(?:max|min|maximum|minimum|here|end-to-end|itself|too|alone|now|today|therefore|tbd|hard|soft|case)$/i;
+// A bracket or a spaced dash or slash sets a scope beside the subject, as in
+// "the timeout (for admins)".
+const ASIDE = /[()[\]{}]| [-–—/] /;
+// "NFR-12 Timeout" opens with the requirement's id, not its subject.
+const ID_PREFIX = /^[A-Z]{2,}-\d+ /;
 const PRONOUN_SUBJECT = /^(?:it|this|that|they|these|those|both)$/i;
 // A bracketed tag or a discourse word would become part of the subject key.
 const TAGGED_SUBJECT =
-  /^(?:[([]|(?:todo|also|today|then|even|given|zero|now)(?![-\w]))/i;
+  /^(?:[([]|(?:todo|also|today|then|even|given|zero|now|however|thus|hence|perhaps|maybe)(?![-\w]))/i;
 // A number of an expiry states no plain value: the modeler takes no expiry.
 const EXPIRY_WORD = /\bexpir(?:e|es|ed|y|ation)\b/i;
 // "1.000 MB" is a thousand in some locales and one in others.
@@ -160,6 +168,20 @@ const MULTI_SENTENCE = /[?!;\n]|\. [A-Z]/;
 const RESOURCE_CONNECTOR =
   /\b(?:and|or|if|when|unless|while|before|after|without|with)\b/i;
 
+// "snake_case", "camelCase": the name of a style, not of anything.
+const CASE_STYLE = /[_-][Cc][Aa][Ss][Ee]$|[a-z]Case$/;
+// "AES-256", "BCP-47": a standard or an algorithm.
+const STANDARD_NAME = /^[A-Z]{2,}(?:[-_]?\d)+$/;
+// The letter groups of "vX.Y.Z", "HH:MM" and "YYYY-MM-DD" stand for a value.
+const PLACEHOLDER =
+  /^v?(?:x|y{1,4}|z|n|m{1,2}|d{1,2}|h{1,2}|s{1,3}|ddthh|major|minor|patch)$/i;
+const FILE_SUFFIX = /\.[a-z]+$/;
+const FORMAT_NOUNS: ReadonlySet<string> = new Set([
+  "format",
+  "convention",
+  "pattern",
+  "style",
+]);
 // A hyphenated value with none of these marks is a name only if the subject
 // asks for one; elsewhere it describes ("IPv6-ready", "non-interactive").
 const LITERAL_MARK = /[._:/]/;
@@ -249,6 +271,8 @@ export function isScopedOrConditional(statement: string): boolean {
     UNCLEAR_SUBJECT.test(subject) ||
     PRONOUN_SUBJECT.test(named) ||
     TAGGED_SUBJECT.test(subject) ||
+    ID_PREFIX.test(subject) ||
+    ASIDE.test(named) ||
     (!REPORTED_AS.test(unquoted) &&
       (NARROWED_SUBJECT.test(subject) ||
         PREPOSITION_SCOPE.test(subject) ||
@@ -256,7 +280,8 @@ export function isScopedOrConditional(statement: string): boolean {
         SCOPE_TAIL.test(named) ||
         // Without a modal or verb to end it, the lead is the whole sentence
         // and has no last word of its own.
-        (lead !== unquoted && QUALIFIED_TAIL.test(named))))
+        (lead !== unquoted &&
+          (QUALIFIED_TAIL.test(named) || NON_NOUN_TAIL.test(named)))))
   );
 }
 
@@ -329,6 +354,21 @@ function isSlashChoice(value: string): boolean {
   );
 }
 
+/** Whether a value describes the shape of values rather than being one. */
+function isFormatValue(value: string): boolean {
+  const words = value
+    .replace(FILE_SUFFIX, "")
+    .split(/[^A-Za-z]/)
+    .filter(Boolean);
+  return (
+    CASE_STYLE.test(value) ||
+    STANDARD_NAME.test(value) ||
+    // A lone lowercase letter ("1.5x", "1-2x_y") is no placeholder by itself.
+    (words.some((word) => word.length > 1 || word !== word.toLowerCase()) &&
+      words.every((word) => PLACEHOLDER.test(word)))
+  );
+}
+
 /** Whether an exact value names something, not describes or offers a choice. */
 function isIdentifierValue(
   value: string,
@@ -336,7 +376,9 @@ function isIdentifierValue(
   subject: string,
   propertyKey: string,
 ): boolean {
+  const noun = singularize(headTokens(subject).at(-1) as string);
   if (
+    (isFormatValue(value) && !FORMAT_NOUNS.has(noun)) ||
     NEGATIVE_NUMBER.test(value) ||
     NUMERIC_RANGE.test(value) ||
     SLASHED_ALTERNATIVES.test(value) ||
@@ -354,10 +396,7 @@ function isIdentifierValue(
     return false;
   }
   if (LITERAL_MARK.test(value)) return true;
-  if (
-    !NAMING_NOUNS.has(singularize(headTokens(subject).at(-1) as string)) ||
-    ADJECTIVE_VALUE.test(value)
-  ) {
+  if (!NAMING_NOUNS.has(noun) || ADJECTIVE_VALUE.test(value)) {
     return false;
   }
   // Without a digit, a compound name has three parts or more, and needs a key

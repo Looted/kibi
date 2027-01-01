@@ -1,3 +1,4 @@
+import { stripListPrefix } from "../modeling/requirement-utils.js";
 import {
   type Payload,
   normalizeKey,
@@ -357,12 +358,14 @@ export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
-  const found = detectStrictShape(payload, statement);
+  // A list marker is no part of the sentence, here as in the modeler.
+  const text = stripListPrefix(statement);
+  const found = detectStrictShape(payload, text);
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&
     (NAMELESS_SUBJECT.test(found.claim.subject_key) ||
-      isDottedVersion(statement, found.claim) ||
-      hasTrailingZeroDecimal(statement, found.claim))
+      isDottedVersion(text, found.claim) ||
+      hasTrailingZeroDecimal(text, found.claim))
     ? null
     : found;
 }
