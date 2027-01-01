@@ -147,6 +147,7 @@ if (fixtureChild) {
       "plugin-jev": archive("plugin-jev"),
       "plugin-ui": archive("plugin-ui"),
       "plugin-search-hints": archive("plugin-search-hints"),
+      "plugin-search-rerank": archive("plugin-search-rerank"),
       "plugin-local-semantic": archive("plugin-local-semantic"),
       "plugin-onboarding": archive("plugin-onboarding"),
       "plugin-sql": archive("plugin-sql"),

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "PSEUDO_NULL_PROBES",
+  "verdict": "not_applicable",
+  "note": "Caps how many titles are asked; it does not change which areas their candidates come from.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:3982a978b692e2d37d0e4e5c82b847151ee7401115d3f9c11cbd443ef2051758",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

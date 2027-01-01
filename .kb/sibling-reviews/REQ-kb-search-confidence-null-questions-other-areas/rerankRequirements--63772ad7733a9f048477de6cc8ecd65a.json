@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "rerankRequirements",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-order",
+  "note": "Fills each requirement's subjects from its constrains edges and its supersessions, the keys areas are read from.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:733091713abc9e7e35b98bdf0ee2a9a8a22c8082c71b79fe1aaad0a8931600e4",
+  "recordedAt": "2026-12-31T18:03:35.612Z"
+}

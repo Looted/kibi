@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "Band",
+  "verdict": "not_applicable",
+  "note": "A type listing the three band names; it has no list of results to hide or drop.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:352b35dbc2101f069fc4000880fd3353c2f93a38640f1e4fff13ce973d32187a",
+  "recordedAt": "2026-12-31T13:48:45.573Z"
+}

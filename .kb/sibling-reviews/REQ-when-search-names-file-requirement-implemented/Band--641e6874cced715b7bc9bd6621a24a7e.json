@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "Band",
+  "verdict": "not_applicable",
+  "note": "The type of the three band names; which files a search names does not enter it.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:352b35dbc2101f069fc4000880fd3353c2f93a38640f1e4fff13ce973d32187a",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

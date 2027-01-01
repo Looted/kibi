@@ -48,6 +48,9 @@
       "path": "../plugin-search-hints"
     },
     {
+      "path": "../plugin-search-rerank"
+    },
+    {
       "path": "../cli"
     },
     {

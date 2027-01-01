@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-search-rerank/src/policy.ts",
+  "symbol": "isClear",
+  "verdict": "not_applicable",
+  "note": "It scores cards after a provider was chosen and takes no part in choosing one.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:f1ffabc9e5d981a792d697d854f5eed05f518ed367ff302871a76edafe01823a",
+  "recordedAt": "2026-12-30T18:40:15.376Z"
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-order-only",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime.ts",
+  "symbol": "createScorer",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-gating",
+  "note": "A question too long to score raises an error that the plugin answers as unavailable, so search keeps its own order.",
+  "statementHash": "sha256:7e040d36bbd70f6a0143aa0c361beb58d78c9759bc7ccafd1f514d950056e235",
+  "codeHash": "sha256:e0e40aea0a65d850c93a61d0103574a97934ce82b77f350918516867556629d4",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "parseBandParams",
+  "verdict": "not_applicable",
+  "note": "Validates the frozen s4 parameter file shape only; it sees no search, card or file link.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:e735734eed6bcc394a17900e5ff1614ce3e7781294a4277c9ae0dd06577d238b",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

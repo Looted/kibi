@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-model-pin",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "recentFailure",
+  "verdict": "not_applicable",
+  "note": "It only reads a recorded failure; it can hold a download back and never starts or installs one.",
+  "statementHash": "sha256:ce3f1bc21a0410f1535aa5570cfb2ade135a1a5b188f700f7b6db95d8af55249",
+  "codeHash": "sha256:8f8373d2d4b4ccb1b46ae82f87190300ded2e8d5c14e45d6d1170cfe048a702d",
+  "recordedAt": "2026-12-30T20:24:38.628Z"
+}

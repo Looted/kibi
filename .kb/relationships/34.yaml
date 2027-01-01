@@ -923,3 +923,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb7eb1441506
+  - type: implements
+    from: SYM-store-break-stale
+    to: REQ-search-rerank-plugin-start-no-new
+    created_at: 2026-12-30T22:43:40.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-539b0f45bc53
+  - type: covered_by
+    from: SYM-store-break-stale
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T22:43:40.046Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5f0d0f88613
+  - type: constrains
+    from: REQ-kb-search-confidence-two-thresholds
+    to: FACT-search-confidence-subject
+    created_at: 2026-12-31T17:22:07.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-542383d107f1
+  - type: requires_property
+    from: REQ-kb-search-confidence-two-thresholds
+    to: FACT-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:22:07.718Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a0ef314dc2a
+  - type: specified_by
+    from: REQ-kb-search-confidence-two-thresholds
+    to: SCEN-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:22:07.744Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d934f45a40ea
+  - type: specified_by
+    from: REQ-kb-search-confidence-two-thresholds
+    to: SCEN-NEG-search-confidence-two-thresholds
+    created_at: 2026-12-31T17:22:07.761Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e619acb80b33
+  - type: depends_on
+    from: REQ-kb-search-confidence-two-thresholds
+    to: REQ-kb-search-confidence-band-computed-in-domain
+    created_at: 2026-12-31T17:22:07.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7538e9cf479f
+  - type: verified_by
+    from: REQ-kb-search-confidence-two-thresholds
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T17:22:07.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eec6baab935d

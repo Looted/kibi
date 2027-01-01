@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime.ts",
+  "symbol": "QueryTooLongError",
+  "verdict": "not_applicable",
+  "note": "It is only an error type and selects no provider.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:8ecb043546950b13ca57a2ac425676249952bdfa52102403a9f51f9f5a48c826",
+  "recordedAt": "2026-12-30T22:45:15.346Z"
+}

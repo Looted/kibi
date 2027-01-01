@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-band-computed-in-domain",
+  "sourceFile": "packages/plugin-search-rerank/src/worker.ts",
+  "symbol": "scoreNullJob",
+  "verdict": "holds",
+  "testId": "TEST-search-confidence-bands",
+  "note": "Scores each probe's title against the cross-area documents given to it and keeps the best score of each.",
+  "statementHash": "sha256:296fa4e7706e8705baf7686d36d8825dabb058778cbb1da37ca23a8e909c3417",
+  "codeHash": "sha256:b547da32284530df2ea41e2df17ff5c35f9e45538db75ab67538fbfe2dc0ef37",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "normalizePath",
+  "verdict": "not_applicable",
+  "note": "Turns one named path into its workspace-relative key; no card or result passes through it.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:6580c3cc4cb8267feb4a0cf664cbba0e1b846b08cfde95d70a6dd56172b4bfdc",
+  "recordedAt": "2027-01-01T09:43:23.648Z"
+}

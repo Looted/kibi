@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-provider-consulted-only-bundled",
+  "sourceFile": "packages/plugin-search-rerank/src/runtime.ts",
+  "symbol": "createScorer",
+  "verdict": "not_applicable",
+  "note": "Scoring text pairs does not decide which provider a search consults.",
+  "statementHash": "sha256:7edd66900b096f08ed1551245550f268c25c24b21e3f8e88571f83cc09a9a83c",
+  "codeHash": "sha256:e0e40aea0a65d850c93a61d0103574a97934ce82b77f350918516867556629d4",
+  "recordedAt": "2026-12-30T22:41:36.982Z"
+}

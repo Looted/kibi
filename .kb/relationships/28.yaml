@@ -626,3 +626,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e12694a6492
+  - type: implements
+    from: SYM-doctor-check-search-rerank
+    to: REQ-cli-doctor
+    created_at: 2026-12-30T10:35:09.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-298b2c43297a
+  - type: covered_by
+    from: SYM-doctor-check-search-rerank
+    to: TEST-cli-doctor-workflows
+    created_at: 2026-12-30T10:40:54.444Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b05b465e3027
+  - type: verified_by
+    from: SCEN-search-rerank-runtime-pin
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:19:03.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b94ab27d93a5
+  - type: assumes
+    from: SCEN-search-rerank-runtime-pin
+    to: FACT-search-rerank-runtime-pin
+    created_at: 2026-12-30T18:19:03.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4f043c61d30
+  - type: covered_by
+    from: SYM-pseudo-nulls-area-of
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:46:44.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9209daddcd58
+  - type: covered_by
+    from: SYM-pseudo-nulls-area-of
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:50.550Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66da48abb473
+  - type: implements
+    from: SYM-pseudo-nulls-area-of
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:24:02.578Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-321b3c9a4ee1

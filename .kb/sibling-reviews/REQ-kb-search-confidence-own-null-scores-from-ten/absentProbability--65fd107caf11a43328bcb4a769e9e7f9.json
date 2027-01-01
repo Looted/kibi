@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "absentProbability",
+  "verdict": "not_applicable",
+  "note": "Accepts own or prior statistics alike; choosing between them at ten scores is done before it.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:5158f73dc0d76e419cc3ffa35e8a1f9fce1788452b337a430f62453379814612",
+  "recordedAt": "2026-12-31T17:52:30.441Z"
+}

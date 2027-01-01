@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/search-rerank.ts",
+  "symbol": "SearchRerankRequirement",
+  "verdict": "not_applicable",
+  "note": "A requirement record with no null score or count in it.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:8bd382dca3a1e5d1f18261c1c35562fc4046284fabcd7a4bdefbd7dab45d7a27",
+  "recordedAt": "2026-12-31T18:03:48.566Z"
+}

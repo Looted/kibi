@@ -832,3 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8947afed34a7
+  - type: assumes
+    from: SCEN-search-confidence-label
+    to: FACT-search-confidence-label-keeps-results
+    created_at: 2026-12-30T10:27:44.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58f2814d2a70
+  - type: verified_by
+    from: SCEN-search-confidence-label
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:39:19.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f44e9a9c3be
