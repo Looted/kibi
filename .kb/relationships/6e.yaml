@@ -524,13 +524,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f538bc46c899
-  - type: implements
-    from: SYM-staged-title-rules-staged-title-violations
-    to: REQ-kibi-check-staged-refuse-commit-changes
-    created_at: 2026-12-31T22:18:57.442Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cb27108b5790
   - type: covered_by
     from: SYM-staged-title-rules-staged-title-violations
     to: TEST-kibi-short-title-migration
@@ -545,10 +538,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e2c3c467d890
-  - type: implements
-    from: SYM-staged-title-rules-staged-title-violations
-    to: REQ-kibi-check-staged-refuse-commit-adds-2
-    created_at: 2027-01-01T00:20:06.716Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f4bfc549c3aa

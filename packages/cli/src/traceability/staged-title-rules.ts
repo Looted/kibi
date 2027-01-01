@@ -35,12 +35,64 @@ export type StagedTitleViolation = Readonly<{
   message: string;
 }>;
 
+type StagedEntity = NonNullable<ReturnType<typeof readAuthoredEntity>>;
+
+/** A requirement title may not be cut off. */
+function cutTitleViolation(
+  staged: StagedEntity,
+  title: string,
+  file: string,
+): StagedTitleViolation | null {
+  if (staged.type !== "req" || !isCutTitle(title)) return null;
+  return {
+    rule: TITLE_CUT_RULE,
+    entityId: staged.id,
+    source: file,
+    message: `${staged.id} (${file}): the requirement title is cut off ("${title}"). Write a title that says the whole rule in one short phrase (kb_upsert properties.title, or record it with kb_record, which derives one), or run kibi migrate to derive it from the statement.`,
+  };
+}
+
+/** A fact title says what the fact claims, not a key or a clause number. */
+function keyShapedTitleViolation(
+  staged: StagedEntity,
+  title: string,
+  file: string,
+): StagedTitleViolation | null {
+  if (staged.type !== "fact" || !isKeyShapedFactTitle(title)) return null;
+  return {
+    rule: FACT_TITLE_KEY_SHAPED_RULE,
+    entityId: staged.id,
+    source: file,
+    message: `${staged.id} (${file}): the fact title names a key or a clause number ("${title}"), not what the fact claims. Write the claim as the title (kb_upsert properties.title), or run kibi migrate to derive it from claim_text.`,
+  };
+}
+
 /**
- * The commit gate's rules on titles, for the knowledge a commit adds or
- * retitles: a requirement title is not cut off, and a fact title says what the
- * fact claims. A firm decision's title is part of its claim: changing it needs
- * the person's words, except for Kibi's own retitle of a cut one.
+ * A firm decision's title is part of its claim: changing it needs the
+ * person's words, except for Kibi's own retitle of a cut one.
  */
+function firmTitleViolation(
+  base: StagedEntity | null,
+  staged: StagedEntity,
+  file: string,
+): StagedTitleViolation | null {
+  if (
+    base === null ||
+    base.type !== staged.type ||
+    (staged.type !== "req" && staged.type !== "adr") ||
+    isKibiRetitle(base, staged) ||
+    !unapprovedFirmEdit(base, staged).includes("title")
+  )
+    return null;
+  return {
+    rule: DECISION_FIRM_EDITED_RULE,
+    entityId: staged.id,
+    source: file,
+    message: `${staged.id} (${file}): a firm decision's title changed without citing new human words. ${firmEditGuidance(staged.type)}. To undo the edit, restore ${file} from HEAD.`,
+  };
+}
+
+/** The commit gate's title rules, for what a commit adds or retitles. */
 export function stagedTitleViolations(input: {
   stagedFiles: readonly Readonly<{
     path: string;
@@ -63,34 +115,12 @@ export function stagedTitleViolations(input: {
     const title = String(staged.data.title ?? "").trim();
     if (base !== null && String(base.data.title ?? "").trim() === title)
       continue;
-    const add = (rule: string, message: string) =>
-      violations.push({
-        rule,
-        entityId: staged.id,
-        source: file.path,
-        message,
-      });
-    if (staged.type === "req" && isCutTitle(title))
-      add(
-        TITLE_CUT_RULE,
-        `${staged.id} (${file.path}): the requirement title is cut off ("${title}"). Write a title that says the whole rule in one short phrase (kb_upsert properties.title, or record it with kb_record, which derives one), or run kibi migrate to derive it from the statement.`,
-      );
-    if (staged.type === "fact" && isKeyShapedFactTitle(title))
-      add(
-        FACT_TITLE_KEY_SHAPED_RULE,
-        `${staged.id} (${file.path}): the fact title names a key or a clause number ("${title}"), not what the fact claims. Write the claim as the title (kb_upsert properties.title), or run kibi migrate to derive it from claim_text.`,
-      );
-    if (
-      base !== null &&
-      base.type === staged.type &&
-      (staged.type === "req" || staged.type === "adr") &&
-      !isKibiRetitle(base, staged) &&
-      unapprovedFirmEdit(base, staged).includes("title")
-    )
-      add(
-        DECISION_FIRM_EDITED_RULE,
-        `${staged.id} (${file.path}): a firm decision's title changed without citing new human words. ${firmEditGuidance(staged.type)}. To undo the edit, restore ${file.path} from HEAD.`,
-      );
+    for (const violation of [
+      cutTitleViolation(staged, title, file.path),
+      keyShapedTitleViolation(staged, title, file.path),
+      firmTitleViolation(base, staged, file.path),
+    ])
+      if (violation !== null) violations.push(violation);
   }
   return violations.sort((left, right) =>
     left.entityId.localeCompare(right.entityId),

@@ -11630,11 +11630,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-case-coverage
       - type: covered_by
-        target: TEST-kibi-case-fact-title
-      - type: covered_by
         target: TEST-kibi-dependency-ordered-repair-plan
-      - type: implements
-        target: REQ-case-fact-repair-plan-drafts-titled
       - type: implements
         target: REQ-kibi-case-coverage
       - type: implements
@@ -79337,10 +79333,6 @@ symbols:
         target: TEST-kibi-short-title-migration
       - type: implements
         target: REQ-kibi-check-staged-refuse-commit-adds
-      - type: implements
-        target: REQ-kibi-check-staged-refuse-commit-adds-2
-      - type: implements
-        target: REQ-kibi-check-staged-refuse-commit-changes
   - id: SYM-staged-title-rules-staged-title-violation
     title: StagedTitleViolation
     status: active
@@ -79410,3 +79402,63 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
+  - id: SYM-staged-title-rules-cut-title-violation
+    title: cutTitleViolation
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:44:08.487Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-adds
+  - id: SYM-staged-title-rules-key-shaped-title-violation
+    title: keyShapedTitleViolation
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:44:15.999Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-adds-2
+  - id: SYM-staged-title-rules-firm-title-violation
+    title: firmTitleViolation
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:44:23.595Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-short-title-migration
+      - type: implements
+        target: REQ-kibi-check-staged-refuse-commit-changes
+  - id: SYM-staged-title-rules-staged-entity
+    title: StagedEntity
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-title-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:44:31.092Z
+  - id: SYM-repair-plan-case-skeleton
+    title: caseSkeleton
+    status: active
+    sourceFile: packages/cli/src/public/operations/repair-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T04:44:47.195Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-fact-title
+      - type: implements
+        target: REQ-case-fact-repair-plan-drafts-titled

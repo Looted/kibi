@@ -755,3 +755,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-58d42abdafb0
+  - type: implements
+    from: SYM-staged-title-rules-cut-title-violation
+    to: REQ-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T04:44:10.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-500d0dfaa8bb
+  - type: covered_by
+    from: SYM-staged-title-rules-cut-title-violation
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:44:10.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92efe9137b6f
