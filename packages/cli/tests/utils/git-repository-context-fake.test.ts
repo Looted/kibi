@@ -435,6 +435,25 @@ describe("resolveGitRepository without git", () => {
     });
   });
 
+  test("only a git that is missing makes Kibi look for another install", () => {
+    const installed = path.join(dir("installed"), "git");
+    writeFileSync(installed, '#!/bin/sh\necho "git version 9.9.9"\n', {
+      mode: 0o755,
+    });
+    // The lookup sees no git on PATH, so a search would add the installed one.
+    overrideGitLookup({
+      isExecutable: (file) => file === installed,
+      locations: () => [installed],
+    });
+    fakeGit([{ args: "--version", code: 69 }]);
+    const searched = process.env.PATH;
+    const repo = dir();
+    mkdirSync(path.join(repo, ".git"));
+    const result = resolveGitRepository(repo) as { reason: string };
+    expect(result.reason).toEndWith("`git --version` failed: exit status 69.");
+    expect(process.env.PATH).toBe(searched);
+  });
+
   test("no git and no .git entry means git is unavailable", () => {
     process.env.PATH = dir("empty");
     expect(resolveGitRepository(dir())).toStrictEqual({

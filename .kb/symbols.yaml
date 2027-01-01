@@ -79961,3 +79961,16 @@ symbols:
         target: TEST-kibi-git-missing
       - type: implements
         target: REQ-kibi-sync-kibi-status-kb-search
+  - id: SYM-git-executable-is-executable-file
+    title: isExecutableFile
+    status: active
+    sourceFile: packages/agent-core/src/git-executable.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T12:55:08.021Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look

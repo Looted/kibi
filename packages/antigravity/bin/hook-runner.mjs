@@ -13220,7 +13220,7 @@ function registryInstallPath(host, key) {
     "/v",
     "InstallPath"
   ]);
-  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(output ?? "");
+  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(String(output));
   return match?.[1] ?? null;
 }
 function* windowsLocations(host) {
@@ -13244,10 +13244,10 @@ function gitInstallLocations(host) {
     return windowsLocations(host);
   return host.platform === "darwin" ? MAC_LOCATIONS : UNIX_LOCATIONS;
 }
-function isExecutableFile(file) {
+function isExecutableFile(file, platform = process.platform) {
   try {
     const stats = statSync(file);
-    return stats.isFile() && (process.platform === "win32" || (stats.mode & 73) !== 0);
+    return stats.isFile() && (platform === "win32" || (stats.mode & 73) !== 0);
   } catch {
     return false;
   }
@@ -13648,7 +13648,6 @@ function missingHooksNote(workspaceRoot) {
 function workspaceWithoutGit(workspaceRoot) {
   const ask = () => spawnSync3("git", ["rev-parse", "--is-inside-work-tree"], {
     cwd: workspaceRoot,
-    encoding: "utf8",
     timeout: 2000
   });
   let probe = ask();

@@ -26,6 +26,7 @@ priority: should
 tags:
   - telemetry
   - privacy
+required_evidence: tested
 ---
 The first-run telemetry notice must name the commit Kibi was built from among the things telemetry collects.
 

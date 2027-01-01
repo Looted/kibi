@@ -4,6 +4,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -14,6 +15,7 @@ import {
   type GitLookupHost,
   ensureGitOnPath,
   gitInstallLocations,
+  isExecutableFile,
   overrideGitLookup,
 } from "../src/git-executable.js";
 import { createHookEngine } from "../src/hook-engine.js";
@@ -150,21 +152,41 @@ describe("ensureGitOnPath", () => {
     expect(checked.filter((file) => !path.posix.isAbsolute(file))).toEqual([]);
   });
 
-  test("on Windows reads Path, quoted entries and git.exe", () => {
-    const env = { Path: '"C:\\Tools\\Git\\cmd";C:\\Windows' };
-    const found = machine({
+  test.each([
+    [
+      "a quoted Path entry holding git.exe",
+      { Path: '"C:\\Tools\\Git\\cmd";C:\\Windows' },
+      "C:\\Tools\\Git\\cmd\\git.exe",
+    ],
+    [
+      "a PATH entry holding git.com",
+      { PATH: "C:\\Windows" },
+      "C:\\Windows\\git.com",
+    ],
+  ])("on Windows takes %s as Git on PATH", (_, env, onPath) => {
+    // Another Git is installed: a lookup that missed the one on PATH adds it.
+    const other = "C:\\Other\\cmd\\git.exe";
+    const copy: NodeJS.ProcessEnv = { ...env };
+    const { host, runs } = machine({
       platform: "win32",
+      env: copy,
+      files: [onPath, other],
+      outputs: { [`${other} --version`]: VERSION },
+    });
+    expect(ensureGitOnPath({ ...host, locations: () => [other] })).toBeNull();
+    expect(copy).toEqual(env);
+    expect(runs).toEqual([]);
+  });
+
+  test("extends PATH, not Path, when an environment has both", () => {
+    const env = { PATH: "/nowhere", Path: "/other" };
+    const { host } = machine({
       env,
-      files: ["C:\\Tools\\Git\\cmd\\git.exe"],
+      files: ["/bin/git"],
+      outputs: { "/bin/git --version": VERSION },
     });
-    expect(ensureGitOnPath(found.host)).toBeNull();
-    const com = machine({
-      platform: "win32",
-      env: { PATH: "C:\\Windows" },
-      files: ["C:\\Windows\\git.com"],
-    });
-    expect(ensureGitOnPath(com.host)).toBeNull();
-    expect([...found.runs, ...com.runs]).toEqual([]);
+    expect(ensureGitOnPath(host)).toBe("/bin/git");
+    expect(env).toEqual({ PATH: "/nowhere:/bin", Path: "/other" });
   });
 
   test("on Windows extends the Path of a copied environment", () => {
@@ -247,6 +269,27 @@ describe("gitInstallLocations", () => {
     expect(runs).toEqual([`${git} --version`]);
   });
 
+  test("Windows: only the InstallPath value names the install", () => {
+    const { host } = machine({
+      platform: "win32",
+      env: { SystemRoot: "C:\\Windows" },
+      outputs: {
+        // As `reg query` prints it, with a value whose name only ends so.
+        [query("HKLM")]: [
+          "",
+          "HKEY_LOCAL_MACHINE\\SOFTWARE\\GitForWindows",
+          "    LastInstallPath    REG_SZ    C:\\Old Git",
+          "    InstallPath    REG_SZ    C:\\Program Files\\Git",
+          "",
+          "",
+        ].join("\r\n"),
+      },
+    });
+    expect([...gitInstallLocations(host)]).toEqual([
+      "C:\\Program Files\\Git\\cmd\\git.exe",
+    ]);
+  });
+
   test("Windows: a failed or empty registry answer is tolerated", () => {
     const { host, runs } = machine({
       platform: "win32",
@@ -292,14 +335,62 @@ describe("ensureGitOnPath on this machine", () => {
     return file;
   }
 
-  test("runs the candidate and makes a bare git spawn find it", () => {
+  test("only a file with an execute bit can run, except on Windows", () => {
+    const plain = fakeGit("echo git version 1.0.0", 0o644);
+    const runnable = fakeGit("echo git version 1.0.0", 0o100 | 0o600);
+    const folder = tempRoot();
+    const missing = path.join(folder, "git");
+    for (const platform of ["linux", "darwin"] as const) {
+      expect(isExecutableFile(plain, platform)).toBe(false);
+      expect(isExecutableFile(runnable, platform)).toBe(true);
+      expect(isExecutableFile(folder, platform)).toBe(false);
+    }
+    // Windows has no execute bits: any file counts, a folder does not.
+    expect(isExecutableFile(plain, "win32")).toBe(true);
+    expect(isExecutableFile(folder, "win32")).toBe(false);
+    expect(isExecutableFile(missing, "win32")).toBe(false);
+    // Without a platform it judges for this machine.
+    expect(isExecutableFile(plain)).toBe(process.platform === "win32");
+    expect(isExecutableFile(missing)).toBe(false);
+  });
+
+  test.each([
+    ["a file that may not be run", () => fakeGit("exit 0", 0o644)],
+    [
+      "a folder",
+      () => {
+        const bin = tempRoot();
+        mkdirSync(path.join(bin, "git"));
+        return path.join(bin, "git");
+      },
+    ],
+  ])("%s named git on PATH is not Git on PATH", (_, entry) => {
     const git = fakeGit("echo git version 9.9.9");
+    const bin = path.dirname(entry());
+    process.env.PATH = bin;
+    overrideGitLookup({ locations: () => [git] });
+    expect(ensureGitOnPath()).toBe(git);
+    expect(process.env.PATH).toBe(`${bin}:${path.dirname(git)}`);
+  });
+
+  test("runs the candidate and makes a bare git spawn find it", () => {
+    const git = fakeGit('[ "$1" = --version ] && echo git version 9.9.9');
     process.env.PATH = tempRoot();
     overrideGitLookup({ locations: () => [git] });
     expect(ensureGitOnPath()).toBe(git);
     const spawned = spawnSync("git", ["--version"], { encoding: "utf8" });
     expect(spawned.stdout).toBe("git version 9.9.9\n");
     expect(ensureGitOnPath()).toBeNull();
+  });
+
+  test("takes a git that warns at length on stderr", () => {
+    // stderr is not kept, so no amount of it can fail the run.
+    const git = fakeGit(
+      "/usr/bin/head -c 3000000 /dev/zero >&2; echo git version 9.9.9",
+    );
+    process.env.PATH = tempRoot();
+    overrideGitLookup({ locations: () => [git] });
+    expect(ensureGitOnPath()).toBe(git);
   });
 
   test("passes over a missing file, a folder, a non-executable and a failing run", () => {
@@ -317,6 +408,34 @@ describe("ensureGitOnPath on this machine", () => {
     });
     expect(ensureGitOnPath()).toBeNull();
     expect(process.env.PATH).toBe(empty);
+  });
+
+  test("the session hooks ask a git on PATH once, and take its answer", () => {
+    const calls = path.join(tempRoot(), "calls");
+    // Succeeds only for the question asked; the folder has no .git entry, so
+    // only that answer makes it a repository.
+    const git = fakeGit(
+      `echo "$*" >> ${calls}; [ "$*" = "rev-parse --is-inside-work-tree" ]`,
+    );
+    process.env.PATH = path.dirname(git);
+    expect(workspaceWithoutGit(tempRoot())).toBeNull();
+    expect(readFileSync(calls, "utf8")).toBe(
+      "rev-parse --is-inside-work-tree\n",
+    );
+  });
+
+  test("the session hooks search for another git only when none ran", () => {
+    const installed = fakeGit("exit 0");
+    // The lookup sees no git on PATH, so a search would add the installed one.
+    overrideGitLookup({
+      isExecutable: (file) => file === installed,
+      locations: () => [installed],
+      run: () => "git version 9.9.9",
+    });
+    const onPath = path.dirname(fakeGit("exit 128"));
+    process.env.PATH = onPath;
+    workspaceWithoutGit(tempRoot());
+    expect(process.env.PATH).toBe(onPath);
   });
 
   test("the session hooks find a git that is not on PATH", () => {
