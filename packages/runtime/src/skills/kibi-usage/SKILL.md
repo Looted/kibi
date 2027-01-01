@@ -2,7 +2,7 @@
 id: kibi-usage
 name: Kibi Usage
 description: "Load before changing code in a repository that has a `.kb/` folder or `kb_*` tools, and whenever a Kibi hook, check or write result leaves you unsure what to do next. Covers the change arc over MCP or the trusted local CLI: find the requirement that governs the code, edit, record a stated rule with kb_record, run the linked tests and the changed-files check, finish without asking, commit with the `.kb` files and Git-stages them yourself, plus partial-completion repair. Also use for knowledge base quality work: cleaning up or auditing a KB, clearing kibi check review findings (broad_requirement_review, multi_requirement_symbol_review, coarse_anchor_only_review, entity-context-missing), splitting a requirement that covers several behaviors, choosing which function owns a behavior, writing why a requirement exists, and retiring knowledge whose behavior is gone."
-version: 3.3.5
+version: 3.3.4
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -91,11 +91,10 @@ record. Load `kibi-decisions` when a request conflicts with a rule.
 
 Recording what a change adds is part of it, in the same turn, without
 asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
-`statement` (one `must` sentence), `title`
-(a short name of the rule, 100 characters at most), `why` (the giver's reason, else "Reason
+`statement` (one `must` sentence), short `title`, `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
 `code`, and an existing `test`. When they make a rule conditional ("for
-now", "until ...", "since ..."), `restsOn` on this same call holds the
+now", "until ...", "since ..."), `restsOn` holds the
 condition itself, what must stay true for the rule to hold, in their words
 ("every customer has under 200 records"), never the cue words and never only
 a side fact. Their words approve it: confirm your

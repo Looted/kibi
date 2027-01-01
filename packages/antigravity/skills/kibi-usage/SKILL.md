@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.3.5
+  version: 3.3.4
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -94,11 +94,10 @@ record. Load `kibi-decisions` when a request conflicts with a rule.
 
 Recording what a change adds is part of it, in the same turn, without
 asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
-`statement` (one `must` sentence), `title`
-(a short name of the rule, 100 characters at most), `why` (the giver's reason, else "Reason
+`statement` (one `must` sentence), short `title`, `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
 `code`, and an existing `test`. When they make a rule conditional ("for
-now", "until ...", "since ..."), `restsOn` on this same call holds the
+now", "until ...", "since ..."), `restsOn` holds the
 condition itself, what must stay true for the rule to hold, in their words
 ("every customer has under 200 records"), never the cue words and never only
 a side fact. Their words approve it: confirm your

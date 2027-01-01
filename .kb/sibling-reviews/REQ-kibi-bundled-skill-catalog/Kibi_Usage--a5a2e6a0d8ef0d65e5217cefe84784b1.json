@@ -5,8 +5,8 @@
   "symbol": "Kibi Usage",
   "verdict": "holds",
   "testId": "TEST-kibi-skills-core-arc",
-  "note": "One input name and a version bump; no skill was added, removed or renamed.",
+  "note": "Only wording inside the existing kibi-usage skill changed; no skill was added, removed or renamed.",
   "statementHash": "sha256:bb669e1036e156f9c43d3b496f967e6cb50007bbcb92221172928c749a47d6a8",
-  "codeHash": "sha256:540de70c5fb6542a58e2d4e722f00618aec2f8e0ec78c310635a8f41d90263af",
-  "recordedAt": "2027-01-01T17:14:34.503Z"
+  "codeHash": "sha256:d783e531ee5fe0a27c88d32a67f251888d4b6906bd9abd20d080b28e2e4a4c3f",
+  "recordedAt": "2027-01-01T19:35:43.502Z"
 }
