@@ -1,5 +1,5 @@
 ---
-title: The pre-commit mutation check must mutate only the lines a staged change adds or modifies in…
+title: The pre-commit mutation check must mutate only the lines a staged change adds or modifies in modules that a Stryker lane gates, run only the tests that lane maps to those modules, and block the commit when any of those mutants survives or is not covered
 status: closed
 firmness: default
 origin:

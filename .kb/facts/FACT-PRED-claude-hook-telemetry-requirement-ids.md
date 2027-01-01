@@ -1,5 +1,5 @@
 ---
-title: Edit hook usage records without the implemented requirement ids = 0
+title: Every edited hook usage record must list the requirements that the edited file's symbols implement
 status: active
 tags:
   - lane:ontology

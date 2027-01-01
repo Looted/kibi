@@ -1,5 +1,5 @@
 ---
-title: Conflicting fields resolved without a report, markers and nonzero exit = 0
+title: Kibi merge-driver must report each field that both sides changed differently, leave conflict markers, and exit non-zero
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.kb_merge_driver

@@ -1,5 +1,5 @@
 ---
-title: Host Tool Name Literal Write Tests = 0
+title: Every agent host's hooks must derive which tool calls write the KB or record a requirement from the kbEffect class that each catalog operation spec declares
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

@@ -1,5 +1,5 @@
 ---
-title: kibi.engine.prolog_libraries clause 1
+title: Kibi must keep CHR-derived facts isolated from the existing validation path
 status: active
 tags:
   - strict-lane

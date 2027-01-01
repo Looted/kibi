@@ -1,5 +1,5 @@
 ---
-title: Bootstrap planning must offer @getkibi/plugin-local-semantic with all four capabilities in shadow…
+title: Bootstrap planning must offer @getkibi/plugin-local-semantic with all four capabilities in shadow mode until a retrained bundle passes the real-repo evaluation gates in docs/ml-model-iteration.md
 status: open
 firmness: firm
 origin:

@@ -1,5 +1,5 @@
 ---
-title: Sync must quarantine a test source whose proof receipts in the last commit were changed,…
+title: Sync must quarantine a test source whose proof receipts in the last commit were changed, reordered, or removed with no receipt at least as new left in the file
 status: open
 firmness: default
 origin:

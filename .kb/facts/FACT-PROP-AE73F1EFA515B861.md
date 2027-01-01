@@ -1,5 +1,5 @@
 ---
-title: Inventory Scope = all_index_paths
+title: The staged check must inventory every path in the Git index before filtering
 status: active
 text_ref: .kb/requirements/REQ-AUTO-941B0CE68BAF3331.md
 tags:

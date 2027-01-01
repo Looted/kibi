@@ -1,5 +1,5 @@
 ---
-title: kb_search must read a file named in the question by absolute path or with backslash separators as…
+title: kb_search must read a file named in the question by absolute path, with backslash separators, or with letters or digits outside ASCII in its path as the same repository-relative file
 status: open
 firmness: default
 origin:

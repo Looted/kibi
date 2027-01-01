@@ -1,5 +1,5 @@
 ---
-title: An impact review whose base tree has no .kibi/impact-policy.json must fail on the CLI JSON…
+title: An impact review whose base tree has no .kibi/impact-policy.json must fail on the CLI JSON route and on MCP with error code IMPACT_POLICY_MISSING and retryable false
 status: open
 firmness: default
 required_evidence: tested

@@ -1,5 +1,5 @@
 ---
-title: 'Property: file_access_policy(opencode.kibi_plugin) = monitor_only_no_interception_or_content_modification'
+title: 'the plugin must not attempt first-read interception or modify file content returned by tools'
 status: archived
 tags:
   - lane:strict

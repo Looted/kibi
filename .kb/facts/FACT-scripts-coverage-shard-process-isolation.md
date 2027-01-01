@@ -1,5 +1,5 @@
 ---
-title: Scripts shard requests process-per-file isolation = true
+title: The scripts coverage shard must request process-per-file isolation
 status: active
 fact_kind: property_value
 subject_key: kibi.testing.scripts_coverage_shard

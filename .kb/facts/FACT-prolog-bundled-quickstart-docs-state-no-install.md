@@ -1,5 +1,5 @@
 ---
-title: Docs State No SWI-Prolog Install Needed = true
+title: Published installation guidance must state that no SWI-Prolog install is needed on the supported Linux and macOS platforms
 status: active
 tags:
   - strict-modeling

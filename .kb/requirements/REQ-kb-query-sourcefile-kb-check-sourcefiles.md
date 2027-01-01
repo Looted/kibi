@@ -1,5 +1,5 @@
 ---
-title: kb_query sourceFile and kb_check sourceFiles must read a file written with a leading ./, with…
+title: kb_query sourceFile and kb_check sourceFiles must read a file written with a leading ./, with backslashes, or as an absolute path inside the workspace as the same workspace-relative file
 status: open
 firmness: default
 origin:

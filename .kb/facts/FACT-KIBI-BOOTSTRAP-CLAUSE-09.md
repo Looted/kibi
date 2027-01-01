@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 09
+title: Generic onboarding must direct agents through typed status and canonical kibi-usage, kibi-freshness, kibi-traceability, and kibi-bootstrap skills without manual .kb edits
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

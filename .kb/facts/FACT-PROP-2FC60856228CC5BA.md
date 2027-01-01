@@ -1,5 +1,5 @@
 ---
-title: Supersede Without Reason Passes = false
+title: kibi check --staged must report a staged requirement that supersedes another without a Why this changed section of at least twelve words, as kibi check does
 status: archived
 text_ref: mcp://kibi/model-requirement
 tags:

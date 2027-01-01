@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 08
+title: MCP, Cursor, OpenCode, Codex, and CLI adapters must route to the shared planner and canonical skills rather than duplicate workflows
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

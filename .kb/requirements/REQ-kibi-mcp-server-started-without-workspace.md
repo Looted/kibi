@@ -1,5 +1,5 @@
 ---
-title: A Kibi MCP server started without a workspace must start a directory's own project-local kibi-mcp…
+title: A Kibi MCP server started without a workspace must start a directory's own project-local kibi-mcp only when the client's MCP roots or KIBI_MCP_ROUTABLE_ROOTS hold that directory; any other directory is read by this server's own kibi-mcp
 status: open
 firmness: default
 origin:

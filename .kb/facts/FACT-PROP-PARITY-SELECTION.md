@@ -1,5 +1,5 @@
 ---
-title: 'Property: surface_selection_policy(agent.host) = capability_selected_visible_surface'
+title: 'hosts select the visible approved surface by capability rather than by a fixed preference'
 status: active
 tags:
   - lane:strict

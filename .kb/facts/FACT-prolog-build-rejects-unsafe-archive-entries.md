@@ -1,5 +1,5 @@
 ---
-title: Rejects Unsafe Archive Entries = true
+title: The SWI-Prolog artifact verifier must reject absolute paths, parent traversal, duplicate entries, and escaping or dangling archive links
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

@@ -1,5 +1,5 @@
 ---
-title: kibi.symbols.coordinates clause 7
+title: Coordinate artifact publication must be atomic, bound to the current extraction identity, preserve unrelated valid records, and fail closed on malformed artifacts
 status: active
 tags:
   - strict-lane

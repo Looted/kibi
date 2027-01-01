@@ -1,5 +1,5 @@
 ---
-title: Handshake Reports Resolved Swipl = true
+title: The engine daemon handshake must report the resolved SWI-Prolog executable and version
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.daemon_runtime_identity

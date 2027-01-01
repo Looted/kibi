@@ -1,5 +1,5 @@
 ---
-title: npm packages off the shared semantic version = 0
+title: All Kibi npm packages must share consistent semantic versioning
 status: active
 tags:
   - strict-lane

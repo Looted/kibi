@@ -1,5 +1,5 @@
 ---
-title: Batches Left Partly Written = 0
+title: kb_upsert with plannedFacts must write every fact and the payload, or write nothing when it refuses the batch
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

@@ -1,5 +1,5 @@
 ---
-title: kibi.symbols.coordinates clause 4
+title: The sync compiler must treat symbol-coordinates.yaml as a dependency of symbols.yaml, detect its creation, modification and deletion, derive cache identities relative to the explicit workspace root, and recompile affected symbols
 status: active
 tags:
   - strict-lane

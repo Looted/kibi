@@ -1,5 +1,5 @@
 ---
-title: 'Search: results trimmed on a page without an answer = 0'
+title: 'When kb_search returns an answer'
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search

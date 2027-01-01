@@ -1,5 +1,5 @@
 ---
-title: A Kibi write of a claim on a subject that no active subject fact defines must warn without…
+title: A Kibi write of a claim on a subject that no active subject fact defines must warn without refusing the write
 status: open
 firmness: default
 origin:

@@ -1,5 +1,5 @@
 ---
-title: Without fields set to full, kb_search summary answers must omit empty lists, default-valued…
+title: Without fields set to full, kb_search summary answers must omit empty lists, default-valued fields, fact titles when a claim is present, static answer.note boilerplate other than one line on answering why from the recorded why, redundant fused hints, and trailing MCP text summaries while preserving all five ranked cards and situational warnings
 status: open
 firmness: firm
 origin:

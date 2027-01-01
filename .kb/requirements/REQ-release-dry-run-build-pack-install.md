@@ -1,5 +1,5 @@
 ---
-title: The release dry run must build, pack and install the packages from a full clean clone that has no…
+title: The release dry run must build, pack and install the packages from a full clean clone that has no dist or node_modules, failing when a tarball lacks a file its package.json points at or when the install prints a peer-dependency, deprecated or engine warning
 status: open
 firmness: default
 origin:

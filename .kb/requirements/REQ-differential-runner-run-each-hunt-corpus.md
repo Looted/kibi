@@ -1,5 +1,5 @@
 ---
-title: The differential runner must run each hunt-corpus scenario in an isolated environment with no…
+title: The differential runner must run each hunt-corpus scenario in an isolated environment with no locale, kill any program that outlives its timeout, and compare only output normalised for paths, versions, times and process ids
 status: open
 firmness: default
 origin:

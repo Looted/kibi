@@ -1,5 +1,5 @@
 ---
-title: CI Keeps System SWI-Prolog Job = true
+title: Kibi's own CI must keep one job that runs a system SWI-Prolog selected with KIBI_SWIPL=system
 status: active
 tags:
   - strict-modeling

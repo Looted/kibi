@@ -1,5 +1,5 @@
 ---
-title: Cached Archive Skips Run Binding Only With Flag = true
+title: A cached CI archive must skip the commit and run binding only through the explicit cached-build flag
 status: active
 tags:
   - strict-modeling

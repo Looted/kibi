@@ -1,5 +1,5 @@
 ---
-title: Rejects Archive Checksum Mismatch = true
+title: The SWI-Prolog artifact verifier must reject an archive checksum mismatch
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

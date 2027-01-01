@@ -1,5 +1,5 @@
 ---
-title: Unions Concurrent Relationship And Link Additions = true
+title: Kibi merge-driver must union the relationships and links that both sides added to the same symbol
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.kb_merge_driver

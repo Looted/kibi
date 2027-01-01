@@ -1,5 +1,5 @@
 ---
-title: Spike config starts native build = false
+title: The configuration check must not start a native build
 status: active
 text_ref: scripts/swipl-spike.py
 fact_kind: property_value

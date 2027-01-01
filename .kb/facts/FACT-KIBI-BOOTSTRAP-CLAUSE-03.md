@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 03
+title: Public interfaces must use canonical plan-bootstrap and kb_plan_bootstrap names without legacy aliases
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

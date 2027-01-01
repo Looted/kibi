@@ -1,5 +1,5 @@
 ---
-title: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file, so a ZCode…
+title: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file
 status: open
 firmness: firm
 origin:

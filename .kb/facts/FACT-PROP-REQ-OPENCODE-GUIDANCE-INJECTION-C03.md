@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 3
+title: The OpenCode plugin's guidance must include code traceability nudges (implements REQ-xxx)
 status: active
 tags:
   - strict-lane

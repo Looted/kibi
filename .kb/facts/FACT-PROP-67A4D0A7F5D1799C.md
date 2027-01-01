@@ -1,5 +1,5 @@
 ---
-title: Kb Call Workspace Stamp = only_when_absent
+title: The Claude Code, Codex, Cursor and ZCode pre-tool hooks must add the session's workspace as `workspaceRoot` to a Kibi MCP call only when the call carries none
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

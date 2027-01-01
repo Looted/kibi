@@ -1,5 +1,5 @@
 ---
-title: Bootstrap planning must offer @getkibi/plugin-local-semantic only when the repository holds at…
+title: Bootstrap planning must offer @getkibi/plugin-local-semantic only when the repository holds at least five Markdown documents besides README, changelog, license, contributing, code of conduct and security files
 status: open
 firmness: default
 origin:

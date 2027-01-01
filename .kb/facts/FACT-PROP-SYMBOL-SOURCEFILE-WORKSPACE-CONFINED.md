@@ -1,5 +1,5 @@
 ---
-title: Workspace Confined = true
+title: Symbol sourceFile values must be workspace-relative paths
 status: active
 tags:
   - security

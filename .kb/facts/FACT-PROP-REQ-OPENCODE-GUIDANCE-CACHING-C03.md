@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 3
+title: The OpenCode plugin must keep guidance cached for one git worktree from applying to another
 status: active
 tags:
   - strict-lane

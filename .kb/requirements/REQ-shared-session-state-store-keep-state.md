@@ -1,5 +1,5 @@
 ---
-title: The shared session state store must keep its state in a temporary directory of the current user…
+title: The shared session state store must keep its state in a temporary directory of the current user and must refuse a state directory that is a symlink or owned by another user
 status: open
 firmness: default
 origin:

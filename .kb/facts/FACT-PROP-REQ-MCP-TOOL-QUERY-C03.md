@@ -1,5 +1,5 @@
 ---
-title: mcp.kb_query clause 3
+title: The kb_query MCP tool must return entities as structured content
 status: active
 tags:
   - strict-lane

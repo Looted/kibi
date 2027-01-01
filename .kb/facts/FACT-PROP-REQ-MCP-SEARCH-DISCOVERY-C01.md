@@ -1,5 +1,5 @@
 ---
-title: mcp.discovery clause 1
+title: Kibi must provide a curated read-only discovery surface through both MCP and the CLI
 status: active
 tags:
   - strict-lane

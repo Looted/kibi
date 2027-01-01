@@ -1,5 +1,5 @@
 ---
-title: kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the…
+title: kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the person's words, whatever firmness the call sends for the new requirement
 status: open
 firmness: default
 origin:

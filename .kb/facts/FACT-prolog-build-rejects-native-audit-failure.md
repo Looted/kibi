@@ -1,5 +1,5 @@
 ---
-title: Rejects Native Audit Failure = true
+title: The SWI-Prolog artifact verifier must reject native audit failures for architecture, dependency references, GLIBC compatibility, minimum deployment target, or ad-hoc signatures
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

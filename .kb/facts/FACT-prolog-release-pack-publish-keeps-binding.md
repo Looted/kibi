@@ -1,5 +1,5 @@
 ---
-title: Publish Drops Run Binding = false
+title: Publish must never drop that binding
 status: active
 text_ref: .github/workflows/swipl-build.yml
 tags:

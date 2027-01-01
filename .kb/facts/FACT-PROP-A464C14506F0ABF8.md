@@ -1,5 +1,5 @@
 ---
-title: Batches Written Without A Joint Contradiction Check = 0
+title: kb_upsert with plannedFacts must check contradictions once over every fact and the payload together, before it writes any of them
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

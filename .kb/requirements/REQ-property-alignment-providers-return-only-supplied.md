@@ -1,5 +1,5 @@
 ---
-title: Property alignment providers must return only supplied candidate property keys or new_property…
+title: Property alignment providers must return only supplied candidate property keys or new_property with compatible physical dimensions, and external property alignment must run only on allowlisted modeling operations
 status: open
 firmness: firm
 origin:

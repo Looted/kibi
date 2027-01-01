@@ -1,5 +1,5 @@
 ---
-title: Before an edit tool call or an in-place shell write changes a symbol that implements a current…
+title: Before an edit tool call or an in-place shell write changes a symbol that implements a current firm requirement, the kibi-claude PreToolUse hook must warn the agent, naming the symbol and the requirement, and must not ask the person to confirm the call; the commit gate (kibi check --staged) is what blocks the change until each edited symbol has a current keeps receipt, unless an open assumption covers that requirement and symbol
 status: open
 priority: must
 required_evidence: tested

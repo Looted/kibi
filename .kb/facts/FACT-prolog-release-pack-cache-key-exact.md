@@ -1,5 +1,5 @@
 ---
-title: Cache Key Is An Exact Hash Of The Build Inputs = true
+title: The cache key must be the target plus a hash of the version pins, build scripts, source patches and the build workflow, and it must have no fallback key
 status: active
 text_ref: .github/workflows/swipl-build.yml
 tags:

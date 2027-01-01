@@ -1,5 +1,5 @@
 ---
-title: mcp.kb_query clause 4
+title: The kb_query MCP tool must return an empty result, not an error, when no entity matches
 status: active
 tags:
   - strict-lane

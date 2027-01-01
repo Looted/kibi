@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 6
+title: The OpenCode plugin must add a maintenanceDegraded overlay when runtime execution is unavailable
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 1
+title: The OpenCode plugin must report sync progress and completion through structured logs and non-intrusive toasts
 status: active
 tags:
   - strict-lane

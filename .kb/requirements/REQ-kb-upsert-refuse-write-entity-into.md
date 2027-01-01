@@ -1,5 +1,5 @@
 ---
-title: kb_upsert must refuse to write an entity into an existing authored document that holds another…
+title: kb_upsert must refuse to write an entity into an existing authored document that holds another entity, including a document without an id that the store does not read the written entity from
 status: open
 firmness: default
 required_evidence: tested

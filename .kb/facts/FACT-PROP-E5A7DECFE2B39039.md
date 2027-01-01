@@ -1,5 +1,5 @@
 ---
-title: Max Stop Reminders Per Unchecked Source File <= 1
+title: At session stop, kibi-claude hooks must remind the agent at most once about each edited source file that lacks a later impact check
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

@@ -1,5 +1,5 @@
 ---
-title: Resolves Env Then Bundled Then Path = true
+title: Kibi must resolve SWI-Prolog from KIBI_SWIPL first, then from the verified bundled platform package, then from swipl on PATH
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime

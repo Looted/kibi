@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 4
+title: The OpenCode plugin must ignore Python triple-quoted strings that are not in docstring position
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: At the end of a turn the OpenClaw plugin must give one reminder that covers every Kibi project of…
+title: At the end of a turn the OpenClaw plugin must give one reminder that covers every Kibi project of the session with source edits no impact check covered
 status: open
 firmness: default
 origin:

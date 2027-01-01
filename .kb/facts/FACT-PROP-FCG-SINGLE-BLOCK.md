@@ -1,5 +1,5 @@
 ---
-title: 'Property: rendering_policy(opencode.kibi_plugin.guidance_rendering) = folded_single_block_per_plugin_v1'
+title: '**Single-Block Policy**: All lifecycle and E2E guidance must be folded into the standard single-block prompt behavior defined in REQ-opencode-kibi-plugin-v1'
 status: archived
 tags:
   - lane:strict

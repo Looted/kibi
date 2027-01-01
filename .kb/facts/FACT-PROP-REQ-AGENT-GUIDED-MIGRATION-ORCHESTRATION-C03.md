@@ -1,5 +1,5 @@
 ---
-title: kibi.migration.orchestration clause 3
+title: Checks and status must remain read-only
 status: active
 tags:
   - strict-lane

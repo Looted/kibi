@@ -1,5 +1,5 @@
 ---
-title: 'Property: source_file_filter(mcp.public_surface.query) = kb_query_sourcefile_supported'
+title: 'Public MCP access uses `kb_query` with the `sourceFile` filter'
 status: active
 tags:
   - lane:strict

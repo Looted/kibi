@@ -1,5 +1,5 @@
 ---
-title: bun run version-packages must write draft release notes from the pending changesets to…
+title: bun run version-packages must write draft release notes from the pending changesets to releases/notes/YYYY.M.N.md before it consumes them, and the kibi@YYYY.M.N GitHub release body must start with that file when it exists
 status: open
 firmness: default
 origin:

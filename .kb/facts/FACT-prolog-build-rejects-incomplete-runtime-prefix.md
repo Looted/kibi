@@ -1,5 +1,5 @@
 ---
-title: Rejects Incomplete Runtime Prefix = true
+title: The SWI-Prolog artifact verifier must reject an incomplete runtime prefix
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 1
+title: Kibi initialization must attach the exact Git branch and create infrastructure only
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

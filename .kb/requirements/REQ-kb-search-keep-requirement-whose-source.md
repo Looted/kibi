@@ -1,5 +1,5 @@
 ---
-title: kb_search must keep a requirement whose source file is quarantined in its results, name the source…
+title: kb_search must keep a requirement whose source file is quarantined in its results, name the source and the remedy for that file, and never advise kibi sync for a quarantine it cannot lift
 status: open
 firmness: default
 origin:

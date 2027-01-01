@@ -1,5 +1,5 @@
 ---
-title: Telemetry-enabled SkillOpt harness child process count = 0
+title: Every process the SkillOpt evaluation harness starts shall run with Kibi telemetry turned off
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.harness_child_processes

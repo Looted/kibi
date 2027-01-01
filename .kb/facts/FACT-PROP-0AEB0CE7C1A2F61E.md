@@ -1,5 +1,5 @@
 ---
-title: entrypoints_record_their_route = true
+title: With KIBI_ROUTE_TRACE set to a directory, the CLI binary, an MCP tool call, a host hook runner and the OpenCode plugin's hooks must append a line naming their route to a file there, and with it unset must write nothing
 status: active
 fact_kind: property_value
 subject_key: kibi.route.trace

@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 06
+title: Applying bootstrap must require explicit approval, execute dependency-ordered actions sequentially through kb_apply_plan, and never permit direct kb_upsert for bootstrap tasks
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

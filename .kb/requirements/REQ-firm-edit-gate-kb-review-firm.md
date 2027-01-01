@@ -1,5 +1,5 @@
 ---
-title: The firm-edit gate and kb_review_firm_edit must read a value and a type of one name in a file as one symbol…
+title: The firm-edit gate and kb_review_firm_edit must read a value and a type of one name in a file as one symbol spanning both declarations
 status: open
 firmness: default
 origin:

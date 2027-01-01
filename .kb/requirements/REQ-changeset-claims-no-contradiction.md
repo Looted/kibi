@@ -1,5 +1,5 @@
 ---
-title: Two pending changesets that take opposite sides of one error code or one pair of named sub…
+title: Two pending changesets that take opposite sides of one error code or one pair of named subjects must fail the pre-commit hook, bun run release:check and CI
 status: open
 firmness: default
 required_evidence: tested

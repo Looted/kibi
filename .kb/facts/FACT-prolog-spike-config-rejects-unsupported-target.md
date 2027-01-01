@@ -1,5 +1,5 @@
 ---
-title: Spike config rejects unsupported target = true
+title: The configuration check must reject unsupported targets
 status: active
 text_ref: scripts/swipl-spike.py
 fact_kind: property_value

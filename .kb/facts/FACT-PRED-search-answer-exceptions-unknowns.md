@@ -1,5 +1,5 @@
 ---
-title: Governing requirements in a search answer without their approved exceptions and unknowns = 0
+title: Each governing requirement in the search answer layer must list its exception requirements with their approvers and the unknowns that leave its consistency undecided
 status: active
 tags:
   - lane:ontology

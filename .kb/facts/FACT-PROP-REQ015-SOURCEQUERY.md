@@ -1,5 +1,5 @@
 ---
-title: 'Property: source_file_query(mcp.public_surface.query) = accepted_and_returns_source_linked_entities'
+title: 'The CLI and MCP server must accept a source file path as a query parameter and return all KB entities whose source field matches that path'
 status: active
 tags:
   - lane:strict

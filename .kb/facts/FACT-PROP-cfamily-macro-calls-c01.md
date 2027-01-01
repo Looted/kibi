@@ -1,5 +1,5 @@
 ---
-title: C, C++ and Objective-C names left out as macro calls and not reported = 0
+title: Where Kibi leaves out a name in a C, C++ or Objective-C file because it takes the name for a macro call, it must report the file as partly analyzed at that place
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

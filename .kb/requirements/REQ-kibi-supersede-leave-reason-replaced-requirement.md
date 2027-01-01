@@ -1,5 +1,5 @@
 ---
-title: kibi supersede must leave the reason of the replaced requirement out of the new one when…
+title: kibi supersede must leave the reason of the replaced requirement out of the new one when dropsReason, quoted in origin.ref, holds the person's words that end it
 status: open
 firmness: default
 origin:

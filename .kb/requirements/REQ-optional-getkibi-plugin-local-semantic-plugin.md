@@ -1,5 +1,5 @@
 ---
-title: The optional @getkibi/plugin-local-semantic plugin must run completely offline with zero network…
+title: The optional @getkibi/plugin-local-semantic plugin must run completely offline with zero network access, zero secrets, verified asset integrity, and Python-to-TypeScript parity across its classification, vocabulary alignment, property alignment, and 78-schema ontology capabilities
 status: open
 firmness: firm
 origin:

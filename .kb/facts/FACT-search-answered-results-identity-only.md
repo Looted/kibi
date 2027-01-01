@@ -1,5 +1,5 @@
 ---
-title: 'Search: results the answer quotes that carry more than identity, score and reasons = 0'
+title: 'fields is not "full", a result whose entity the answer already quotes with its statement or claim must give only its id, type, title, score and match reasons'
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search

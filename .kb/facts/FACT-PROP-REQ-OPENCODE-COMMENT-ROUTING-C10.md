@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 9
+title: The OpenCode plugin must run comment analysis after file.edited events without blocking sync or other plugin operations
 status: active
 tags:
   - strict-lane

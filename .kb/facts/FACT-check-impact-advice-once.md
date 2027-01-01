@@ -1,5 +1,5 @@
 ---
-title: 'Impact report: copies of a shared advice beyond the first in one kb_check result = 0'
+title: 'kb_check must give the advice shared by impact diagnostics of one kind once per result, not once per diagnostic'
 status: active
 fact_kind: property_value
 subject_key: kibi.impact.report

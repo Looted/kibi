@@ -1,5 +1,5 @@
 ---
-title: The shared workspace ownership check must resolve symlinks and must not own a file below a nested…
+title: The shared workspace ownership check must resolve symlinks and must not own a file below a nested Git checkout or Kibi workspace
 status: open
 firmness: default
 origin:

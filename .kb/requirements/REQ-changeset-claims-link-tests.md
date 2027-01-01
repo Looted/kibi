@@ -1,5 +1,5 @@
 ---
-title: A pending changeset's claim of equivalence, refusal, universality or removal must link a t…
+title: A pending changeset's claim of equivalence, refusal, universality or removal must link a test that asserts it through a public route, and the pre-commit hook, bun run release:check and CI must fail on a claim that does not
 status: open
 firmness: default
 required_evidence: tested

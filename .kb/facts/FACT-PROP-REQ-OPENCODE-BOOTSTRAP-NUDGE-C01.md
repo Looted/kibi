@@ -1,5 +1,5 @@
 ---
-title: opencode.plugin.onboarding_routing clause 1
+title: The OpenCode plugin must detect uninitialized or weakly seeded repositories that declare Kibi intent
 status: active
 tags:
   - strict-lane

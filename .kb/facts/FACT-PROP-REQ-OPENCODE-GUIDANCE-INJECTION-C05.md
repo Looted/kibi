@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 5
+title: The OpenCode plugin must append a completion reminder to run kb_check for behavior candidates
 status: active
 tags:
   - strict-lane

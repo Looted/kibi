@@ -1,5 +1,5 @@
 ---
-title: 'Impact report: extractedSymbols entries that list their linked entities = 0'
+title: 'In kb_check, extractedSymbols must not repeat the entities each symbol links to, since linkedEntities lists them'
 status: active
 fact_kind: property_value
 subject_key: kibi.impact.report

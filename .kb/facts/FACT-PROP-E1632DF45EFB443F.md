@@ -1,5 +1,5 @@
 ---
-title: Count = 8
+title: The KB schema supports exactly eight typed entities
 status: archived
 text_ref: .kb/requirements/REQ-004.md
 tags:

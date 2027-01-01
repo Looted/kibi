@@ -1,5 +1,5 @@
 ---
-title: Kibi must read back a numeric entity property as the number that was written, including a negative…
+title: Kibi must read back a numeric entity property as the number that was written, including a negative one, and must refuse NaN and the infinities with an error that names the value
 status: open
 firmness: default
 origin:

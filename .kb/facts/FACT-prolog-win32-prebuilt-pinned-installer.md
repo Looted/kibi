@@ -1,5 +1,5 @@
 ---
-title: win32-x64 installer pinned by URL and SHA-256 = true
+title: The win32-x64 bundled SWI-Prolog payload must come from the official upstream NSIS installer pinned by URL and SHA-256 under prebuilt.win32-x64 in scripts/swipl-version.json
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.win32_prebuilt

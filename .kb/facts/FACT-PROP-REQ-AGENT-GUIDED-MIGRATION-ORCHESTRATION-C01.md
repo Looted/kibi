@@ -1,5 +1,5 @@
 ---
-title: kibi.migration.orchestration clause 1
+title: Kibi must expose one kibi.migration-plan.v2 contract from status, check and coverage outputs
 status: active
 tags:
   - strict-lane

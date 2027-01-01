@@ -1,5 +1,5 @@
 ---
-title: The documentation landing page and README must display the FenceBench pass-rate versus…
+title: The documentation landing page and README must display the FenceBench pass-rate versus output-tokens scatter chart and passed-versus-failed outcomes chart linking to guide/benchmarks.html, and assets/benchmarks-fencebench.{svg,png} and assets/benchmarks-fencebench-outcomes.{svg,png} (1200x630) must be generated from the same data with resolved hex colors
 status: closed
 firmness: firm
 origin:

@@ -1,5 +1,5 @@
 ---
-title: For one release, the engine client on Windows must also wait for the PID file that a daemon of the…
+title: For one release, the engine client on Windows must also wait for the PID file that a daemon of the previous release wrote under its old name
 status: open
 firmness: default
 origin:

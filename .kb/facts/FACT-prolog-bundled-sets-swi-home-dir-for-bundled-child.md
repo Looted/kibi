@@ -1,5 +1,5 @@
 ---
-title: Sets Swi Home Dir For Bundled Child = true
+title: Kibi must set SWI_HOME_DIR for the SWI-Prolog child process when the bundled build is used
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime

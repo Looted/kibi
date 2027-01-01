@@ -1,5 +1,5 @@
 ---
-title: 'Property: specification_allocation(opencode.kibi_plugin.v1.document) = granular_child_requirement_documents'
+title: 'detailed specifications remain in their respective requirement documents'
 status: active
 tags:
   - lane:strict

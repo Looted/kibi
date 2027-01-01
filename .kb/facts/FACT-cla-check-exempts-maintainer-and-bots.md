@@ -1,5 +1,5 @@
 ---
-title: Exempts Only The Maintainer And Bots = true
+title: The CLA check must exempt only the maintainer account and bot accounts
 status: active
 text_ref: .github/workflows/cla.yml
 tags:

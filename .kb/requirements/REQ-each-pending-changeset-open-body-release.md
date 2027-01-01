@@ -1,5 +1,5 @@
 ---
-title: A pending changeset must open its body with a release marker naming one category (new,…
+title: A pending changeset must open its body with a release marker that names one category (new, performance, behaviour, fix or internal) and an optional highlight, followed by a paragraph that opens with a bold title ending in a period, and bun run release:check must fail on a changeset without them
 status: open
 firmness: default
 origin:

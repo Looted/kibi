@@ -15,7 +15,7 @@ tags:
   - lane:strict
   - fact:property_value
 text_ref: mcp://kibi/model-requirement
-title: Hook Runner Artifact = repository_tracked_bundle
+title: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file
 value_string: repository_tracked_bundle
 value_type: string
 origin:

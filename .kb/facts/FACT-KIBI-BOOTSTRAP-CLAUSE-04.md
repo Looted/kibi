@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 04
+title: The planner must return a deterministic read-only hash-bound plan with exact branch, KB, workspace, and source evidence bindings and bounded context questions
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

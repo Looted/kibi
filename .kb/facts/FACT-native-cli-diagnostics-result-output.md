@@ -1,5 +1,5 @@
 ---
-title: Preserves Command Result And Output = true
+title: On Linux, native CLI diagnostics must preserve the monitored command exit code and stdout and stderr
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

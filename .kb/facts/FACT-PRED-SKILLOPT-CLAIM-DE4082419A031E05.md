@@ -1,5 +1,5 @@
 ---
-title: 'SkillOpt evidence: normative claims without a distinct grounding edge when the semantic advisor is ready = 0'
+title: 'Semantic-advisor readiness must remain partial until every normative claim has a distinct logical grounding edge'
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.logical_evidence

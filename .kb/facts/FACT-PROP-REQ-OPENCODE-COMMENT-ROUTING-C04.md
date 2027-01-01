@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 3
+title: The OpenCode plugin must only extract comment blocks that reach guidance.commentDetection.minLines lines and contain prose
 status: active
 tags:
   - strict-lane

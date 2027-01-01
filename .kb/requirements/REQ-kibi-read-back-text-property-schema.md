@@ -1,5 +1,5 @@
 ---
-title: Kibi must read back the text of a property that its schema does not declare as a list as the same…
+title: Kibi must read back the text of a property that its schema does not declare as a list as the same string, including text that starts with [ and ends with ]
 status: open
 firmness: default
 origin:

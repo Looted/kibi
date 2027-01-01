@@ -1,5 +1,5 @@
 ---
-title: mcp.discovery clause 7
+title: kb_query must remain exact and deterministic and must not be turned into fuzzy search
 status: active
 tags:
   - strict-lane

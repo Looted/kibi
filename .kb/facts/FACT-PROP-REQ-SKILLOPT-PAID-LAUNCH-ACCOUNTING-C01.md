@@ -1,5 +1,5 @@
 ---
-title: kibi.skillopt.paid_launch clause 1
+title: Paid SkillOpt model launches must fail closed unless the external trust boundary validates immutable authority and supervisor-parent bindings; binds the one-use capability to the exact request ID, request hash, approved pricing, model, and lease; enforces pinned TLS, CA, SNI, IP, egress, request, invoice, and authorization ceilings; and preserves same-request idempotency without cross-request attribution
 status: active
 tags:
   - strict-lane

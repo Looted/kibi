@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 3
+title: A symbol node in the Kibi tree must stay expandable to show its linked KB entities while it navigates to source
 status: active
 tags:
   - strict-lane

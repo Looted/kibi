@@ -1,5 +1,5 @@
 ---
-title: A symbol id that kb_upsert implementedBy or a kibi check --staged type-shape payload mints for a…
+title: A symbol id that kb_upsert implementedBy or a kibi check --staged type-shape payload mints for a new symbol record must not be the id of an existing entity or of another record minted for the same call
 status: open
 firmness: default
 origin:

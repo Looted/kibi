@@ -1,5 +1,5 @@
 ---
-title: The firm-requirement notice for an apply_patch or a whole-file write must name only the symbols…
+title: The firm-requirement notice for an apply_patch or a whole-file write must name only the symbols whose lines the patch hunks or the changed content touch, as it does for Edit, and treat a patch that adds, deletes or moves a file, or whose lines cannot be found, as touching the whole file
 status: open
 firmness: default
 origin:

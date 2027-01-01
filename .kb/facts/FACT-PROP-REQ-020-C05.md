@@ -1,5 +1,5 @@
 ---
-title: Release steps not automated via Changesets = 0
+title: All release steps must be automated via Changesets
 status: active
 tags:
   - strict-lane

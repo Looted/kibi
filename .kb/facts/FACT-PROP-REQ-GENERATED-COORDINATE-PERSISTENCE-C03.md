@@ -1,5 +1,5 @@
 ---
-title: kibi.symbols.coordinates clause 3
+title: A coordinate-generation or artifact-publication failure must not be reported as a complete mutation
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 4
+title: The Kibi tree must refresh when the underlying KB snapshot changes
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: Accepts Four Launch Targets = true
+title: The SWI-Prolog build pipeline configuration must accept linux-x64-gnu, linux-arm64-gnu, darwin-arm64, and darwin-x64
 status: closed
 text_ref: scripts/swipl-spike.py
 tags:

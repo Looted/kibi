@@ -1,5 +1,5 @@
 ---
-title: kibi.skillopt.paid_launch clause 2
+title: An accepted launch must produce strict typed debit-subentry, final debit/reconciliation, and final-verdict receipts
 status: active
 tags:
   - strict-lane

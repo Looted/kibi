@@ -1,5 +1,5 @@
 ---
-title: 'C, C++, C# and Objective-C declarations of an #if branch left unreported = 0'
+title: 'In C, C++, C# and Objective-C files, Kibi must report the types, functions and methods declared in every #if branch'
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

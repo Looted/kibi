@@ -1,5 +1,5 @@
 ---
-title: The shared MCP launch plan must run the kibi-mcp bin of the project's own installation with the…
+title: The shared MCP launch plan must run the kibi-mcp bin of the project's own installation with the running Node executable, and must plan nothing in a workspace without .kb/manifest.json
 status: open
 firmness: default
 origin:

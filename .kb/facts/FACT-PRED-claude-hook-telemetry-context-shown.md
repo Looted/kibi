@@ -1,5 +1,5 @@
 ---
-title: Read or edit hook usage records without the context shown or suppressed state = 0
+title: Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records

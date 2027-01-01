@@ -1,5 +1,5 @@
 ---
-title: Receipt binding paths that are not normalized repository-relative = 0
+title: Receipt bindings must locate the test document and each symbol source file through a normalized repository-relative path
 status: active
 tags:
   - lane:ontology

@@ -1,5 +1,5 @@
 ---
-title: 'Property: capability_scope(opencode.kibi_plugin.v1) = kibi_context_and_synchronization'
+title: 'The OpenCode Kibi Plugin v1 provides Kibi context and synchronization within the OpenCode environment'
 status: active
 tags:
   - lane:strict

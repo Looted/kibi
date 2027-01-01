@@ -1,5 +1,5 @@
 ---
-title: Host Plugin Versions Unchecked With Readable Version = 0
+title: The doctor Host plugins check must compare the installed plugin version with the CLI version for every host that has an installed plugin version to read
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

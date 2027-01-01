@@ -1,5 +1,5 @@
 ---
-title: win32-x64 installer matches the pinned SHA-256 = false
+title: The win32-x64 installer bytes match the pinned SHA-256
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.win32_prebuilt

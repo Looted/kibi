@@ -1,5 +1,5 @@
 ---
-title: Omits Arguments And Environment = true
+title: Native CLI diagnostic samples must omit command arguments and environment variables
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

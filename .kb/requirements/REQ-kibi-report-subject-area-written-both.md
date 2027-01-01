@@ -1,5 +1,5 @@
 ---
-title: Kibi must report a subject area written both with and without the common subject prefix as a…
+title: Kibi must report a subject area written both with and without the common subject prefix as a non-blocking subject-namespace-split diagnostic
 status: open
 firmness: default
 origin:

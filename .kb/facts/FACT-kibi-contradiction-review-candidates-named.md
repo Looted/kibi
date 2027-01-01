@@ -1,5 +1,5 @@
 ---
-title: Uncompared current requirements not named for review = 0
+title: When kb_compile_intent cannot compare the intent with a related current requirement, it must report the contradiction outcome as unresolved with that requirement as a review candidate
 status: active
 fact_kind: property_value
 subject_key: kibi.contradiction_check.uncompared_requirements

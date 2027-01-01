@@ -1,5 +1,5 @@
 ---
-title: Rationale ADRs in a search answer without their source and decision excerpt = 0
+title: Each rationale ADR in the search answer layer must carry its source path and an excerpt of its decision
 status: active
 tags:
   - lane:ontology

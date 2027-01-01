@@ -1,5 +1,5 @@
 ---
-title: 'SkillOpt evidence: exact entity query targets dropped for a repeated relationship type = 0'
+title: 'Exact entity queries must preserve every target when a relationship type occurs more than once'
 status: active
 fact_kind: property_value
 subject_key: kibi.skillopt.logical_evidence

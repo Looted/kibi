@@ -1,5 +1,5 @@
 ---
-title: Rejects Client With Different Swipl = true
+title: The engine daemon must reject a request from a client whose resolved SWI-Prolog differs from its own
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.daemon_runtime_identity
