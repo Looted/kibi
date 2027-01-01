@@ -5,8 +5,8 @@
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Unchanged: a retired successor still does not count as superseding a firm requirement.",
+  "note": "supersededBy still returns only a current successor, and retired requirements are filtered as before.",
   "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
-  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
-  "recordedAt": "2026-12-29T05:05:04.113Z"
+  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

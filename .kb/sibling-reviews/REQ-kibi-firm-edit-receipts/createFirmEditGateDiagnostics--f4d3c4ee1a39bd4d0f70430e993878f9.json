@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "The finding only gains the accepted verdicts and a matching blank input; what a receipt records and when it stops matching stays as it was.",
+  "note": "Receipts are still judged against the current statement, code and superseding requirement; a swap only adds a reason to be stale.",
   "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
-  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
-  "recordedAt": "2027-01-01T01:06:00.736Z"
+  "codeHash": "sha256:a77f73ad8037d2960e57213641cc99b80398ec07f3d5eb93fc71628c1d631080",
+  "recordedAt": "2027-01-01T04:44:15.108Z"
 }

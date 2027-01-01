@@ -165,6 +165,7 @@ describe("code older than its rule, in process", () => {
         storedSymbols: async () => [],
         captureReads: () => undefined,
         quantityWarnings: () => [],
+        schemaObjects: async () => undefined,
         pluginDeclarations: async () => ({
           candidates: [],
           aliases: new Map(),

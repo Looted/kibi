@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "reviewState",
   "verdict": "not_applicable",
-  "note": "reviewState classifies the stored firm-edit receipt of a symbol; it does not decide the pre-edit note about code older than the record.",
+  "note": "reviewState decides the state of one stored receipt from its hashes; it is no part of the pre-edit note or its history line.",
   "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

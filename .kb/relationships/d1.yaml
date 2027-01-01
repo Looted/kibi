@@ -811,6 +811,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c5e4ef61caae
+  - type: executable_for
+    from: SYM-test-kibi-staged-firm-edit-import-change
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:29:55.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66c20e23dcfb
   - type: validates
     from: TEST-upsert-derives-fact-keys
     to: SCEN-upsert-derives-fact-keys

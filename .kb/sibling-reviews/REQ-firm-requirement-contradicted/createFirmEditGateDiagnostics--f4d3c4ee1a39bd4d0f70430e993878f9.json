@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "The finding only gains the accepted verdicts and a matching blank input; how a recorded contradiction is accepted and blocks stays as it was.",
+  "note": "createCodeContradictionDiagnostics is still called unchanged, warning under an open assumption and blocking otherwise.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
-  "recordedAt": "2027-01-01T01:06:00.736Z"
+  "codeHash": "sha256:a77f73ad8037d2960e57213641cc99b80398ec07f3d5eb93fc71628c1d631080",
+  "recordedAt": "2027-01-01T04:44:15.108Z"
 }

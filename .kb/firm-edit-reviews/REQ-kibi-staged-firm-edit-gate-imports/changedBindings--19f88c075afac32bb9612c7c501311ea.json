@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "changedBindings",
+  "verdict": "keeps",
+  "note": "Returns value bindings whose module, export or type mark differs; names type-only on both sides are left out.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:dda841b2c75ec855ff1764164361d6af90555688865233de7ee6a93d411775df",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 366,
+  "endLine": 381,
+  "recordedAt": "2026-12-31T22:39:59.286Z"
+}

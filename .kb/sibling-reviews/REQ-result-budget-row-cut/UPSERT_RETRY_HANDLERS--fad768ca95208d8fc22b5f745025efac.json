@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It maps kb_upsert refusal kinds to their retry builders and governs no result paging, size budget, search text, text-host line or input spelling.",
   "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
-  "codeHash": "sha256:f22ad09e2d23e7cc5acc028471a4aa7123d08a810f157e1cce8c117cc3dc8551",
-  "recordedAt": "2026-12-31T09:39:06.991Z"
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }

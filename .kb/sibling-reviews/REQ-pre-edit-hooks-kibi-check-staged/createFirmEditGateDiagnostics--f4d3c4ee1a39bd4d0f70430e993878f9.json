@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "The finding only gains the accepted verdicts and a matching blank input; which requirement statuses are guarded stays as it was.",
+  "note": "Swapped-import symbols and the import-only note both go through isCurrentFirmRequirement with supersededBy.",
   "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
-  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
-  "recordedAt": "2027-01-01T01:06:00.736Z"
+  "codeHash": "sha256:a77f73ad8037d2960e57213641cc99b80398ec07f3d5eb93fc71628c1d631080",
+  "recordedAt": "2027-01-01T04:44:15.108Z"
 }

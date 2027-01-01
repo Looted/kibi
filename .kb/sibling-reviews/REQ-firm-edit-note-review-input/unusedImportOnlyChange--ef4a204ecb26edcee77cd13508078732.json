@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-note-review-input",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "unusedImportOnlyChange",
+  "verdict": "not_applicable",
+  "note": "unusedImportOnlyChange says whether a file differs only in reordered or unused imports; it is no part of any pre-edit hook note.",
+  "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
+  "codeHash": "sha256:1d20a1a71d8f3bcd8a93cef4f8b1f21ccce9c4ab101b7ef09c1662d2c7289d7f",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

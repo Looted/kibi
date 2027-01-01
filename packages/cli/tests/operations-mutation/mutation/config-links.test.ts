@@ -143,6 +143,7 @@ describe("a requirement write that leaves it linked only to configuration", () =
       storedSymbols: async () => [],
       captureReads: () => undefined,
       quantityWarnings: () => [],
+      schemaObjects: async () => undefined,
       pluginDeclarations: async () => ({
         candidates: [],
         aliases: new Map(),
