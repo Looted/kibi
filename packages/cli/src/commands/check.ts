@@ -17,8 +17,8 @@
 */
 
 import * as path from "node:path";
-import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { withRollback } from "@getkibi/agent-core/assumptions";
+import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
   type KibiLevel,
