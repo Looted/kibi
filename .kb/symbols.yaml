@@ -78875,3 +78875,27 @@ symbols:
         target: TEST-kibi-telemetry-build-commit
       - type: implements
         target: REQ-usage-telemetry-event-carry-build-commit
+  - id: SYM-test-kibi-telemetry-build-commit
+    title: the commit Kibi was built from suite
+    sourceFile: packages/agent-core/tests/usage-telemetry.test.ts
+    status: active
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:52:28.139Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-telemetry-build-commit
+  - id: SYM-test-kibi-claim-key-validation-failed
+    title: empty claim keys suite
+    sourceFile: packages/cli/tests/utils/strict-modeling.test.ts
+    status: active
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:52:36.449Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-claim-key-validation-failed
