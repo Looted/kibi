@@ -87,14 +87,14 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@opentui/core": "^0.9.9",
+    "@opentui/core": "^0.9.19",
     "@opencode-ai/sdk": "^1.19.6",
-    "@opentui/solid": "^0.9.9",
+    "@opentui/solid": "^0.9.19",
     "@types/node": "latest",
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
-    "@opentui/core": "^0.9.9"
+    "@opentui/core": "^0.9.19"
   },
   "peerDependenciesMeta": {
     "@opentui/core": {

@@ -3,7 +3,7 @@
   "version": "3.32.0",
   "mcpName": "io.github.Looted/kibi-mcp",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "fast-glob": "^3.2.12",
     "@getkibi/runtime": "^2.36.0",
     "@getkibi/core": "^0.37.0",
@@ -49,7 +49,7 @@
   "devDependencies": {
     "@types/bun": "latest",
     "@types/node": "latest",
-    "ajv": "^8.18.0",
+    "ajv": "^8.21.0",
     "semver": "^7.8.6",
     "typescript": "^5.7.0"
   },
