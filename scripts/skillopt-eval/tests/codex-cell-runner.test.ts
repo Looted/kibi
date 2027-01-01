@@ -215,7 +215,7 @@ test.each([
               ).filter((candidate) => candidate.entityType === "req");
               expect(requirements).toHaveLength(1);
               expect(requirements[0]).toMatchObject({
-                title: "Loans must retain a due date",
+                title: "Loans must retain a due date.",
                 sourceKind: "intent_claim",
               });
               const answer = await client.callTool({
