@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "stagedFirmEditGateOptions gathers the staged snapshot into the gate options; it is no part of any pre-edit hook note.",
   "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
-  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

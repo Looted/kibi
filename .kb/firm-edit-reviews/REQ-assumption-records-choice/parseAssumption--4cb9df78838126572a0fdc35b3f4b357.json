@@ -4,10 +4,12 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "parseAssumption",
   "verdict": "keeps",
-  "note": "Validates recorded assumption payloads including code_contradiction fields and rollback commits.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:311f0b7e40e86edcb71e542a38bfbc9137147e5f0e5ce00be4be6a08f666c4ba",
-  "startLine": 170,
-  "endLine": 208,
-  "recordedAt": "2026-12-28T12:09:41.288Z"
+  "note": "The record names the commit behind the code when a commit holds it, and every other part is still required; a value that is no Git id is dropped.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:a519b0f4657bcf12a2b41458004f7a36cc347925d8114829a53f74b54e540bae",
+  "importsHash": "sha256:8ff3d44bc5de25fe3b4b0a65c4adfe32baba0de7c04135e078ab262206a925cd",
+  "startLine": 187,
+  "endLine": 233,
+  "codeLines": 45,
+  "recordedAt": "2027-01-01T11:42:17.205Z"
 }

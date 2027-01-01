@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-records-choice",
+  "sourceFile": "packages/agent-core/src/assumptions.ts",
+  "symbol": "serializeAssumption",
+  "verdict": "keeps",
+  "note": "The record still names requirement, symbol, commit behind the code, side, question and the work's commits; how to undo is read, never stored.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:592e336a77ccfac5916f46fc0604934307475bbf90641b642f50f00c76ddbb2b",
+  "startLine": 234,
+  "endLine": 238,
+  "recordedAt": "2026-12-31T17:37:19.492Z"
+}

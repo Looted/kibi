@@ -552,6 +552,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cf56150a1a80
+  - type: executable_for
+    from: SYM-test-assumption-rollback-flow
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T07:37:09.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5ef67d19cac
   - type: implements
     from: SYM-macro-reading-doubted-heads
     to: REQ-cfamily-class-heads

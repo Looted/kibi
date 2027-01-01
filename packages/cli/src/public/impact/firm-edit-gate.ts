@@ -381,6 +381,11 @@ export type FirmEditGateOptions = {
    * pull request.
    */
   readonly readAssumptions?: () => readonly Assumption[];
+  /**
+   * A record with the commits of its work and how to undo them, for the texts
+   * that name a way back; the record as read where this is not given.
+   */
+  readonly assumptionWithRollback?: (record: Assumption) => Assumption;
 };
 
 /**
@@ -460,6 +465,7 @@ export function createCodeContradictionDiagnostics(
     | "readContradictions"
     | "contradictedCodeNote"
     | "readAssumptions"
+    | "assumptionWithRollback"
     | "readRequirement"
     | "readRequirementText"
     | "supersededBy"
@@ -506,7 +512,7 @@ export function createCodeContradictionDiagnostics(
         entityId: id,
         files: [...new Set(open.map((record) => record.sourceFile))].sort(),
         docs: ["docs/entity-schema.md"],
-        message: `${id} is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: ${listed}. ${firmEditStatementLabel(statement)}${assumed.map((each) => ` Assumed until they answer: ${describeAssumption(each)}`).join("")}`,
+        message: `${id} is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: ${listed}. ${firmEditStatementLabel(statement)}${assumed.map((each) => ` Assumed until they answer: ${described(options, each)}`).join("")}`,
         suggestion: `Tell the person which part of ${id} the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede ${id} with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says. To go on before they answer, record the side you recommend with verdict "assumption": the commit goes through and the merge waits for them.`,
         evidence: {
           requirement: id,
@@ -568,6 +574,14 @@ function importsReason(symbol: GatedSymbol, review: FirmEditReview): string {
  */
 export function firmEditStatementLabel(statement: string): string {
   return `Statement [version ${firmEditStatementVersion(statement)}]: "${statement.replace(/\s+/g, " ").trim()}"`;
+}
+
+/** One assumption in plain words, with the way back the workspace holds. */
+function described(
+  options: Pick<FirmEditGateOptions, "assumptionWithRollback">,
+  record: Assumption,
+): string {
+  return describeAssumption(options.assumptionWithRollback?.(record) ?? record);
 }
 
 /** The assumptions about `id` that nothing has answered. */
@@ -744,7 +758,7 @@ export function createFirmEditGateDiagnostics(
           ...new Set([...waiting].map((each) => each.sourceFile as string)),
         ].sort(),
         docs: ["docs/entity-schema.md"],
-        message: `The change edits code of ${id} on an assumption the person has not answered: ${[...waiting].map(describeAssumption).join(" ")}`,
+        message: `The change edits code of ${id} on an assumption the person has not answered: ${[...waiting].map((each) => described(options, each)).join(" ")}`,
         suggestion: `Commit goes through. End your final message with the question, the recommendation and how to roll it back; no pull request opens until the person answers. ${ASSUMPTION_ANSWER_STEPS}`,
       });
     if (open.length === 0) continue;

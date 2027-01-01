@@ -6,7 +6,7 @@
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; how a contradicted verdict blocks is untouched.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:5568de39885310e4b0e963f54c1be91c4e55eedf16f5ed47b229f1567f931dc0",
-  "recordedAt": "2027-01-01T16:40:43.693Z"
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
+  "codeHash": "sha256:232e410178da54a36869f5b717f501efe233502830a3bb82824b87ff863bdd7e",
+  "recordedAt": "2027-01-01T22:16:06.752Z"
 }

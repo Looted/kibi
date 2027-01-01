@@ -956,7 +956,6 @@ describe("kibi signoff --assume", () => {
     requirementId: "REQ-refunds-approval",
     side: "make_change",
     proposedStatement: "Refunds above 900 EUR need approval.",
-    rollback: ["abc1234"],
   };
 
   function lowerBoth(): void {
@@ -1057,6 +1056,16 @@ describe("kibi signoff --assume", () => {
     const out = capture();
     const written = assume([level, evidence, supersede], out);
     expect(written).toHaveLength(3);
+    // Each record keeps where the work started, for its rollback.
+    const head = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+    for (const file of written)
+      expect(
+        JSON.parse(nodeFs.readFileSync(path.join(root, file), "utf8"))
+          .recordedHead,
+      ).toBe(head);
     expect(written[0]).toStartWith(".kb/assumptions/_level/");
     expect(written[1]).toStartWith(".kb/assumptions/REQ-refunds-audit/");
     expect(written[2]).toStartWith(".kb/assumptions/REQ-refunds-approval/");
@@ -1102,6 +1111,10 @@ describe("kibi signoff --assume", () => {
     bad(null, "assumptions[1] must be an object");
     bad({ ...entry, kind: "rule_change" }, "kind must be");
     bad({ ...supersede, rollback: [1] }, "rollback must list commits");
+    bad(
+      { ...supersede, rollback: ["revert it by hand"] },
+      '"revert it by hand" is not a commit id',
+    );
     bad({ ...supersede, question: " " }, "question is required");
     bad({ ...supersede, recommendation: 3 }, "recommendation is required");
     bad(

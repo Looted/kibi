@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmStatementLines",
+  "verdict": "not_applicable",
+  "note": "Merge of two reviewed changes to this code; what this rule requires is decided elsewhere and neither side changes it.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
+  "recordedAt": "2026-12-31T06:32:22.692Z"
+}

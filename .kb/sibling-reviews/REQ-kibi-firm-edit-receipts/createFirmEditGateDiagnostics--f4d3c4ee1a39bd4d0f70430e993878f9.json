@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-staged-firm-edit-gate",
   "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; a receipt still binds to the statement and the code hash given.",
   "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
-  "codeHash": "sha256:5568de39885310e4b0e963f54c1be91c4e55eedf16f5ed47b229f1567f931dc0",
-  "recordedAt": "2027-01-01T16:40:43.693Z"
+  "codeHash": "sha256:232e410178da54a36869f5b717f501efe233502830a3bb82824b87ff863bdd7e",
+  "recordedAt": "2027-01-01T22:16:06.752Z"
 }

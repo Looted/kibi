@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "movedFromSnapshot",
+  "verdict": "keeps",
+  "note": "Removed: a kept copy put back no longer counts as reversal, since the copy can still hold the work the record is about.",
+  "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2027-01-01T01:35:07.344Z"
+}
