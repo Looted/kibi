@@ -25,6 +25,7 @@ import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   codeContradictionPath,
+  contradictionQuestionText,
   openCodeContradictions,
   parseCodeContradiction,
   readCodeContradictions,
@@ -32,10 +33,11 @@ import {
 } from "@getkibi/agent-core/code-contradictions";
 import {
   type CodeHistory,
+  behaviourBeforeRecord,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
-  codeOriginOf,
   contradictedCodeNote,
+  contradictionOrigin,
   describeLastTouch,
   editTouchesStatement,
   readRequirementDocument,
@@ -89,6 +91,7 @@ import {
   removedSymbolRecords,
   requirementStatement,
 } from "../impact/firm-edit-gate.js";
+import { symbolImportsHash } from "../impact/import-bindings.js";
 import {
   createImpactManifestLookup,
   readImpactManifestResults,
@@ -104,6 +107,8 @@ import {
 } from "./changed-check.js";
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
+  LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   type RetryAction,
   assertCallHoldsNoSecret,
   placeholder,
@@ -115,6 +120,8 @@ import { quotable } from "./secret-echo.js";
 import {
   type PlannedSiblingReview,
   SIBLING_REVIEW_ISSUE,
+  type SiblingFix,
+  SiblingRefusal,
   type SiblingReviewDeps,
   type SiblingReviewEntry,
   isSiblingReviewEntry,
@@ -372,15 +379,24 @@ export const REVIEW_PLACEHOLDERS = {
 type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
 
 /** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
-type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+type ReviewFix = Readonly<{
+  field: ReviewField | "verdict";
+  fix?: string | undefined;
+  extra?: Readonly<Record<string, unknown>> | undefined;
+}>;
 
 const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
 
-function refuse(message: string, field?: ReviewField, fix?: string): never {
+function refuse(
+  message: string,
+  field?: ReviewField | "verdict",
+  fix?: string,
+  extra?: Readonly<Record<string, unknown>>,
+): never {
   const rejection = new KbRejection("VALIDATION_FAILED", message, [
     REVIEW_ISSUE,
   ]);
-  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix, extra });
   throw rejection;
 }
 
@@ -417,6 +433,8 @@ type Planned = {
 
 type ReviewedCode = {
   codeHash: string;
+  /** What the declaration's imported names stand for (see `FirmEditReceipt`). */
+  importsHash?: string;
   startLine: number;
   endLine: number;
   /** How the hash was taken (see `firmEditCode`); absent for a removal. */
@@ -517,11 +535,15 @@ async function reviewedCode(input: {
   if (symbol !== undefined) {
     // The extractor's span always lies inside the text it read.
     const code = symbolCode(content as string, symbol) as FirmEditCode;
-    return reviewedSpan(
-      code,
-      symbol.location.startLine,
-      symbol.location.endLine,
+    const importsHash = symbolImportsHash(
+      content as string,
+      sourceFile,
+      symbol,
     );
+    return {
+      ...reviewedSpan(code, symbol.location.startLine, symbol.location.endLine),
+      ...(importsHash === undefined ? {} : { importsHash }),
+    };
   }
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
@@ -672,7 +694,7 @@ export function nothingToConfirm(
       },
     ],
   };
-  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds only confirms an open contradiction or assumption. If your edit keeps ${requirementId}, send verdict "keeps" with statementVersion "${version}" (read the full statement below); if it changes it, send "changes". Only if the code BEFORE this edit already contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()}`;
 }
 
 async function planReceipt(
@@ -891,6 +913,9 @@ async function planReceipt(
           version,
           { dryRun, staged },
         ),
+        "verdict",
+        placeholder("keeps | changes | contradicted"),
+        { statementVersion: version },
       );
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -944,6 +969,16 @@ async function planReceipt(
               sourceFile,
               symbol: name,
               note,
+              // Recording the same contradiction again keeps the question
+              // already asked.
+              ...questionOf(conflictQuestion ?? open?.conflictQuestion),
+              ...(await behaviourOf({
+                workspaceRoot,
+                requirementId,
+                sourceFile,
+                open,
+                linesAtHead,
+              })),
               statementHash,
               ...code,
               recordedAt,
@@ -975,6 +1010,38 @@ async function planReceipt(
       : {}),
     receipt: carried,
   };
+}
+
+/** The question a contradiction carries, when one was given. */
+function questionOf(
+  conflictQuestion: string | undefined,
+): Pick<CodeContradiction, "conflictQuestion"> {
+  return conflictQuestion ? { conflictQuestion } : {};
+}
+
+/**
+ * The commit behind the behaviour a contradiction is recorded against: the
+ * one an open record already names, else the one `behaviourBeforeRecord` reads.
+ */
+async function behaviourOf(input: {
+  workspaceRoot: string;
+  requirementId: string;
+  sourceFile: string;
+  open: CodeContradiction | undefined;
+  linesAtHead: () => Promise<Pick<ReviewedCode, "startLine" | "endLine">>;
+}): Promise<Pick<CodeContradiction, "behaviourCommit" | "behaviourSubject">> {
+  const { workspaceRoot, requirementId, sourceFile, open } = input;
+  const origin =
+    open?.behaviourCommit === undefined
+      ? behaviourBeforeRecord(workspaceRoot, {
+          requirementId,
+          sourceFile,
+          ...(await input.linesAtHead()),
+        })
+      : contradictionOrigin(workspaceRoot, open);
+  return origin === undefined
+    ? {}
+    : { behaviourCommit: origin.commit, behaviourSubject: origin.subject };
 }
 
 /** The text of a 1-based inclusive line range; the whole text without one. */
@@ -1085,17 +1152,11 @@ async function planAssumption(input: {
         }) ??
     (contradiction === undefined
       ? undefined
-      : codeOriginOf(
-          workspaceRoot,
-          sourceFile,
-          [
-            {
-              line: contradiction.startLine,
-              endLine: contradiction.endLine,
-            },
-          ],
-          statement,
-        ));
+      : contradictionOrigin(workspaceRoot, contradiction));
+  if (origin === undefined && contradiction !== undefined)
+    refuse(
+      `${requirementId} is recorded as contradicted by the code of ${name}, but that code is in no commit yet, so there is none to name. Commit it, then record the assumption.`,
+    );
   if (origin === undefined)
     refuse(
       `Nothing sets ${requirementId} against the code of ${name}: it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it. Record keeps or changes instead; if the code already says otherwise, record contradicted first.`,
@@ -1409,7 +1470,7 @@ export function inDoubtMessage(
   const recorded = open
     .map(
       (record) =>
-        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}`,
+        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}`,
     )
     .join("; ");
   return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Only the person can say which holds; your question names the part and what in the code says otherwise. ${ASSUME_AND_CARRY_ON} If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
@@ -1547,8 +1608,11 @@ export function reviewsRetry(
       changed = true;
       return {
         ...entry,
+        ...failing.extra,
+        // A verdict refusal always brings its own fix.
         [failing.field]:
-          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
+          failing.fix ??
+          placeholder(REVIEW_PLACEHOLDERS[failing.field as ReviewField]),
       };
     }
     const version =
@@ -1766,6 +1830,18 @@ async function executeFirmEditReviews(
                 ...(contradictedCode.length > 0
                   ? [`The contradicted code: ${contradictedCode.join("; ")}.`]
                   : []),
+                ...planned.flatMap((entry) => {
+                  const question = contradictionQuestionText(
+                    entry.receipt.verdict === "contradicted"
+                      ? (entry.contradiction as CodeContradiction)
+                      : {},
+                  );
+                  return question === ""
+                    ? []
+                    : [
+                        `${entry.receipt.requirementId} recorded.${question} Stops and kibi signoff put it to them.`,
+                      ];
+                }),
               ]
             : []),
           ...(confirmed.length > 0
@@ -1834,17 +1910,58 @@ async function executeFirmEditReviews(
 }
 
 /**
+ * The refusal of sibling reviews, one line per refused review, with the whole
+ * call to send again: every review and `dryRun` as sent, and in each refused
+ * review a placeholder for what only the caller can supply. `closing` ends
+ * the refusal, after any line naming a sent value the retry replaces.
+ */
+function siblingRefusal(
+  whole: ReviewFirmEditInput,
+  fixes: ReadonlyMap<SiblingReviewEntry, SiblingFix>,
+  said: string,
+): KbRejection {
+  const action = retryAction(
+    "kb_review_firm_edit",
+    {
+      ...whole,
+      reviews: whole.reviews.map((entry) => ({
+        ...entry,
+        ...fixes.get(entry as SiblingReviewEntry),
+      })),
+    },
+    "Fill in each <placeholder> as its refusal line says, then send every review again.",
+  );
+  const { line, lossy } = leftOutOfRetry(
+    whole as unknown as Record<string, unknown>,
+    action,
+    said,
+  );
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    [said, line, "Nothing was recorded."]
+      .filter((part) => part !== undefined)
+      .join("\n"),
+    [SIBLING_REVIEW_ISSUE],
+    action && {
+      ...action,
+      reason: `${lossy ? LOSSY_RETRY_REASON : NOT_READY_PREFIX} ${action.reason}`,
+    },
+  );
+}
+
+/**
  * The sibling-rule verdicts of a call: each planned, and one refusal naming
  * every one that fails so the caller fixes them all at once.
  */
 async function planSiblingReviews(
+  whole: ReviewFirmEditInput,
   entries: readonly SiblingReviewEntry[],
   workspaceRoot: string,
   deps: CallDeps,
   recordedAt: string,
   staged: boolean,
 ): Promise<PlannedSiblingReview[]> {
-  const results: (PlannedSiblingReview | KbRejection)[] = [];
+  const results: (PlannedSiblingReview | SiblingRefusal)[] = [];
   for (const entry of entries)
     results.push(
       await planSiblingReview(
@@ -1860,36 +1977,51 @@ async function planSiblingReviews(
         recordedAt,
         staged,
       ).catch((error: unknown) => {
-        if (error instanceof KbRejection) return error;
+        if (error instanceof SiblingRefusal) return error;
         throw error;
       }),
     );
   const refused = results.flatMap((result, index) =>
-    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+    result instanceof SiblingRefusal ? [{ index, rejection: result }] : [],
   );
-  if (refused.length > 0)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      refused
-        .map(({ index, rejection }) =>
-          refused.length === 1
-            ? rejection.message
-            : `Sibling review ${index + 1}: ${rejection.message}`,
-        )
-        .concat("Nothing was recorded.")
-        .join("\n"),
-      [SIBLING_REVIEW_ISSUE],
+  if (refused.length > 0) {
+    const said = refused
+      .map(({ index, rejection }) =>
+        refused.length === 1
+          ? rejection.message
+          : `Sibling review ${index + 1}: ${rejection.message}`,
+      )
+      .join("\n");
+    throw siblingRefusal(
+      whole,
+      new Map(
+        refused.map(({ index, rejection }) => [
+          entries[index] as SiblingReviewEntry,
+          rejection.fix,
+        ]),
+      ),
+      said,
     );
+  }
   const planned = results as PlannedSiblingReview[];
   const paths = planned.map((entry) => entry.path);
-  const duplicate = paths.find(
-    (entry, index) => paths.indexOf(entry) !== index,
+  const repeated = paths.flatMap((entry, index) =>
+    paths.indexOf(entry) === index ? [] : [index],
   );
-  if (duplicate !== undefined)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      `Two sibling-rule verdicts name the same requirement and symbol (${duplicate}).`,
-      [SIBLING_REVIEW_ISSUE],
+  if (repeated.length > 0)
+    throw siblingRefusal(
+      whole,
+      new Map(
+        repeated.map((index) => [
+          entries[index] as SiblingReviewEntry,
+          {
+            requirementId: placeholder(
+              "the REQ id of another sibling rule: one review per requirement and symbol",
+            ),
+          },
+        ]),
+      ),
+      `Two sibling-rule verdicts name the same requirement and symbol (${paths[repeated[0] as number]}).`,
     );
   return planned;
 }
@@ -1937,7 +2069,7 @@ const VERDICT_FIELDS = [
 const READ_BY_VERDICT: Readonly<Record<string, readonly string[]>> = {
   keeps: ["note", "requestQuote", "statementVersion"],
   changes: ["note", "requestQuote"],
-  contradicted: ["note", "statementVersion"],
+  contradicted: ["note", "conflictQuestion", "statementVersion"],
   // Confirms the recorded contradiction, whose note stays.
   holds: ["requestQuote", "conflictQuestion"],
   assumption: [
@@ -2004,6 +2136,7 @@ async function recordReviews(
   const workspaceRoot = context.workspaceRoot;
   const dryRun = input.dryRun === true;
   const siblings = await planSiblingReviews(
+    input,
     siblingEntries,
     workspaceRoot,
     deps,

@@ -581,6 +581,7 @@ describe("a payload Kibi prints to be sent", () => {
       currentRequirements: async () => [],
     }),
     quantityWarnings: () => [],
+    schemaObjects: async () => undefined,
     pluginDeclarations: async () => ({ candidates: [], aliases: new Map() }),
   });
   const context = () => ({

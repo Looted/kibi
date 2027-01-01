@@ -811,6 +811,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0d938bdbbcb4
+  - type: validates
+    from: TEST-contradiction-question-reaches-person
+    to: SCEN-contradiction-question-reaches-person
+    created_at: 2026-12-29T11:20:06.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e170a8fadd37
+  - type: validates
+    from: TEST-contradiction-question-reaches-person
+    to: SCEN-NEG-contradiction-question-reaches-person
+    created_at: 2026-12-29T11:20:06.152Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83447ee7b11e
   - type: covered_by
     from: SYM-macro-place-contained-type
     to: TEST-cfamily-macro-reading

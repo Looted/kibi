@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "symbolImportsHash",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-import-change",
+  "note": "It only adds a further way for a receipt to stop matching; statement and code binding are untouched.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:849694d747709d8e0e45bad8834e70c1a55d02604b5bc7add880fdb420abfce0",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

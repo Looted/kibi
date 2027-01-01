@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "not_applicable",
-  "note": "kibi-decisions is the kibi-decisions skill text whose guidance wording changed; it does not decide how MCP serves declared skill resources.",
+  "note": "The change adds one sentence to the contradiction guidance; it does not change which skills exist, their size budget, staging guidance or discovery.",
   "statementHash": "sha256:3cc5a375f890fd7c494768b7ff9fba86af173b32b6cd7ca14e7fc37f61d3eb64",
-  "codeHash": "sha256:8e3bda59926993811d9ac8acfe6ef2c08f89f4e2198a0d882ce0488c7970c505",
-  "recordedAt": "2026-12-28T10:14:49.801Z"
+  "codeHash": "sha256:9fe5fbf919e9d098972f540941663ac0bae0d72e847ecdd1542b81881eb56b3e",
+  "recordedAt": "2026-12-29T11:29:43.635Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "typedValueCorrection",
+  "verdict": "not_applicable",
+  "note": "This code shapes a refused fact write's retry; it prints no search row and lists no next action a second time.",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:d6ee39f73a6197241dda9293d75ce845e3d9a4223be0e27e81098917403ac1ef",
+  "recordedAt": "2026-12-30T05:42:45.308Z"
+}

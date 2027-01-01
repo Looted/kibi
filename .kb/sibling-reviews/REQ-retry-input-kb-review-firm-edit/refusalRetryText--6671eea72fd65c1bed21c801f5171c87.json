@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-input-kb-review-firm-edit",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "refusalRetryText",
+  "verdict": "not_applicable",
+  "note": "It renders the retry input that the operation already built as a text line, and does not choose which reviews it holds.",
+  "statementHash": "sha256:d68f0eef029dcf80a1edfbcc194906e957543c3f691ecd62fe622b72c4b84933",
+  "codeHash": "sha256:a6284db5d428971afd633dcd2f11f3c4290ca72084c13ef3b08c878583c62c2f",
+  "recordedAt": "2026-12-30T14:50:58.840Z"
+}

@@ -963,6 +963,12 @@ words) or waiting for the person's answer; the JSON view carries them as
 lookup, which runs a full coverage pass and can take tens of seconds on a
 large knowledge base.
 
+Open choices come first: the assumptions waiting for you, then each firm
+requirement the code was recorded as contradicting that no assumption covers,
+with what contradicts it, the commit behind that code and the question the
+agent recorded (`conflictQuestion` on the `contradicted` review); the JSON view
+carries them as `assumptions` and `contradictions`.
+
 **Questions view (`--questions`):** reads JSON from a file or stdin (`-`):
 `{"questions":[{"id"?, "title"?, "statement", "quote"?, "firmness"?, "governs"?, "conflictsWith"?, "question"?, "answer"?}]}`
 or a bare array. Each decision is numbered, and the view quotes the recorded
@@ -1063,6 +1069,16 @@ by a space and prose, with no directive punctuation or tool keyword) needs no
 receipt. `kibi check` lists those files in a non-blocking note
 (`firm_edit_comment_only_skipped`). Block comments, documentation comments,
 decorators and comments before the file's first declaration still count as code.
+
+In JS and TS files, imports are judged by the code that uses them. A declaration
+that uses an imported name needs a review when a change binds that name to
+another module or export, and its receipt records what its imported names stand
+for. Top-level variables that take a module or one of its exports by name from
+`require` or `await import` count as imports here. A name
+the file declared itself and now imports counts as a move, not a swap. A record
+that stands for a whole file needs none when the change only
+reorders imports or adds or removes imports nothing uses; `kibi check` notes it
+(`firm_edit_import_only_skipped`).
 
 **Syntax:**
 ```bash

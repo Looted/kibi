@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/sibling-review.ts",
+  "symbol": "SiblingRefusal",
+  "verdict": "not_applicable",
+  "note": "The class only carries one refused review's message and fix to the refusal builder and decides nothing about the rows of a cut list result.",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:6c31a8708f56a029c8276268416637a71b6b91c3b00c4729835430f6dac19a51",
+  "recordedAt": "2026-12-30T07:09:31.502Z"
+}

@@ -832,3 +832,108 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1bbae8378836
+  - type: executable_for
+    from: SYM-test-kibi-staged-firm-edit-import-change
+    to: TEST-kibi-staged-firm-edit-import-change
+    created_at: 2026-12-31T22:29:55.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66c20e23dcfb
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-upsert-derives-fact-keys
+    created_at: 2026-12-29T10:06:10.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bd83c7f46d0
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-upsert-derives-fact-keys
+    created_at: 2026-12-29T10:06:10.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14974aaa984c
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-refusal-retry-typed-value
+    created_at: 2026-12-29T12:46:31.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0bb0ad89bb18
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T12:46:31.688Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a84fbb9f7e86
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-mcp-text-host-retry-line
+    created_at: 2026-12-29T12:46:31.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da954b79884a
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-refusal-retry-mismatched-key
+    created_at: 2026-12-29T12:46:31.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f72df59fc7e
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-refusal-retry-ungrounded-claim
+    created_at: 2026-12-29T12:46:31.981Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50863e40035c
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-refusal-retry-issue-order
+    created_at: 2026-12-29T14:59:17.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-608d4102c221
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-mcp-text-host-retry-line
+    created_at: 2026-12-29T16:57:39.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1e2b309f82b
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-refusal-retry-issue-order
+    created_at: 2026-12-29T16:57:52.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c44b722e7eda
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-refusal-retry-mismatched-key
+    created_at: 2026-12-29T16:58:04.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf2fd412a53d
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-refusal-retry-reversed-relationship
+    created_at: 2026-12-29T16:58:20.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8eface9a3108
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-refusal-retry-typed-value
+    created_at: 2026-12-29T16:58:33.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce7182459825
+  - type: validates
+    from: TEST-upsert-derives-fact-keys
+    to: SCEN-NEG-refusal-retry-ungrounded-claim
+    created_at: 2026-12-29T16:58:48.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-280ce0f1f975

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "buildUpsertRetryForIssues",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "The planned-fact retry it routes to names every dropped or replaced value of each refused fact under Not carried. It now also drops planned from schema entries of the built retry, which the refusal names as left out.",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:76d2b2fce60d48d9e32db491ecc65811708b858ca6e97f4b8731897f32dc954f",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

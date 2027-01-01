@@ -9,7 +9,9 @@ import {
 } from "../../../src/cli-errors.js";
 import {
   type FileDeclarations,
+  IMPLEMENTED_BY_DEPS,
   WRITTEN_REQUIREMENT,
+  fileDeclarations,
 } from "../../../src/operations/mutation/implemented-by.js";
 import {
   RECORD_DEPS,
@@ -2206,5 +2208,135 @@ describe("planned code entries", () => {
         { file, symbol: "<one of only>", planned: true },
       ]);
     }
+  });
+});
+
+describe("kb_record over a SQL schema", () => {
+  test("a code entry that names only a migration is refused with the schema's objects, columns last", async () => {
+    const file = "db/001.sql";
+    const object = (name: string) => ({ name, definition: name, file });
+    const { deps: fake, calls } = deps({
+      declarations: (named, requirementId, context) =>
+        fileDeclarations(named, requirementId, context, {
+          ...IMPLEMENTED_BY_DEPS,
+          schemaObjects: async () => ({
+            ok: true,
+            objects: [object("column docs.id"), object("table docs")],
+            files: new Set([file]),
+            shared: new Set<string>(),
+            entry: "db/*.sql",
+            held: () => false,
+          }),
+        }),
+    });
+
+    const error = (await executeRecord(
+      { ...INPUT, code: [{ file }] },
+      CONTEXT,
+      fake,
+    ).catch((thrown) => thrown)) as KbRejection;
+
+    expect(error.message).toContain(
+      "names db/001.sql without a symbol, and kb_record never picks the declaration for you. Declarations kb_upsert accepts as an implementedBy link: table docs, column docs.id;",
+    );
+    expect((error.retry?.input.code as { symbol: string }[])[0]?.symbol).toBe(
+      "<one of table docs, column docs.id>",
+    );
+    expect(calls.upserts).toEqual([]);
+  });
+
+  test("an unreadable schema is refused as it is, with no rewrite", async () => {
+    const unreadable = new KbRejection("VALIDATION_FAILED", "no plugin here", [
+      { rule: "implemented_by_schema_unreadable", field: "implementedBy" },
+    ]);
+    const { deps: using, calls } = deps({
+      declarations: async () => {
+        throw unreadable;
+      },
+    });
+    await expect(
+      executeRecord({ ...INPUT, code: [{ file: "db/1.sql" }] }, CONTEXT, using),
+    ).rejects.toBe(unreadable);
+    expect(calls.upserts).toEqual([]);
+  });
+
+  test("a symbol retry names the choices for the name asked", async () => {
+    const { deps: using } = deps({
+      declarations: async (file) => ({
+        file,
+        names: ["table docs"],
+        resolves: () => false,
+        choices: (symbol) => [`column ${symbol}`, `policy ${symbol}`],
+      }),
+      upsert: async () => {
+        throw new KbRejection("VALIDATION_FAILED", "unresolved", [
+          { rule: "implemented_by_unresolved", field: "implementedBy" },
+        ]);
+      },
+    });
+    const refused = (await executeRecord(
+      { ...INPUT, code: [{ file: "db/1.sql", symbol: "docs.tenant" }] },
+      CONTEXT,
+      using,
+    ).catch((error: unknown) => error)) as KbRejection;
+    expect(JSON.stringify(refused.retry)).toContain(
+      "one of column docs.tenant, policy docs.tenant",
+    );
+  });
+
+  test("a retry drops planned from a schema entry and keeps it for code", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-record-sql-"));
+    mkdirSync(path.join(root, "db"));
+    writeFileSync(path.join(root, "db/1.sql"), "");
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        kibi: { schemas: [{ files: ["db/*.sql"], dialect: "postgresql" }] },
+      }),
+    );
+    const { deps: using } = deps({
+      declarations: async (file) => ({
+        file,
+        names: ["table docs"],
+        resolves: () => true,
+      }),
+      exists: () => async () => false,
+      upsert: async () => {
+        throw new KbRejection("VALIDATION_FAILED", "cannot be planned", [
+          { rule: "implemented_by_unresolved", field: "implementedBy" },
+        ]);
+      },
+    });
+    const code = [
+      { file: "db/1.sql", symbol: "table docs", planned: true },
+      { file: "src/a.ts", symbol: "a", planned: true },
+    ];
+    const refused = (await executeRecord(
+      { ...INPUT, code },
+      { ...CONTEXT, workspaceRoot: root },
+      using,
+    ).catch((error: unknown) => error)) as KbRejection;
+    expect(refused.retry?.input.code).toStrictEqual([
+      { file: "db/1.sql", symbol: "table docs" },
+      code[1],
+    ]);
+    expect(refused.message).toStartWith("cannot be planned");
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("a refusal whose retry needs no change is the one thrown", async () => {
+    const input = { ...INPUT, test: "TEST-x" };
+    const refusal = new KbRejection(
+      "VALIDATION_FAILED",
+      "as it is",
+      [{ rule: "record_test_unknown", field: "test" }],
+      { operation: "kb_record", input: { ...input }, reason: "again" },
+    );
+    const { deps: using } = deps({
+      tests: async () => {
+        throw refusal;
+      },
+    });
+    await expect(executeRecord(input, CONTEXT, using)).rejects.toBe(refusal);
   });
 });

@@ -315,9 +315,21 @@ export function assertSemanticInventoryBoundary(
     receipt,
   );
   if (result.errors.length > 0) {
+    const splitGuidance = result.errors.some((error) => {
+      const match =
+        /modeled semantic_inventory entries \((\d+)\) must equal logical grounding relationships \((\d+)\)/.exec(
+          error,
+        );
+      // rationale: the error is raised only when the counts differ, so >= and >
+      // judge every input that reaches here alike.
+      // Stryker disable next-line EqualityOperator
+      return match !== null && Number(match[2]) > Number(match[1]);
+    })
+      ? " To ground multiple facts, split the prose into one atomic clause per fact via properties.semantic_clauses (or kb_model mode analyze with clauses), or remove redundant links via removeRelationships."
+      : "";
     throw new KbRejection(
       "INCOMPLETE_PROPOSITIONS",
-      `Proposition-complete ingestion failed: ${result.errors.join("; ")}. The contract kb_model mode analyze returns for this prose, to merge into properties and resend (a claim marked modeled needs one requires_property, requires_predicate or requires_rule link to a fact with its claim_key; otherwise keep the advisor's status). A kb_upsert can instead leave semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims out, and Kibi derives them: ${JSON.stringify(semanticInventoryContract(payload, receipt))}`,
+      `Proposition-complete ingestion failed: ${result.errors.join("; ")}.${splitGuidance} The contract kb_model mode analyze returns for this prose, to merge into properties and resend (a claim marked modeled needs one requires_property, requires_predicate or requires_rule link to a fact with its claim_key; otherwise keep the advisor's status). A kb_upsert can instead leave semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims out, and Kibi derives them: ${JSON.stringify(semanticInventoryContract(payload, receipt))}`,
       inventoryIssues(payload, result.errors),
     );
   }
@@ -359,6 +371,7 @@ function missingGroundingFactError(target: string): string {
 function groundingClaimKeyError(
   modeledClaimKeys: readonly string[],
   grounded: readonly (readonly [target: string, claimKey: string])[],
+  claimTextsByKey: ReadonlyMap<string, string> = new Map(),
 ): string | null {
   const missing = grounded.find(([, claimKey]) => !claimKey);
   if (missing)
@@ -373,7 +386,7 @@ function groundingClaimKeyError(
     groundedClaimKeys.length !== modeledClaimKeys.length ||
     modeledClaimKeys.some((claimKey) => !groundedClaimKeys.includes(claimKey))
   )
-    return `Proposition-complete ingestion failed: modeled proposition claim_keys must match logical grounding target claim_keys exactly. ${claimKeyMismatchDetail(modeledClaimKeys, grounded)}`;
+    return `Proposition-complete ingestion failed: modeled proposition claim_keys must match logical grounding target claim_keys exactly. ${claimKeyMismatchDetail(modeledClaimKeys, grounded, claimTextsByKey)}`;
   return null;
 }
 
@@ -388,6 +401,7 @@ function groundingClaimKeyError(
 function claimKeyMismatchDetail(
   modeledClaimKeys: readonly string[],
   grounded: readonly (readonly [target: string, claimKey: string])[],
+  claimTextsByKey: ReadonlyMap<string, string> = new Map(),
 ): string {
   const groundedClaimKeys = grounded.map(([, claimKey]) => claimKey);
   const ungrounded = modeledClaimKeys.filter(
@@ -396,9 +410,18 @@ function claimKeyMismatchDetail(
   const stale = grounded.filter(
     ([, claimKey]) => !modeledClaimKeys.includes(claimKey),
   );
+  const clauseTexts = ungrounded
+    .map((claimKey) => {
+      const text = claimTextsByKey.get(claimKey);
+      return text ? `'${claimKey}' = "${text}"` : "";
+    })
+    .filter(Boolean);
   const parts = [
     ungrounded.length > 0
       ? `Modeled claims with no grounding fact declaring their claim_key: ${ungrounded.map((claimKey) => `'${claimKey}'`).join(", ")}.`
+      : "",
+    clauseTexts.length > 0
+      ? `Expected clause text: ${clauseTexts.join("; ")}.`
       : "",
     stale.length > 0
       ? `Grounding facts whose claim_key the inventory no longer models: ${stale.map(([target, claimKey]) => `${target} ('${claimKey}')`).join(", ")}.`
@@ -476,7 +499,17 @@ export async function assertLogicalGroundingClaimKeys(
     // The first target without a claim_key is reported; later reads are moot.
     if (!claimKey) break;
   }
-  const error = groundingClaimKeyError(modeledClaimKeys, grounded);
+  const claimTextsByKey = new Map(
+    inventoryOf(payload).map(
+      (entry) =>
+        [stringValue(entry.claim_key), stringValue(entry.claim_text)] as const,
+    ),
+  );
+  const error = groundingClaimKeyError(
+    modeledClaimKeys,
+    grounded,
+    claimTextsByKey,
+  );
   if (error)
     throw new KbRejection("INCOMPLETE_PROPOSITIONS", error, [
       groundingIssue(error),

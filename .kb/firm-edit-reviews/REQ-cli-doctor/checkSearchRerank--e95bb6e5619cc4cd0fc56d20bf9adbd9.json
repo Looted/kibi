@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/doctor.ts",
   "symbol": "checkSearchRerank",
   "verdict": "keeps",
-  "note": "Adds a diagnostic of the reranker's state; it never fails, so no failed check lacks remediation.",
+  "note": "Read again with the merged imports: the row reports the reranker's state from the capability registry and only warns on error, never fails, so every failed doctor check still carries its remediation.",
   "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
   "codeHash": "sha256:07d2d1781e06fe1d55cf006144a001cfc8232322c46fc70a4117fc383837e125",
+  "importsHash": "sha256:5cf9093396bb68cbd30eda89b93acc957f3ee49d14fcca6bb95a50d27d30661e",
   "startLine": 788,
   "endLine": 817,
-  "recordedAt": "2026-12-30T10:36:38.674Z"
+  "recordedAt": "2027-01-01T08:49:45.231Z"
 }

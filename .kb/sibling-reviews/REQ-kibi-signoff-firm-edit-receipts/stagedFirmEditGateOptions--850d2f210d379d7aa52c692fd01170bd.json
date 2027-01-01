@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "not_applicable",
-  "note": "stagedFirmEditGateOptions collects what the firm-edit gate reads from a staged change; it does not decide listing firm-edit receipts in signoff.",
+  "note": "stagedFirmEditGateOptions gathers the staged snapshot into the gate options; it does not list receipts in kibi signoff.",
   "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
-  "codeHash": "sha256:34365af56236adbc38354092b42005ff69b272bd285f16e6d734372b370a9828",
-  "recordedAt": "2026-12-29T05:05:04.113Z"
+  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

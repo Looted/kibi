@@ -27,6 +27,7 @@ export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export {
   LOSSY_RETRY_REASON,
+  NOT_READY_PREFIX,
   RETRY_REASON,
   retryAction,
 } from "./input-recovery.js";

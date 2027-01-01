@@ -89,7 +89,7 @@
             "type": "boolean"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -164,7 +164,7 @@
             "type": "object"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -407,7 +407,7 @@
             "type": "boolean"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -531,7 +531,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -772,14 +772,14 @@
             "type": "object"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -1122,7 +1122,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -1366,7 +1366,7 @@
             "type": "object"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -1424,7 +1424,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -1664,7 +1664,7 @@
             "type": "boolean"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -1722,7 +1722,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -1999,7 +1999,7 @@
             "type": "array"
           },
           "kb": {
-            "description": "Optional KB dependency name from .kb/dependencies.json to read, at its pinned commit, instead of this project's KB.",
+            "description": "KB dependency in .kb/dependencies.json to read, at its pinned commit, instead of this KB.",
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
@@ -2038,7 +2038,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -2495,7 +2495,7 @@
             "description": "Optional claim value: string, number, boolean, or a list of strings for a set claim."
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -3447,7 +3447,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -3968,7 +3968,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -4280,7 +4280,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -4635,7 +4635,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -4997,7 +4997,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Firm: keeps, changes (conflictQuestion: assumption), contradicted, assumption (side; conflictQuestion; note), holds (requestQuote); keeps, contradicted need statementVersion. sibling_holds (testId), sibling_not_applicable.",
+      "description": "keeps, changes/contradicted (conflictQuestion; changes: assumption), assumption (side; conflictQuestion), holds (confirms those; requestQuote); keeps/contradicted: statementVersion. sibling_holds (testId), sibling_not_applicable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -5113,7 +5113,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -5390,7 +5390,7 @@
             "description": "{\"kind\":\"staged\"} for the staged snapshot, or {\"kind\":\"diff\",\"baseCommit\",\"headCommit\"} with full hashes."
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -6264,7 +6264,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -6704,7 +6704,7 @@
             "type": "number"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -7279,7 +7279,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -7563,7 +7563,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -8050,7 +8050,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },
@@ -8324,7 +8324,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of your workspace, e.g. a git worktree, if not the server's.",
             "type": "string"
           }
         },

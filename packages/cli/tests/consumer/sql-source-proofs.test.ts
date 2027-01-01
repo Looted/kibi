@@ -194,16 +194,19 @@ function installCopy(ws: ConsumerWorkspace): string {
   const built = path.resolve(import.meta.dir, "../../../plugin-sql");
   const modules = path.join(ws.root, "node_modules");
   const copy = path.join(modules, "@getkibi", "plugin-sql");
-  mkdirSync(path.join(modules, "@electric-sql"), { recursive: true });
   // The approval covers the published files; a node_modules beside them fails it.
   cpSync(built, copy, {
     recursive: true,
     filter: (source) => path.basename(source) !== "node_modules",
   });
-  symlinkSync(
-    realpathSync(path.join(built, "node_modules/@electric-sql/pglite")),
-    path.join(modules, "@electric-sql", "pglite"),
-  );
+  // The plugin's dependencies, where an installed one finds them.
+  for (const name of ["@electric-sql/pglite", "@sqlite.org/sqlite-wasm"]) {
+    mkdirSync(path.join(modules, path.dirname(name)), { recursive: true });
+    symlinkSync(
+      realpathSync(path.join(built, "node_modules", name)),
+      path.join(modules, name),
+    );
+  }
   return copy;
 }
 
@@ -254,6 +257,27 @@ describe("SQL source proofs through the kibi CLI", () => {
     ws.write("db/2.sql", "");
     ws.write("db/10.sql", "");
     expect(prove(ws)).toContain("run db/10.sql before db/2.sql");
+  }, 480_000);
+
+  test("kibi prove decides the claim on a SQLite database", () => {
+    const ws = createConsumerWorkspace("kibi-sql-source-");
+    workspace = ws;
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text PRIMARY KEY, created_at text NOT NULL);\n",
+    );
+    ws.write("db/002.sql", "VACUUM;\n");
+    configure(ws, "sqlite");
+    install(ws);
+    seed(ws);
+
+    // SQLite lets a text primary key hold null.
+    expect(prove(ws)).toContain("a.id is nullable");
+    ws.write(
+      "db/001.sql",
+      "CREATE TABLE a (id text NOT NULL PRIMARY KEY, created_at text NOT NULL);\n",
+    );
+    expect(prove(ws)).toContain("evidence_level: proved");
   }, 480_000);
 
   test("kibi prove refuses an entry that leaves a migration of a folder out", () => {

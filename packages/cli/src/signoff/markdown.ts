@@ -145,9 +145,29 @@ function headline(summary: SignoffSummary): string {
   )
     .filter(([, count]) => count > 0)
     .map(([change, count]) => `${count} ${change}`);
-  return counts.length === 0
-    ? "## Requirements signoff: no requirement changes"
-    : `## Requirements signoff: ${counts.join(", ")}`;
+  const open = summary.contradictions?.length ?? 0;
+  const parts = [
+    ...(open === 0
+      ? []
+      : [`${open} open contradiction${open === 1 ? "" : "s"}`]),
+    counts.length === 0 ? "no requirement changes" : counts.join(", "),
+  ];
+  return `## Requirements signoff: ${parts.join(", ")}`;
+}
+
+function contradictionBlock(
+  contradictions: NonNullable<SignoffSummary["contradictions"]>,
+): string[] {
+  return [
+    `### Contradictions waiting for you (${contradictions.length})`,
+    ...contradictions.flatMap((each) => [
+      "",
+      `- **${each.requirement}**: ${each.question ?? "which holds, the requirement or the code?"}`,
+      `  - Contradicted: ${each.note}`,
+      `  - Code: ${each.code}${each.behaviourCommit ? `, from ${each.behaviourCommit}` : ""}`,
+      `  - Confirm: ${each.confirm}`,
+    ]),
+  ];
 }
 
 function assumptionBlock(
@@ -178,6 +198,8 @@ export function renderSummaryMarkdownBody(
   const lines = [headline(summary), ""];
   if (summary.assumptions !== undefined)
     lines.push(...assumptionBlock(summary.assumptions), "");
+  if (summary.contradictions !== undefined)
+    lines.push(...contradictionBlock(summary.contradictions), "");
   if (summary.unapproved !== undefined)
     lines.push(
       `### Implemented requirements nobody approved (${summary.unapproved.length})`,
