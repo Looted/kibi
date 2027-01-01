@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "not_applicable",
-  "note": "Merge of two reviewed changes to this code; what this rule requires is decided elsewhere and neither side changes it.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "note": "It words the statement lines a hook shows; it classifies no comment and sets no declaration span.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
-  "recordedAt": "2026-12-31T06:32:22.692Z"
+  "recordedAt": "2027-01-01T13:13:23.135Z"
 }

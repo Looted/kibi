@@ -23,6 +23,7 @@ import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-
 import { isRetiredStatus } from "@getkibi/agent-core/knowledge-index";
 import { parse as parseYaml } from "yaml";
 import { treeAssumptions } from "../public/impact/firm-edit-gate.js";
+import { noteCliErrorCategory } from "../usage-telemetry.js";
 
 /**
  * `kibi hooks guard <hook>`: the two Git refusals an open assumption causes,
@@ -348,6 +349,7 @@ export async function assumptionGuardCommand(
     console.error(
       `Unknown hook ${hook}; use ${ASSUMPTION_GUARD_HOOKS.join(" or ")}.`,
     );
+    noteCliErrorCategory("VALIDATION_FAILED");
     return { exitCode: 2 };
   }
   const refusal = assumptionGuardRefusal(
@@ -357,5 +359,6 @@ export async function assumptionGuardCommand(
   );
   if (refusal === undefined) return { exitCode: 0 };
   console.error(refusal);
+  noteCliErrorCategory("ASSUMPTION_OPEN");
   return { exitCode: 1 };
 }

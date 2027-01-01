@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "lexComments",
+  "verdict": "not_applicable",
+  "note": "lexComments: it handles no contradicted or holds verdict and reports no finding.",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
+  "codeHash": "sha256:67c0a263273cdcc68caf37ddd63921368dca2303b55e6c6fc8490eb15f462736",
+  "recordedAt": "2027-01-01T13:13:23.135Z"
+}

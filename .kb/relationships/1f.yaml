@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5931a5914836
+  - type: executable_for
+    from: SYM-test-kibi-telemetry-build-commit
+    to: TEST-kibi-telemetry-build-commit
+    created_at: 2027-01-01T01:52:31.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a3cfef7a39b

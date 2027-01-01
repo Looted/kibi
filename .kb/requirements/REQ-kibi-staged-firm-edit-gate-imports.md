@@ -1,6 +1,6 @@
 ---
 title: Apart from the exceptions below, kibi check --staged must block a staged change inside a symbol…
-status: open
+status: closed
 firmness: firm
 priority: must
 required_evidence: tested

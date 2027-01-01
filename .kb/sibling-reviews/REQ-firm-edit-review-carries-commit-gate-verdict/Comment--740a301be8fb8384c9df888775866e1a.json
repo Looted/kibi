@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "Comment",
+  "verdict": "not_applicable",
+  "note": "Comment: it writes no receipts and returns no commit gate verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:201f9af7e4336def5725844d181f570a117a7b0e0bcadc6dc1049daa422de921",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

@@ -5,8 +5,8 @@
   "symbol": "assumptionGuardCommand",
   "verdict": "holds",
   "testId": "TEST-assumption-waits-before-merge",
-  "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; it is a part of the whole rule, moved to the requirement that quotes that part.",
+  "note": "It refuses the merge or push while an assumption is open, as this rule says; naming the error category for telemetry changes no refusal.",
   "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-31T22:20:17.452Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2027-01-01T13:13:23.135Z"
 }

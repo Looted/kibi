@@ -221,7 +221,7 @@ async function vanishedDeclarations(
 }
 
 /**
- * The symbols of the change whose edit only touches plain `// ` comments:
+ * The symbols of the change whose edit only touches plain comments:
  * each implements a requirement, is edited by the change's hunks, and has
  * the same code before and after without those comments.
  */

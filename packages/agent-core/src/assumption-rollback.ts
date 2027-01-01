@@ -223,10 +223,13 @@ function changeParts(patch: string): Map<string, Set<string>> {
   // rationale: a patch opens with a commit or file line, which sets or resets these.
   // Stryker disable next-line StringLiteral
   let file = "";
+  // rationale: the patch's first line resets it.
   // Stryker disable next-line BooleanLiteral
   let inHunk = false;
+  // rationale: the patch's first line resets it.
   // Stryker disable next-line ArrayDeclaration
   let plain: string[] = [];
+  // rationale: the patch's first line resets it.
   // Stryker disable next-line BooleanLiteral
   let worded = false;
   const parts = () => {

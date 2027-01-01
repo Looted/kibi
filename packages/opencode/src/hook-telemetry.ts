@@ -14,6 +14,7 @@ import {
   extractEditedPaths,
   toWorkspacePath,
 } from "@getkibi/agent-core/path-policy";
+import { readBuildCommit } from "@getkibi/agent-core/usage-telemetry";
 import { getFileLinkedTargetsByType } from "./file-entity-links.js";
 
 /** OpenCode's built-in file-editing tools. */
@@ -96,6 +97,7 @@ function recordToolCall(call: OpencodeToolCall, env: NodeJS.ProcessEnv): void {
     {
       host: "opencode",
       packageVersion: PACKAGE_VERSION,
+      buildCommit: readBuildCommit(import.meta.url),
       workspaceRoot: call.worktree,
       event: "tool.execute.after",
       sessionId: call.sessionId,

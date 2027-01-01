@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "assumptionGuardCommand runs the git guard hook and prints its refusal; recording the choice is done by the review operation and the record type, not by this symbol.",
   "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
-  "codeHash": "sha256:0b98b1f2126c39addb6c3ee2d1b439fd239b963688558e84e2ddf9a55c79f0bf",
-  "recordedAt": "2026-12-31T17:30:17.314Z"
+  "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
+  "recordedAt": "2027-01-01T13:13:23.135Z"
 }

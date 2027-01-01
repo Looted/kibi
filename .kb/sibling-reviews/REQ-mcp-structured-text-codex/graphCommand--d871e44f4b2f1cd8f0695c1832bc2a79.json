@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-structured-text-codex",
+  "sourceFile": "packages/cli/src/commands/graph.ts",
+  "symbol": "graphCommand",
+  "verdict": "not_applicable",
+  "note": "This CLI command returns nothing to any MCP host.",
+  "statementHash": "sha256:3dad36f0c43612d40eb2efb14b911d3c6ad7c2de93ea5bd2c4f13c3a8df23c16",
+  "codeHash": "sha256:f6099921bfdbfd7db56c2eb99873b690b1783e8e1085997261f1e2b9ca7f514f",
+  "recordedAt": "2026-12-31T23:31:43.398Z"
+}

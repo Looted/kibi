@@ -699,13 +699,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a14c9824e9fc
-  - type: implements
-    from: SYM-import-bindings-changed-import-uses
-    to: REQ-kibi-staged-firm-edit-gate-imports
-    created_at: 2026-12-31T22:32:23.425Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-6692ca049806
   - type: covered_by
     from: SYM-import-bindings-changed-import-uses
     to: TEST-kibi-staged-firm-edit-import-change
@@ -720,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7cff7ec42dd8
+  - type: implements
+    from: SYM-import-bindings-changed-import-uses
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2027-01-01T02:49:54.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffd94cc92b0d

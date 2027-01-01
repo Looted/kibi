@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-multilingual-language-catalog",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "perlOrPrologByContent",
+  "verdict": "keeps",
+  "note": "Moved to agent-core with the same regexes, 65536-character bound and result logic; only exported with a narrower return type, and source classification still calls it only for a .pl file without a shebang.",
+  "statementHash": "sha256:a108d0702a43151bb1e013827fe1af1faecf23aacc4a9a5b23e38258da085dde",
+  "codeHash": "sha256:5415892ac42b7e807aa2548a1f464e8c61f1ea0fc7c61db8dfdc4cf3f5e70266",
+  "startLine": 431,
+  "endLine": 443,
+  "recordedAt": "2026-12-31T23:32:31.050Z"
+}

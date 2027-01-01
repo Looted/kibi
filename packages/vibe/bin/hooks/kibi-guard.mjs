@@ -7270,6 +7270,368 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+// ../agent-core/dist/comment-syntax.js
+var STRING = String.raw`"(?!"")(?:\\[\s\S]|[^"\\\n])*"`;
+var CHAR = String.raw`'(?!'')(?:\\[\s\S]|[^'\\\n])*'`;
+var LONG_STRING = String.raw`"(?:\\[\s\S]|[^"\\])*"`;
+var LONG_CHAR = String.raw`'(?:\\[\s\S]|[^'\\])*'`;
+var TRIPLE_STRING = String.raw`"""(?!")(?:\\[\s\S]|[^\\])*?"""(?!")`;
+var TRIPLE_CHAR = String.raw`'''(?!')(?:\\[\s\S]|[^\\])*?'''(?!')`;
+var C_BLOCK = String.raw`/\*[\s\S]*?\*/`;
+var C_UNCLOSED = String.raw`/\*`;
+var C_HEADER = String.raw`(?:#[ \t]*(?:include|include_next|import)|__has_include(?:_next)?[ \t]*\()[ \t]*<[^<>\n]*>`;
+var C = {
+  literals: [
+    C_HEADER,
+    String.raw`\d(?:'?[\w.])*`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`,
+  splices: true
+};
+var CPP = {
+  ...C,
+  literals: [
+    String.raw`(?:u8|[uUL])?R"([^\s()\\]{0,16})\([\s\S]*?\)\1"`,
+    ...C.literals
+  ],
+  refuse: [C_UNCLOSED, String.raw`(?:u8|[uUL])?R"`]
+};
+var CSHARP = {
+  literals: [
+    String.raw`"""(?!")[\s\S]*?"""(?!")`,
+    String.raw`(?:\$@|@\$)"(?:""|\{[^{}"']*\}|[^"{}])*"`,
+    String.raw`@"(?:""|[^"])*"`,
+    String.raw`\$"(?!")(?:\{\{|\}\}|\\.|\{[^{}"'\n]*\}|[^"\\\n{}])*"`,
+    STRING,
+    CHAR
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`[$@]+"`],
+  line: "//",
+  quotes: `"'`
+};
+var JAVA = {
+  ...C,
+  literals: [TRIPLE_STRING, STRING, CHAR],
+  splices: false
+};
+var GO = {
+  literals: [STRING, CHAR, String.raw`\x60[^\x60]*\x60`],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var RUST = {
+  literals: [
+    String.raw`[bc]?r(#*)"[\s\S]*?"\1`,
+    String.raw`b?'(?:\\.[^'\n]*|[^'\\\n])'`,
+    String.raw`'[\p{L}_][\p{L}\p{N}_]*(?!')`,
+    LONG_STRING
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`[bc]?r#*"`],
+  line: "//",
+  quotes: `"'`
+};
+var SWIFT = {
+  literals: [
+    String.raw`(#+)"""[\s\S]*?"""\1`,
+    String.raw`(#+)"(?!"")[^\n]*?"\1`,
+    String.raw`"""(?:\\\((?:[^()"]|\([^()"]*\))*\)|\\[^(]|[^\\])*?"""`,
+    String.raw`"(?!"")(?:\\\((?:[^()"\n]|\([^()"\n]*\))*\)|\\[^(\n]|[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [
+    C_UNCLOSED,
+    String.raw`#+/`,
+    String.raw`/(?![/*\s])[^\n]*?\[[^\]\n]*(?://|/\*)`,
+    String.raw`/(?![/*\s])(?:[^/\\\n]|\\[^\n])*\\/`,
+    String.raw`/(?![/*\s])(?:\\.|[^/\\\n])*["'](?:\\.|[^/\\\n])*/`
+  ],
+  line: "//",
+  quotes: `"'`
+};
+var PLAIN_INTERPOLATION = String.raw`\$\{[^{}"'\n]*\}`;
+var KOTLIN = {
+  literals: [
+    String.raw`"""(?:${PLAIN_INTERPOLATION}|(?!\$\{)[\s\S])*?"""(?!")`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    CHAR,
+    String.raw`\x60[^\x60\n]*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'\``
+};
+var SCALA = {
+  ...KOTLIN,
+  refuse: [C_UNCLOSED, 'raw"']
+};
+var DART_SINGLE = String.raw`'(?!'')(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^'\\\n])*'`;
+var DART = {
+  literals: [
+    String.raw`r"""[\s\S]*?"""`,
+    String.raw`r'''[\s\S]*?'''`,
+    String.raw`r"(?!"")[^"\n]*"`,
+    String.raw`r'(?!'')[^'\n]*'`,
+    String.raw`"""(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|${PLAIN_INTERPOLATION}|(?!\$\{)[^\\])*?'''`,
+    String.raw`"(?!"")(?:\\.|${PLAIN_INTERPOLATION}|(?!\$\{)[^"\\\n])*"`,
+    DART_SINGLE
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED],
+  line: "//",
+  quotes: `"'`
+};
+var ZIG = {
+  literals: [String.raw`\\\\[^\n]*`, STRING, CHAR],
+  line: "//",
+  quotes: `"'`
+};
+var PYTHON = {
+  literals: [
+    String.raw`[rR]?[fFtT][rR]?(["'])(?!\1\1)(?:\{\{|\\[\s\S]|\{(?:(?!\1)[^{}\n#]|\{[^{}\n]*\})*\}|(?!\1)[^\\\n{}])*\1`,
+    TRIPLE_STRING,
+    TRIPLE_CHAR,
+    STRING,
+    CHAR
+  ],
+  refuse: [String.raw`[rR]?[fFtT][rR]?["'](?!["'])`],
+  line: "#",
+  quotes: `"'`
+};
+var GDSCRIPT = {
+  literals: [TRIPLE_STRING, TRIPLE_CHAR, STRING, CHAR],
+  line: "#",
+  quotes: `"'`
+};
+var HASH_INTERPOLATION = String.raw`#\{(?:[^{}"'\x60]|'[^'"{}\\]*'|"[^"'{}\\#]*")*\}`;
+var HASH_STRING = String.raw`"(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^"\\])*"`;
+var HASH_CHAR = String.raw`'(?:\\[\s\S]|${HASH_INTERPOLATION}|(?!#\{)[^'\\])*'`;
+var RUBY = {
+  literals: [
+    String.raw`^=begin\b[\s\S]*?^=end\b.*`,
+    HASH_STRING,
+    LONG_CHAR,
+    String.raw`%[wWiI](?:\[[^[\]\\"'\x60]*\]|\([^()\\"'\x60]*\)|\{[^{}\\"'\x60]*\})`,
+    String.raw`/(?![ \t=])(?:\\.|\[(?:\\.|[^\]\\\n"'\x60])*\]|#\{[^{}"'\x60/\n]*\}|[^/\\\n\["'\x60])*/`
+  ],
+  refuse: [
+    "^=begin",
+    "^__END__",
+    String.raw`<<[~-]?["'\x60]?[A-Za-z_]`,
+    String.raw`%[qQwWiIxrs]?[^\w\s=]`,
+    String.raw`\?["'#\x60\\/]`,
+    String.raw`\$["'\x60#/]`,
+    String.raw`/(?![ \t=])(?:\\.|[^/\\\n])*["'\x60](?:\\.|[^/\\\n])*/`,
+    String.raw`(?<![\w)\]}"'\x60][ \t]*)/(?!(?:\\.|[^/\\\n])*/)`,
+    String.raw`/(?=[ \t=])(?:\\.|[^/\\\n])*#(?:\\.|[^/\\\n])*/`
+  ],
+  line: "#",
+  quotes: `"'\``
+};
+var ELIXIR = {
+  literals: [
+    String.raw`"""(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?"""`,
+    String.raw`'''(?:\\[\s\S]|#\{[^{}"']*\}|(?!#\{)[^\\])*?'''`,
+    String.raw`~[A-Za-z]+(?:/[^/\\\n"'#]*/|\([^()\\\n"'#]*\)|\[[^[\]\\\n"'#]*\]|\{[^{}\\\n"'#]*\}|\|[^|\\\n"'#]*\||<[^<>\\\n"'#]*>|"(?!"")[^"\\\n#]*")`,
+    String.raw`(?<![\p{L}\p{N}_])\?(?:\\.|\S)`,
+    `(?!""")${HASH_STRING}`,
+    `(?!''')${HASH_CHAR}`
+  ],
+  refuse: [String.raw`~[A-Za-z]`, `"""`, "'''"],
+  line: "#",
+  quotes: `"'`
+};
+var SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"|\$(?![{(])|\$\{[^{}"'\x60\n(\\$]*\}|[^{}"'\x60\n(\\$])*\}`;
+function shellString(depth) {
+  const command = depth === 0 ? "" : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
+  return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
+}
+var BASH = {
+  literals: [
+    String.raw`\\[\s\S]`,
+    String.raw`\$#`,
+    SHELL_PARAMETER,
+    String.raw`\$'(?:\\[\s\S]|[^'\\])*'`,
+    String.raw`'[^']*'`,
+    shellString(3),
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  refuse: [
+    String.raw`(?<!<)<<(?!<)`,
+    String.raw`\$\{`,
+    String.raw`(?<=[)<>])#`,
+    String.raw`=~[^\n]*\([^)\n]*[ \t|(]#`,
+    String.raw`[?*+@!]\((?:[^()]|\([^()]*\))*#`
+  ],
+  line: String.raw`(?<![^ \t\n;&|(])(?<!(?<!\\)(?:\\\\)*\\[ \t;&|(])#`,
+  quotes: `"'\``
+};
+var POWERSHELL = {
+  literals: [
+    String.raw`@"[ \t]*\n[\s\S]*?\n"@`,
+    String.raw`@'[ \t]*\n[\s\S]*?\n'@`,
+    String.raw`\x60[\s\S]`,
+    String.raw`"(?:\x60[\s\S]|""|(?!\$\()[^"\x60])*"`,
+    String.raw`'(?:''|[^'])*'`
+  ],
+  block: String.raw`(?<![^\s;|&(){}[])(?<!\x60[ \t])<#[\s\S]*?#>`,
+  refuse: [
+    "<#",
+    `@["']`,
+    String.raw`[\u2018-\u201f]`,
+    "--%",
+    String.raw`(?<=[^\s;|&(){}])#`
+  ],
+  line: String.raw`(?<!\x60[ \t])#`,
+  quotes: `"'`
+};
+var LUA = {
+  literals: [String.raw`\[(=*)\[[\s\S]*?\]\1\]`, LONG_STRING, LONG_CHAR],
+  block: String.raw`--\[(=*)\[[\s\S]*?\]\1\]`,
+  refuse: [String.raw`--\[=*\[`, String.raw`\[=*\[`],
+  line: "--",
+  quotes: `"'`
+};
+var HCL = {
+  literals: [
+    String.raw`"(?:\\.|\$\$\{|%%\{|[$%]\{(?:[^{}"\n]|"(?:\\.|[^"\\\n{}$])*")*\}|(?![$%]\{)[^"\\\n])*"`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, String.raw`<<-?[A-Za-z_]`],
+  line: "#|//",
+  quotes: `"'`
+};
+var PHP = {
+  literals: [
+    String.raw`"(?:\\[\s\S]|\{\$[^{}"']*\}|\$\{[^{}"']*\}|(?!\{\$|\$\{)[^"\\])*"`,
+    LONG_CHAR,
+    String.raw`\x60[^\x60"'#\\]*\x60`
+  ],
+  block: C_BLOCK,
+  refuse: [C_UNCLOSED, "<<<"],
+  line: "//|#(?!\\[)",
+  quotes: `"'\``
+};
+var PROLOG = {
+  literals: [
+    String.raw`0'(?:''|\\x[0-9a-fA-F]+\\|\\[0-7]+\\|\\[\s\S]|[\s\S])`,
+    String.raw`\d+'[0-9a-zA-Z]+`,
+    String.raw`"(?:""|\\[\s\S]|[^"\\])*"`,
+    String.raw`'(?:''|\\[\s\S]|[^'\\])*'`,
+    String.raw`\x60(?:\x60\x60|\\[\s\S]|[^\x60\\])*\x60`
+  ],
+  block: C_BLOCK,
+  nests: true,
+  refuse: [C_UNCLOSED, String.raw`\{\|`],
+  line: "%",
+  quotes: `"'\``
+};
+var SYNTAX = {
+  bash: BASH,
+  c: C,
+  cpp: CPP,
+  csharp: CSHARP,
+  dart: DART,
+  elixir: ELIXIR,
+  gdscript: GDSCRIPT,
+  go: GO,
+  hcl: HCL,
+  java: JAVA,
+  kotlin: KOTLIN,
+  lua: LUA,
+  php: PHP,
+  powershell: POWERSHELL,
+  prolog: PROLOG,
+  python: PYTHON,
+  ruby: RUBY,
+  rust: RUST,
+  scala: SCALA,
+  swift: SWIFT,
+  zig: ZIG
+};
+var JAVA_ESCAPED_DELIMITER = /\\u+00(?:0a|0d|22|27|2a|2f|5c)/i;
+var SCALA_XML = /<\/[\p{L}_>]|\/>/u;
+var PHP_WHOLE_FILE = /^(?:#!.*\n)?<\?php\b(?![\s\S]*\?>\s*\S)/;
+var WORD = String.raw`[\p{L}\p{N}_]+`;
+function lexComments(text, language) {
+  if (language === "java" && JAVA_ESCAPED_DELIMITER.test(text))
+    return;
+  if (language === "php" && !PHP_WHOLE_FILE.test(text))
+    return;
+  if (language === "scala" && SCALA_XML.test(text))
+    return;
+  const syntax = SYNTAX[language];
+  const sticky = (source) => new RegExp(source, "muy");
+  const literals = syntax.literals.map(sticky);
+  const block = syntax.block === undefined ? [] : [sticky(syntax.block)];
+  const refuse = (syntax.refuse ?? []).map(sticky);
+  const line = sticky(syntax.line);
+  const word = sticky(WORD);
+  const comments = [];
+  let index = 0;
+  const match = (pattern) => {
+    pattern.lastIndex = index;
+    return pattern.exec(text)?.[0];
+  };
+  const first = (patterns) => {
+    for (const pattern of patterns) {
+      const found = match(pattern);
+      if (found !== undefined)
+        return found;
+    }
+    return;
+  };
+  while (index < text.length) {
+    const comment = first(block);
+    if (comment !== undefined) {
+      if (syntax.nests && comment.includes("/*", 2))
+        return;
+      comments.push({
+        start: index,
+        end: index + comment.length,
+        block: true
+      });
+      index += comment.length;
+      continue;
+    }
+    const literal = first(literals);
+    if (literal !== undefined) {
+      index += literal.length;
+      continue;
+    }
+    if (first(refuse) !== undefined)
+      return;
+    if (match(line) !== undefined) {
+      const newline = text.indexOf(`
+`, index);
+      const end = newline === -1 ? text.length : newline;
+      if (syntax.splices && /(?:\\|\?\?\/)[ \t]*$/.test(text.slice(index, end)))
+        return;
+      comments.push({ start: index, end, block: false });
+      index = end;
+      continue;
+    }
+    if (syntax.quotes.includes(text[index]))
+      return;
+    index += match(word)?.length ?? 1;
+  }
+  return comments;
+}
+
 // ../agent-core/dist/declaration-text.js
 var C_STYLE_LANGUAGES = new Set([
   "c",
@@ -7393,7 +7755,7 @@ function scanSource(text, regexLiterals) {
   let out = "";
   let space = false;
   let clean = true;
-  const lineComments = [];
+  const comments = [];
   const emit = (token) => {
     if (space && spaceNeeded(out[out.length - 1], token[0]))
       out += " ";
@@ -7407,7 +7769,11 @@ function scanSource(text, regexLiterals) {
     if (char === "/" && next === "/") {
       const end = text.indexOf(`
 `, index);
-      lineComments.push({ start: index, end: end === -1 ? text.length : end });
+      comments.push({
+        start: index,
+        end: end === -1 ? text.length : end,
+        block: false
+      });
       index = end === -1 ? text.length : end;
       continue;
     }
@@ -7415,6 +7781,8 @@ function scanSource(text, regexLiterals) {
       const end = text.indexOf("*/", index + 2);
       if (end === -1)
         clean = false;
+      else
+        comments.push({ start: index, end: end + 2, block: true });
       index = end === -1 ? text.length : end + 2;
       space = true;
       continue;
@@ -7442,6 +7810,11 @@ function scanSource(text, regexLiterals) {
       index = end + 1;
       continue;
     }
+    if (char === "/" && regexLiterals && /(?:\)|\+\+|--)$/.test(out)) {
+      const end = regexEnd(text, index);
+      if (end !== undefined && (!out.endsWith(")") || /\/[/*]|["'`]/.test(text.slice(index, end))))
+        clean = false;
+    }
     if (char === "/" && regexLiterals && regexStarts(out)) {
       const end = regexEnd(text, index);
       if (end !== undefined) {
@@ -7458,15 +7831,32 @@ function scanSource(text, regexLiterals) {
       emit(char);
     index++;
   }
-  return { normalized: out, lineComments, clean };
+  return { normalized: out, comments, clean };
 }
-var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fallthrough|fallthru|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha/i;
+var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fall(?:s|ing)?[ -]?thr(?:ough|u)?|drop[ -]?through|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha|graphql|lint|clang|iwyu|coverity|gcov|lcov|nocov|argsused|notreached|varargs|printflike|mypy|pyright|pytype|pyre|ruff|flake8|bandit|nosec|isort|black|yapf|autopep|fmt|rubocop|sorbet|typed|shellcheck|clippy|phpstan|psalm|phpcs|sqlfluff|swiftformat|detekt|golangci|staticcheck|credo|dialyzer|checkstyle|pmd|suppress|resharper|gdformat|coding|frozen_string|vim|emacs|sourcery|skipcq|gitleaks|trufflehog|checkov|tfsec|trivy|zizmor|formatter|no[ -]?break|\$[^\s$]+\$/i;
+var BLOCK_DIRECTIVE = /^\s*(?:globals?|exported|env)\b/i;
 var DIRECTIVE_CHARS = /[@#:+!=\u0000-\u0008\u000b-\u001f\u007f\u0085\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
-function plainLineComment(comment) {
-  if (!comment.startsWith("// "))
+var CELL_MARKER = /^\s*(?:%%|<codecell>|In ?\[[\d ]*\])/;
+function prose(body) {
+  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body) && !CELL_MARKER.test(body);
+}
+function plainLineComment(comment, marker) {
+  if (!comment.startsWith(`${marker} `))
     return false;
-  const body = comment.slice(3);
-  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body);
+  return prose(comment.slice(marker.length + 1));
+}
+var BLOCK_FORMS = [
+  ["/*", "*/"],
+  ["<#", "#>"],
+  ["--[[", "]]"]
+];
+function plainBlockComment(comment) {
+  const form = BLOCK_FORMS.find(([open]) => comment.startsWith(`${open} `));
+  if (form === undefined || comment.includes(`
+`))
+    return false;
+  const body = comment.slice(form[0].length + 1, -form[1].length);
+  return prose(body) && !BLOCK_DIRECTIVE.test(body);
 }
 var STRIP_LANGUAGE_BY_EXTENSION = {
   ts: "typescript",
@@ -7476,7 +7866,44 @@ var STRIP_LANGUAGE_BY_EXTENSION = {
   js: "javascript",
   jsx: "javascript",
   mjs: "javascript",
-  cjs: "javascript"
+  cjs: "javascript",
+  bash: "bash",
+  sh: "bash",
+  c: "c",
+  m: "c",
+  h: "cpp",
+  cc: "cpp",
+  cpp: "cpp",
+  cxx: "cpp",
+  hh: "cpp",
+  hpp: "cpp",
+  hxx: "cpp",
+  mm: "cpp",
+  cs: "csharp",
+  dart: "dart",
+  ex: "elixir",
+  exs: "elixir",
+  gd: "gdscript",
+  go: "go",
+  hcl: "hcl",
+  tf: "hcl",
+  java: "java",
+  kt: "kotlin",
+  kts: "kotlin",
+  lua: "lua",
+  php: "php",
+  ps1: "powershell",
+  psm1: "powershell",
+  pl: "perl-or-prolog",
+  plt: "prolog",
+  py: "python",
+  pyi: "python",
+  rb: "ruby",
+  rs: "rust",
+  sc: "scala",
+  scala: "scala",
+  swift: "swift",
+  zig: "zig"
 };
 function plainCommentLanguage(filePath) {
   const name = filePath.slice(filePath.lastIndexOf("/") + 1);
@@ -7486,38 +7913,202 @@ function plainCommentLanguage(filePath) {
   const extension = name.slice(dot + 1).toLowerCase();
   return Object.hasOwn(STRIP_LANGUAGE_BY_EXTENSION, extension) ? STRIP_LANGUAGE_BY_EXTENSION[extension] : undefined;
 }
+var PROLOG_LINE = /^(?::-\s|[a-z][A-Za-z0-9_]*(?:\([^\n]*\))?\s*(?::-|-->)(?:\s|$)|[a-z][A-Za-z0-9_]*\([^\n;]*\)\.[ \t]*(?:%[^\n]*)?$)/m;
+var PERL_LINE = /^(?:\s*use\s+(?:strict|warnings|utf8|[A-Z][\w:]*)\b[^\n]*;|\s*package\s+[A-Za-z_][\w:]*\s*;|\s*sub\s+[A-Za-z_]\w*\s*\{|\s*my\s+[$@%]|=(?:pod|head1)\b|__(?:END|DATA)__$)/m;
+var MAX_CONTENT_SNIFF_LENGTH = 65536;
+function perlOrPrologByContent(content) {
+  const prefix = content.slice(0, MAX_CONTENT_SNIFF_LENGTH);
+  const prolog = PROLOG_LINE.test(prefix);
+  const perl = PERL_LINE.test(prefix);
+  if (prolog === perl)
+    return;
+  return prolog ? "prolog" : "perl";
+}
+function isProlog(content) {
+  if (content.startsWith("#!"))
+    return /^#![^\n]*\b(?:swipl|gprolog|prolog)\b/.test(content);
+  return perlOrPrologByContent(content) === "prolog";
+}
+function without(line, from, to) {
+  const before = line.slice(0, from);
+  const after = line.slice(to);
+  const head = before.trimEnd();
+  const tail = after.trimStart();
+  if (head === "") {
+    if (tail === "")
+      return null;
+    return before + tail;
+  }
+  if (tail === "")
+    return head;
+  if (/[([{]$/.test(head))
+    return head + tail;
+  if (/^[)\]},;]/.test(tail))
+    return head + tail;
+  return `${head} ${tail}`;
+}
+function splitsContinuation(previous) {
+  return /[\\\x60]\s*$/.test(previous ?? "");
+}
+var BODY_OPENERS = {
+  go: /^func\b/,
+  ruby: /^\s*(?:\w+\s+)?def\b/
+};
+var DOC_STARTERS = {
+  powershell: /^(?:<#|#)\s*\.[A-Za-z]/,
+  lua: /^---/,
+  bash: /^#\s*@/
+};
+function indentOf(line) {
+  return line.length - line.trimStart().length;
+}
+var GO_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`/g;
+function goCode(text) {
+  return text.replace(GO_TOKEN, (token) => token.replace(/[^\n]/g, " "));
+}
+function exampleLines(code) {
+  const lines = new Set;
+  for (const header of code.matchAll(/^func\s+Example/gm)) {
+    let line = code.slice(0, header.index).split(`
+`).length - 1;
+    let depth = 0;
+    for (const char of code.slice(header.index)) {
+      if (char === `
+`)
+        line++;
+      else if (char === "{")
+        depth++;
+      else if (char === "}" && --depth === 0)
+        break;
+      lines.add(line);
+    }
+  }
+  return lines;
+}
+function inBody(raw, at, opener, commentLines) {
+  let depth = indentOf(raw[at]);
+  for (let line = at - 1;line >= 0; line--) {
+    const text = raw[line];
+    if (commentLines.has(line) || text.trim() === "" || /^\)/.test(text))
+      continue;
+    if (indentOf(text) >= depth)
+      continue;
+    if (opener.test(text))
+      return true;
+    depth = indentOf(text);
+  }
+  return false;
+}
+function documentation(raw, language, line, from, commentLines, go) {
+  const alone = raw[line].slice(0, from).trim() === "";
+  if (go?.examples.has(line))
+    return true;
+  const lines = go?.code ?? raw;
+  const source = raw[line].slice(from);
+  if (language === "go" && /^\/[/*] want\b/.test(source))
+    return true;
+  const opener = BODY_OPENERS[language];
+  if (!alone)
+    return opener !== undefined && !inBody(lines, line, opener, commentLines);
+  let first = line;
+  while (commentLines.has(first - 1))
+    first--;
+  let last = line;
+  while (commentLines.has(last + 1))
+    last++;
+  const starter = DOC_STARTERS[language];
+  if (starter !== undefined && raw.slice(first, last + 1).some((each) => starter.test(each.trimStart())))
+    return true;
+  const next = raw[last + 1] ?? "";
+  if (/^\s*(?:$|[})]|end\b)/.test(next))
+    return false;
+  if (language === "hcl")
+    return indentOf(next) === 0;
+  return opener !== undefined && !inBody(lines, last + 1, opener, commentLines);
+}
+function commentOnlyLines(text, comments) {
+  let code = "";
+  let end = 0;
+  for (const comment of comments) {
+    const marked = text.slice(comment.start, comment.end);
+    code += text.slice(end, comment.start);
+    code += marked.replace(/[^\n]+/g, "");
+    end = comment.end;
+  }
+  code += text.slice(end);
+  const lines = code.split(`
+`);
+  return new Set([...lines.keys()].filter((at) => /^\s*\uE000[\s\uE000]*$/.test(lines[at])));
+}
+function strip(text, language, comments) {
+  const raw = text.split(`
+`);
+  const stripped = [...raw];
+  const script = SCRIPT_LANGUAGES.has(language);
+  const starts = [];
+  let offset = 0;
+  for (const line of raw) {
+    starts.push(offset);
+    offset += line.length + 1;
+  }
+  const commentLines = commentOnlyLines(text, comments);
+  const code = language === "go" ? goCode(text) : undefined;
+  const go = code === undefined ? undefined : { code: code.split(`
+`), examples: exampleLines(code) };
+  let line = 0;
+  let documented;
+  const found = [];
+  for (const comment of comments) {
+    while ((starts[line + 1] ?? Number.POSITIVE_INFINITY) <= comment.start)
+      line += 1;
+    const from = comment.start - starts[line];
+    const source = text.slice(comment.start, comment.end);
+    const written = raw[line];
+    const alone = written.slice(0, from).trim() === "";
+    if (alone && (documented === line - 1 || /^%[%!]/.test(source))) {
+      documented = line;
+      continue;
+    }
+    const marker = LINE_MARKERS.find((each) => source.startsWith(each));
+    const plain = comment.block ? plainBlockComment(source) : plainLineComment(source, marker);
+    if (!plain)
+      continue;
+    if (documentation(raw, language, line, from, commentLines, go))
+      continue;
+    if (!script && alone && splitsContinuation(raw[line - 1]))
+      continue;
+    found.push({ line, from, to: from + source.length });
+  }
+  for (const { line, from, to } of found.reverse())
+    stripped[line] = without(stripped[line], from, to);
+  return { raw, stripped };
+}
+var SCRIPT_LANGUAGES = new Set([
+  "javascript",
+  "typescript"
+]);
+var LINE_MARKERS = ["//", "#", "--", "%"];
 var memo = new Map;
 var MEMO_LIMIT = 8;
+function commentsOf(text, language) {
+  if (SCRIPT_LANGUAGES.has(language)) {
+    const scan = scanSource(text, true);
+    return scan.clean ? { language, comments: scan.comments } : undefined;
+  }
+  if (language === "perl-or-prolog" && !isProlog(text))
+    return;
+  const lexed = language === "perl-or-prolog" ? "prolog" : language;
+  const comments = lexComments(text, lexed);
+  return comments && { language: lexed, comments };
+}
 function codeLines(content, language) {
   const key = `${language}\x00${content}`;
   if (memo.has(key))
     return memo.get(key);
-  const scan = scanSource(content.replace(/\r\n/g, `
-`), true);
-  let result;
-  if (scan.clean) {
-    const normalized = content.replace(/\r\n/g, `
+  const text = content.replace(/\r\n/g, `
 `);
-    const raw = normalized.split(`
-`);
-    const stripped = [...raw];
-    const starts = [];
-    let offset = 0;
-    for (const line of raw) {
-      starts.push(offset);
-      offset += line.length + 1;
-    }
-    let line = 0;
-    for (const comment of scan.lineComments) {
-      if (!plainLineComment(normalized.slice(comment.start, comment.end)))
-        continue;
-      while ((starts[line + 1] ?? Number.POSITIVE_INFINITY) <= comment.start)
-        line += 1;
-      const before = raw[line].slice(0, comment.start - starts[line]);
-      stripped[line] = before.trim() === "" ? null : before.trimEnd();
-    }
-    result = { raw, stripped };
-  }
+  const scanned = commentsOf(text, language);
+  const result = scanned && strip(text, scanned.language, scanned.comments);
   if (memo.size >= MEMO_LIMIT)
     memo.delete(memo.keys().next().value);
   memo.set(key, result);
@@ -9856,7 +10447,7 @@ function writeSteps(command, cwd) {
   }
   return steps;
 }
-function inBody(bodies, at) {
+function inBody2(bodies, at) {
   return bodies.some(([from, to]) => at >= from && at <= to);
 }
 function fedText(command, simple, bodies, previous) {
@@ -9871,7 +10462,7 @@ function patchedByStep(command, steps) {
   let fed = "";
   for (const step of steps) {
     const { simple, resolveAll } = step;
-    if (inBody(bodies, simple.start))
+    if (inBody2(bodies, simple.start))
       continue;
     fed = fedText(command, simple, bodies, fed);
     const plain = unbracketed(simple.words);
@@ -13937,7 +14528,7 @@ var DESCRIBING_NEXT_WORD = /^\s+(?:a|an|the|have been|has|had|been|was|were|is|a
 var REQUEST_QUESTION = /^(?:please\s+)?(?:can|could|would|will)\s+(?:you|we)\b/i;
 var ASKS_TO_BE_TOLD = /^(?:please\s+)?(?:can|could|would|will)\s+(?:you|we)\s+(?:tell|explain|show)\b/i;
 var CODE_SPANS = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`/g;
-var LINE_MARKERS = /^(?:[-*+#]+\s+|\d+[.)]\s+)+/;
+var LINE_MARKERS2 = /^(?:[-*+#]+\s+|\d+[.)]\s+)+/;
 var PASTED_OUTPUT_LINE = /^\s*(?:[\w.$]*Error:|[\w.$]+Exception:|(?:[Ee]rror|ERROR|[Ww]arning|WARNING|[Ff]atal|FATAL|[Pp]anic|PANIC)\s*[:[]|at\s+\S+\s+\(\S*:\d+)/;
 var QUOTED_WORDS = /(?<!\w)'[^'\n]+'(?!\w)|‘[^’\n]*’/g;
 var MIN_QUOTED_RULE_WORDS = 4;
@@ -13958,7 +14549,7 @@ function requestLines(text) {
     previous = line.trim() === "" ? "blank" : "text";
     if (/^\s*>/.test(line) || PASTED_OUTPUT_LINE.test(line))
       continue;
-    lines.push(line.trim().replace(LINE_MARKERS, "").replace(EMPHASIS, ""));
+    lines.push(line.trim().replace(LINE_MARKERS2, "").replace(EMPHASIS, ""));
   }
   return lines;
 }

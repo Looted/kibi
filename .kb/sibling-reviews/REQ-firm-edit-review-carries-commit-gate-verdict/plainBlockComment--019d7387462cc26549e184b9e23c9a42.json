@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "plainBlockComment",
+  "verdict": "not_applicable",
+  "note": "plainBlockComment: it writes no receipts and returns no commit gate verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:634b811c9ba29d52af5ca71bd10284244ac3e31d9cea81ba6d5418b28ed63927",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}
