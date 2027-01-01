@@ -111,9 +111,17 @@ export function configure(
 
 export const installed = () => path.join(root, "node_modules", PACKAGE);
 
-export function install(): void {
+export function install(from: string = store): void {
   mkdirSync(path.dirname(installed()), { recursive: true });
-  symlinkSync(store, installed());
+  symlinkSync(from, installed());
+}
+
+/** Makes an empty repository the one the helpers here work in. */
+export function emptyRepo(prefix: string): void {
+  root = mkdtempSync(path.join(tmpdir(), prefix));
+  git("init", "-q");
+  git("config", "user.email", "t@example.com");
+  git("config", "user.name", "t");
 }
 
 function publish(): void {
@@ -151,7 +159,7 @@ export function commit(): string {
 }
 
 export function setUpRepo(): void {
-  root = mkdtempSync(path.join(tmpdir(), "kibi-gate-"));
+  emptyRepo("kibi-gate-");
   store = mkdtempSync(path.join(tmpdir(), "kibi-gate-stub-"));
   (globalThis as { gateReads?: unknown }).gateReads = [];
   // A mutant or a killed run may leave a copy behind: remove it with the rest.
@@ -159,9 +167,6 @@ export function setUpRepo(): void {
   systemTmp = process.env.TMPDIR;
   process.env.TMPDIR = scratch;
   publish();
-  git("init", "-q");
-  git("config", "user.email", "t@example.com");
-  git("config", "user.name", "t");
   write(".gitignore", "node_modules\nlocal_*.sql\n");
   configure();
   write("db/001.sql", rows(["table a", "a(x)"], ["table b", "b(x)"]));

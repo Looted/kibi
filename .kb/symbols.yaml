@@ -79662,3 +79662,14 @@ symbols:
         target: TEST-kibi-schema-tree-read
       - type: implements
         target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-schema-stub-emptyrepo
+    title: emptyRepo
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:55:08.217Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read

@@ -3,42 +3,25 @@
  through the real SQL plugin.
 */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import type { ProjectSchemaConfig } from "@getkibi/plugin-sdk";
 import { readEntrySchema } from "../../src/plugins/schema-sources.js";
 import { matchWorkspaceFiles } from "../../src/public/proof-sources.js";
 import { treeConfig, treeReader } from "../../src/schema-objects/read.js";
-import type { TreeReader } from "../../src/schema-objects/tree.js";
-import { readBlobsInBatches } from "../../src/traceability/git-change-snapshot.js";
+import {
+  configure as configureEntries,
+  emptyRepo,
+  git,
+  install,
+  reader,
+  root,
+  write,
+} from "./stub.js";
 
-const PACKAGE = "@getkibi/plugin-sql";
 const TABLE = "create table documents (id int primary key, owner int);\n";
 const POLICY =
   "alter table documents enable row level security;\ncreate policy p on documents using (owner = 1);\n";
-
-let root: string;
-
-const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: root, encoding: "utf8" });
-
-const reader: TreeReader = {
-  readGit: (args) => execFileSync("git", [...args], { cwd: root }),
-  readBlobs: (oids) => readBlobsInBatches(root, oids),
-};
-
-function write(file: string, content: string): void {
-  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-  writeFileSync(path.join(root, file), content);
-}
 
 function configure(files: string[], exclude?: string[]): ProjectSchemaConfig {
   const entry: ProjectSchemaConfig = {
@@ -46,21 +29,7 @@ function configure(files: string[], exclude?: string[]): ProjectSchemaConfig {
     ...(exclude === undefined ? {} : { exclude }),
     dialect: "postgresql",
   };
-  write(
-    "package.json",
-    JSON.stringify({
-      devDependencies: { [PACKAGE]: "*" },
-      kibi: {
-        schemas: [entry],
-        plugins: [
-          {
-            package: PACKAGE,
-            capabilities: { "kibi.schema-objects.v1": { mode: "augment" } },
-          },
-        ],
-      },
-    }),
-  );
+  configureEntries([entry]);
   return entry;
 }
 
@@ -94,16 +63,9 @@ const names = (objects: unknown) =>
   (objects as { name: string }[]).map((object) => object.name);
 
 beforeEach(() => {
-  root = mkdtempSync(path.join(tmpdir(), "kibi-tree-plugin-"));
-  git("init", "-q");
-  git("config", "user.email", "t@example.com");
-  git("config", "user.name", "t");
+  emptyRepo("kibi-tree-plugin-");
   write(".gitignore", "node_modules\n");
-  mkdirSync(path.join(root, "node_modules/@getkibi"), { recursive: true });
-  symlinkSync(
-    path.resolve(import.meta.dir, "../../../plugin-sql"),
-    path.join(root, "node_modules", PACKAGE),
-  );
+  install(path.resolve(import.meta.dir, "../../../plugin-sql"));
   write("db/1.sql", TABLE);
 });
 
@@ -135,27 +97,25 @@ describe("a schema read from a Git tree", () => {
     expect(tree).toEqual(disk);
   }, 300_000);
 
-  test("follows a link through a linked folder, as the disk read does", async () => {
-    const entry = configure(["db/*"]);
-    write("shared/real/policy.txt", POLICY);
-    symlinkSync("real", path.join(root, "shared/current"));
-    symlinkSync("../shared/current/policy.txt", path.join(root, "db/2.sql"));
-    const { disk, tree } = await both(entry);
-    expect(names(disk)).toContain("policy documents.p");
-    expect(tree).toEqual(disk);
-  }, 300_000);
-
-  test("follows a `..` after a link from where the link leads, as the disk read does", async () => {
-    const entry = configure(["db/*.sql"], ["shared/**"]);
-    write("shared/x.sql", POLICY);
-    write("shared/v1/keep", "");
-    mkdirSync(path.join(root, "links"));
-    symlinkSync("../shared/v1", path.join(root, "links/cur"));
-    symlinkSync("../links/cur/../x.sql", path.join(root, "db/4.sql"));
-    const { disk, tree } = await both(entry);
-    expect(names(disk)).toContain("policy documents.p");
-    expect(tree).toEqual(disk);
-  }, 300_000);
+  // A link through a linked folder, and a `..` after a link, which is
+  // followed from where the link leads.
+  test.each([
+    [["db/*"], "real/policy.txt", "real", "current", "current/policy.txt"],
+    [["db/*.sql"], "x.sql", "v1", "cur", "cur/../x.sql"],
+  ])(
+    "follows a link of %p to %s, as the disk read does",
+    async (files, target, folder, linked, through) => {
+      const entry = configure(files, ["shared/**"]);
+      write(`shared/${target}`, POLICY);
+      write(`shared/${folder}/keep`, "");
+      symlinkSync(folder, path.join(root, "shared", linked));
+      symlinkSync(`../shared/${through}`, path.join(root, "db/2.sql"));
+      const { disk, tree } = await both(entry);
+      expect(names(disk)).toContain("policy documents.p");
+      expect(tree).toEqual(disk);
+    },
+    300_000,
+  );
 
   test("is refused where an entry can run files of a submodule, and read where it cannot", async () => {
     git("add", "-A");

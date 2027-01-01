@@ -895,3 +895,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc5b2cc8a018
+  - type: executable_for
+    from: SYM-schema-stub-emptyrepo
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T13:55:10.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-668f02819279
