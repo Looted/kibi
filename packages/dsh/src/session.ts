@@ -32,6 +32,7 @@ import {
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -508,13 +509,29 @@ export class KibiSession {
   }
 
   /**
+   * Choices that wait for the person and changed after the session's one stop
+   * reminder, to be said with the next prompt.
+   */
+  waitingNote(): string | undefined {
+    if (this.schemaRefusal() !== undefined) return undefined;
+    if (!snippetSlotTaken(this.stateDir, this.stopSlot())) return undefined;
+    return claimWaitingNote(this.decision(), this.workspaceRoot);
+  }
+
+  private stopSlot(): string {
+    return `${this.sessionId}\u0000stop-reminder`;
+  }
+
+  /**
    * The one reminder of the session, when a turn is about to end with a
    * decision unrecorded, a signoff view not shown or edits not checked.
    */
   stopReminder(): string | undefined {
     if (this.schemaRefusal() !== undefined) return undefined;
-    const slot = `${this.sessionId}\u0000stop-reminder`;
+    const slot = this.stopSlot();
     if (snippetSlotTaken(this.stateDir, slot)) return undefined;
+    // What only the person can decide is said first.
+    const waiting = claimWaitingNote(this.decision(), this.workspaceRoot);
     const capture = claimCaptureReminder(this.decision())
       ? captureReminder(sessionRulePhrase(this.decision()))
       : undefined;
@@ -523,6 +540,7 @@ export class KibiSession {
         ? claimStopDecisionNote(this.decision(), this.workspaceRoot)
         : undefined;
     const reminder = joined([
+      waiting,
       capture,
       decisions,
       this.engine(this.workspaceRoot).onStop().advisory,

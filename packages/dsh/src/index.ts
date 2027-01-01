@@ -195,19 +195,25 @@ export function apply(context: Context, config: Config = {}): void {
       .join("\n")
       .trim();
     if (prompt === "") return decision;
-    const note = await guarded(agent, (held) => {
+    const notes = await guarded(agent, (held) => {
       // A call that never finished, such as a denied one, leaves its note.
       held.pending.clear();
-      return held.session.promptNote(prompt);
+      const rule = held.session.promptNote(prompt);
+      const waiting = held.session.waitingNote();
+      return [
+        ...(rule === undefined
+          ? []
+          : [kibiMessage(rule, "Kibi: this prompt states a rule")]),
+        ...(waiting === undefined
+          ? []
+          : [kibiMessage(waiting, "Kibi: a choice is waiting for you")]),
+      ];
     });
-    return note === undefined
+    return notes === undefined || notes.length === 0
       ? decision
       : {
           ...decision,
-          messages: [
-            ...decision.messages,
-            kibiMessage(note, "Kibi: this prompt states a rule"),
-          ],
+          messages: [...decision.messages, ...notes],
         };
   });
 
