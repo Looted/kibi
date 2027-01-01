@@ -995,7 +995,6 @@ describe("isScopedOrConditional", () => {
     "The a, b column of users must be nullable.",
     "a, b field of users must be nullable.",
     "The a,  b  columns  of  users must be nullable.",
-    "The a or b property on users must be nullable.",
     "  The timeout must be 5.",
     "12. The timeout must be 5.",
     "2)  The timeout must be 5.",
@@ -1004,7 +1003,6 @@ describe("isScopedOrConditional", () => {
     "Every currency in GBP, ILS and ZAR must be ISO-4217.",
     "Every order in draft, pending, or `sent` must have at most 5 items.",
     "The deleted_at, archived_at and `purged_at` columns of users must be nullable.",
-    "deleted_at, archived_at fields on users must be nullable.",
     "A link without a reason shall be reported as reason-missing",
     "The only-child flag must be enabled.",
     "Atomic writes must be enabled.",
@@ -1149,5 +1147,69 @@ describe("an integer written with a leading zero", () => {
     expect(claimOf(statement)).toMatchObject(
       Number.isInteger(value) ? { value_int: value } : { value_number: value },
     );
+  });
+});
+
+describe("a preposition other than of narrows the subject", () => {
+  test.each([
+    "The timeout in production must be 60 seconds.",
+    "The session timeout for admins must be 15 minutes.",
+    "The upload limit on mobile must be 10 MB.",
+    "The cache TTL on Linux must be 300 seconds.",
+    "The connection pool size per tenant must be 20.",
+    "The response time under peak load must be at most 500 ms.",
+    "The maximum upload size for free accounts must be 100 MB.",
+    "Uploads from guests must be at most 5 MB.",
+    "The password length for admins must be at least 16 characters.",
+    "The timeout in ms must be 30.",
+    "The a or b property on users must be nullable.",
+  ])("%s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(true);
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "The size of the upload must be at most 10 MB.",
+    "The sign-in timeout must be 30 seconds.",
+    "The `timeout in ms` setting must be 30.",
+    "Every currency in GBP, ILS and ZAR must be ISO-4217.",
+  ])("keeps %s", (statement) => {
+    expect(isScopedOrConditional(statement)).toBe(false);
+  });
+});
+
+describe("a value the typed patterns cannot state", () => {
+  test.each([
+    "Not every upload must be at most 10 MB.",
+    "Not all retries shall be 3.",
+    "The link must expire in no fewer than 5 minutes.",
+    "The token expiry must be 30 minutes.",
+    "The session expiration must be at most 30 minutes.",
+    "The expired entry count must be 3.",
+    "The link expires and the grace period must be 5 days.",
+    "The job must run for no fewer than 10 minutes.",
+    "The job must start within no fewer than 10 minutes.",
+    "The job must start in no fewer than 10 minutes.",
+    "The job must start after no fewer than 10 minutes.",
+    "The max upload must be 1.000 MB.",
+    "The max upload must be at most 1.500 MB.",
+    "The max upload must be 1,000.000 MB.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    ["The max upload must be 1.5 MB.", { value_number: 1.5 }],
+    ["The max upload must be at most 1.0005 MB.", { value_number: 1.0005 }],
+    ["The sampling factor must be 1.125.", { value_number: 1.125 }],
+    [
+      "The session expiry shall be reported as session-expired.",
+      { value_string: "session-expired" },
+    ],
+    ["The queue must wait no fewer than 5 seconds.", { value_int: 5 }],
+    ["The job must wait in line no fewer than 5 seconds.", { value_int: 5 }],
+    ["The job must check in no fewer than 5 files.", { value_int: 5 }],
+  ])("still reads %s", (statement, claim) => {
+    expect(claimOf(statement)).toMatchObject(claim);
   });
 });

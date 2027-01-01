@@ -129,6 +129,15 @@ const UNCLEAR_SUBJECT =
 // "reported as" sentence describes the case its code names, so it has both.
 const NARROWED_SUBJECT =
   /(?<!\b(?:of|all|both))\s(?:the|a|an)(?![-\w])|\s(?:that|which|who|whom|whose)\s/i;
+// A preposition other than "of" scopes or qualifies the subject ("in
+// production", "for admins", "per tenant"), with or without an article.
+const PREPOSITION_SCOPE =
+  / (?:in|on|for|per|under|at|after|before|during|from|to|with|without|within|by|into|onto|over|upon|behind|inside|outside|until|since|between|among|across|through|throughout|via|against|near|around|about|toward|towards|beyond|below|above|beside|besides|except|like|unlike|as|off|past|amid|alongside|regarding|concerning|following) \S/i;
+// A number of an expiry states no plain value: the modeler takes no expiry.
+const EXPIRY_WORD = /\bexpir(?:e|es|ed|y|ation)\b/i;
+// "1.000 MB" is a thousand in some locales and one in others.
+const THOUSANDS_LIKE = /\.\d{3}$/;
+const TRAILING_PREPOSITION = / (?:for|in|after|within)$/i;
 const REPORTED_AS = /\bbe reported as\b/i;
 const POST_MODAL_NEGATION =
   /\b(?:must|shall|should) (?:[a-z]+ ){0,3}(?:not|never|no longer)\b/i;
@@ -221,7 +230,8 @@ export function isScopedOrConditional(statement: string): boolean {
     CONDITION.test(unquoted) ||
     LABEL.test(lead) ||
     UNCLEAR_SUBJECT.test(subject) ||
-    (!REPORTED_AS.test(unquoted) && NARROWED_SUBJECT.test(subject))
+    (!REPORTED_AS.test(unquoted) &&
+      (NARROWED_SUBJECT.test(subject) || PREPOSITION_SCOPE.test(subject)))
   );
 }
 
@@ -414,7 +424,9 @@ export function detectTypedStrictSuggestion(
   if (!isSingleAffirmativeClause(statement)) return null;
   const cleaned = cleanStatement(statement);
 
-  const comparative = cleaned.match(COMPARATIVE_WITH_UNIT)?.groups;
+  const numeric = !EXPIRY_WORD.test(cleaned);
+
+  const comparative = numeric && cleaned.match(COMPARATIVE_WITH_UNIT)?.groups;
   if (comparative) {
     const subject = comparative.subject as string;
     const operatorText = comparative.operator as string;
@@ -423,7 +435,9 @@ export function detectTypedStrictSuggestion(
     const unit = resolveUnit(unitRaw);
     const operator = comparativeOperator(operatorText);
     const parsed = parseNumberValue(valueText);
-    if (unit === null || parsed === null) return null;
+    if (unit === null || parsed === null || THOUSANDS_LIKE.test(valueText)) {
+      return null;
+    }
     return strictSuggestion(
       payload,
       `${operatorText} ${valueText} ${unitRaw}`,
@@ -438,14 +452,20 @@ export function detectTypedStrictSuggestion(
     );
   }
 
-  const exactNum = cleaned.match(EXACT_NUMERIC)?.groups;
+  const exactNum = numeric && cleaned.match(EXACT_NUMERIC)?.groups;
   if (exactNum) {
     const subject = exactNum.subject as string;
     const valueText = exactNum.value as string;
     const unitRaw = exactNum.unit;
     const unit = unitRaw ? resolveUnit(unitRaw) : undefined;
     const parsed = parseNumberValue(valueText);
-    if (unit === null || parsed === null) return null;
+    if (
+      unit === null ||
+      parsed === null ||
+      (unit !== undefined && THOUSANDS_LIKE.test(valueText))
+    ) {
+      return null;
+    }
     return strictSuggestion(
       payload,
       unitRaw ? `be ${valueText} ${unitRaw}` : `be ${valueText}`,
@@ -491,7 +511,7 @@ export function detectTypedStrictSuggestion(
     }
   }
 
-  if (!includeBoundedCardinality) return null;
+  if (!includeBoundedCardinality || !numeric) return null;
 
   const bounded = cleaned.match(MODAL_BOUNDED_CARDINALITY)?.groups;
   if (bounded) {
@@ -514,6 +534,11 @@ export function detectTypedStrictSuggestion(
         ? resolveUnit(resource)
         : UNIT_MAP.get(resource.toLowerCase());
       if (unit === null || parsed === null) return null;
+      // "run for no fewer than 10 minutes" bounds when something happens, not
+      // a quantity of the subject.
+      if (unit && !UNIT_SUFFIX.has(unit) && TRAILING_PREPOSITION.test(verb)) {
+        return null;
+      }
       // A converted unit is the quantity, not a thing to count: its bounds
       // share one key whatever the unit and the operator. The verb stays in
       // the key, since what a cache holds and what it evicts differ.

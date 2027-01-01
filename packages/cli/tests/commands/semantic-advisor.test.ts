@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { extractRequirementClaim } from "../../src/operations/modeling/requirement-modeler.js";
 
 const BIN = path.resolve(import.meta.dir, "../../bin/kibi");
 
@@ -561,6 +562,25 @@ describe("semantic-advisor --input", () => {
         ["The backup file must be SHA256-verified.", "docs/b.md"],
       ] as const)
         expect(await upsertAll(text, source)).not.toContain("Contradiction");
+    });
+  }, 180_000);
+
+  test("upsert stores no admins bound under a key made of its scope", async () => {
+    const texts = [
+      "The session timeout for admins must be 15 minutes.",
+      "The admin session timeout must be 30 minutes.",
+    ] as const;
+    // The scoped sentence keeps its polarity claim, so no typed fact under
+    // "session.timeout.for.admin" stands beside the one it disagrees with.
+    expect(
+      extractRequirementClaim({ text: texts[0], source: "docs/a.md" }).claim,
+    ).toMatchObject({
+      operator: "polarity",
+      subjectKey: "session timeout for admins",
+    });
+    await withKb(async (upsertAll) => {
+      expect(await upsertAll(texts[0], "docs/a.md")).not.toContain("error");
+      expect(await upsertAll(texts[1], "docs/b.md")).not.toContain("error");
     });
   }, 180_000);
 

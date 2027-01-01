@@ -36,10 +36,11 @@ export function numberToken(value: string): number | null {
 
 /**
  * A subject that negates its clause: "No timeout shall be 0 ms" states the
- * opposite of "A timeout shall be 0 ms". "No more than" is a bound, not one.
+ * opposite of "A timeout shall be 0 ms", and so does "Not every …". "No more
+ * than" is a bound, not one.
  */
 export const NEGATED_SUBJECT =
-  /^(?:no(?![-\w]| (?:more|fewer|less) than\b)|none\b|neither\b|nothing\b|nobody\b)/i;
+  /^(?:(?:no|not)(?![-\w]| (?:more|fewer|less) than\b)|none\b|neither\b|nothing\b|nobody\b)/i;
 
 /**
  * A data-size or bit-size word in any casing. Which quantity it is depends on
