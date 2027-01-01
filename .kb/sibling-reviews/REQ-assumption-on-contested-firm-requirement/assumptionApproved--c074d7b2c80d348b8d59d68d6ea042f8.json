@@ -5,7 +5,7 @@
   "symbol": "assumptionApproved",
   "verdict": "not_applicable",
   "note": "assumptionApproved checks recorded approvals against the move a record names; it does not decide how a choice on a contested requirement is recorded.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
   "codeHash": "sha256:5c4f7ba6d533ba9ad4bc45070db5baa4f2864f8dd6e25412f671432e24322e9c",
-  "recordedAt": "2026-12-28T08:14:09.145Z"
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

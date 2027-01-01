@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "stagedFirmEditGateOptions gathers the staged snapshot into the gate options; the finding text naming the tool is written elsewhere.",
   "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
-  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "codeHash": "sha256:d7013d4301b32c19acee5788de9469cd6a0565004ad68840ab92826e315463e0",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

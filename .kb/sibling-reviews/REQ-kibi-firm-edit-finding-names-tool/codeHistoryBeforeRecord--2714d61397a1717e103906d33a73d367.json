@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "codeHistoryBeforeRecord",
+  "verdict": "not_applicable",
+  "note": "Reading code history only leaves a later root commit out; this rule's receipts, gate, storage and verdicts do not change.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:2e8d04c9f7f5a3099510d09ad310f5c59435ea5f57f37bad75d9b1f4c46438a5",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
+}

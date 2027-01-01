@@ -30,6 +30,7 @@ import {
   assumptionFileHash,
   assumptionPath,
   openAssumptions,
+  pullRequestRefusal,
   serializeAssumption,
 } from "@getkibi/agent-core/assumptions";
 import {
@@ -63,7 +64,11 @@ import { runHook as cursorHook } from "../../../cursor/src/hook-runner.js";
 import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
-import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import {
+  assumptionGuardCommand,
+  assumptionGuardRefusal,
+} from "../../src/commands/assumption-guard.js";
+import { checkCommand } from "../../src/commands/check.js";
 import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
@@ -214,7 +219,7 @@ describe("an assumption, start to finish", () => {
     const recorded = await review({
       conflictQuestion: QUESTION,
       side: "keep_code",
-      rollback: [attachmentCommit],
+      rollback: [],
     });
     expect(recorded).toContain("assumptions");
     // The agent's choice leaves the requirement as the person has it.
@@ -492,7 +497,7 @@ describe("what an assumption is recorded against", () => {
     const recorded = await review({
       ...changes,
       conflictQuestion: QUESTION,
-      rollback: [attachmentCommit],
+      rollback: [],
     });
     expect(recorded).toContain("assumptions");
     const [first] = openAssumptions(root);
@@ -520,6 +525,33 @@ describe("what an assumption is recorded against", () => {
     expect(found.map((each) => [each.id, each.blocking])).toEqual([
       ["firm_edit_assumed", false],
     ]);
+  }, 120_000);
+
+  test("the gate and the impact check say how to drop the uncommitted work", async () => {
+    write("src/serve.ts", SERVE("attachment; a header"));
+    await review(assumed);
+    git("add", "-A");
+    const restore = "git restore --source=HEAD --staged --worktree";
+    const impact = await analyzeChangedFileImpact({
+      workspaceRoot: root,
+      staged: true,
+      includeImpactDiagnostics: true,
+    });
+    expect(JSON.stringify(impact.impactDiagnostics)).toContain(restore);
+    const cwd = process.cwd();
+    const logs = spyOn(console, "log").mockImplementation(() => {});
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    process.chdir(root);
+    try {
+      const checked = await checkCommand({ staged: true, dryRun: true });
+      expect(
+        JSON.stringify([checked, logs.mock.calls, errors.mock.calls]),
+      ).toContain(restore);
+    } finally {
+      process.chdir(cwd);
+      logs.mockRestore();
+      errors.mockRestore();
+    }
   }, 120_000);
 
   test("a changes review of removed code records no work file", async () => {
@@ -705,27 +737,6 @@ describe("what an assumption is recorded against", () => {
         ...extra,
       }),
     );
-
-  test("a recorded contradiction of code in no commit asks for the commit", async () => {
-    const symbols = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
-    write("src/new.ts", SERVE("attachment"));
-    write(
-      ".kb/symbols.yaml",
-      symbols.replace("sourceFile: src/serve.ts", "sourceFile: src/new.ts"),
-    );
-    writeContradiction("src/new.ts", "serveDocument");
-    const said = await review({ ...assumed, sourceFile: "src/new.ts" });
-    rmSync(path.join(root, "src/new.ts"));
-    rmSync(
-      path.join(
-        root,
-        codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
-      ),
-    );
-    write(".kb/symbols.yaml", symbols);
-    expect(said).toContain("is in no commit yet");
-    expect(said).not.toContain("no contradiction is recorded");
-  }, 120_000);
 
   const OTHER = "export function other(): number {\n  return 1;\n}\n";
 
@@ -976,12 +987,12 @@ describe("what an assumption is recorded against", () => {
     const { structured } = await answerOf({
       ...assumed,
       note: "  Keep them.  ",
-      rollback: ["abc1234"],
+      rollback: [],
     });
     expect(structured.receipts).toEqual([]);
     expect(structured.assumptions[0]).toMatchObject({
       recommendation: "Keep them.",
-      rollback: ["abc1234"],
+      rollback: [],
       baseFileHash: assumptionFileHash(SERVE("attachment")),
     });
   }, 120_000);
@@ -1001,7 +1012,7 @@ describe("what an assumption is recorded against", () => {
             ...(verdict === "assumption" ? { side: "keep_code" as const } : {}),
             note: "Drop serving.",
             conflictQuestion: QUESTION,
-            rollback: ["abc1234"],
+            rollback: [],
           },
         ],
         dryRun: true,
@@ -1018,7 +1029,7 @@ describe("what an assumption is recorded against", () => {
   test("a rule change answers with its rollback and only the files there are", async () => {
     unlinkSync(path.join(root, "src/serve.ts"));
     const removed = await plannedChange();
-    expect(removed.rollback).toEqual(["abc1234"]);
+    expect(removed.rollback).toEqual([]);
     expect(removed).not.toHaveProperty("workFileHash");
     git("rm", "-q", "--cached", "src/serve.ts");
     git("commit", "-q", "-m", "chore: stop tracking the server");
@@ -1153,4 +1164,235 @@ describe("what an assumption is recorded against", () => {
       errors.mockRestore();
     }
   }, 120_000);
+});
+
+/** The exit code of the commit gate over what is staged now. */
+async function staged(): Promise<{ exit: number; said: string }> {
+  git("add", "-A");
+  const cwd = process.cwd();
+  const said: string[] = [];
+  const log = spyOn(console, "log").mockImplementation((...args) => {
+    said.push(args.join(" "));
+  });
+  const error = spyOn(console, "error").mockImplementation((...args) => {
+    said.push(args.join(" "));
+  });
+  process.chdir(root);
+  try {
+    const result = await checkCommand({ staged: true });
+    return { exit: result.exitCode, said: said.join("\n") };
+  } finally {
+    process.chdir(cwd);
+    log.mockRestore();
+    error.mockRestore();
+  }
+}
+
+describe("contradicted code that no commit holds yet", () => {
+  beforeAll(olderThanItsRule);
+
+  test("passes the commit gate on an assumption, which then reverts the work", async () => {
+    write("src/new.ts", SERVE("attachment"));
+    write(
+      ".kb/symbols.yaml",
+      readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+        "sourceFile: src/serve.ts",
+        "sourceFile: src/new.ts",
+      ),
+    );
+    const place = { sourceFile: "src/new.ts" };
+    expect(
+      await review({
+        ...place,
+        verdict: "contradicted",
+        note: "New documents are sent as attachments.",
+      }),
+    ).not.toContain("refused");
+    const blocked = await staged();
+    expect(blocked.said).toContain("[ERROR firm_requirement_contradicted]");
+    expect(blocked.exit).toBe(1);
+
+    const assumed = {
+      ...place,
+      side: "keep_code" as const,
+      conflictQuestion: QUESTION,
+    };
+    expect(await review(assumed)).not.toContain("refused");
+    const [open] = openAssumptions(root);
+    expect(open?.behaviourCommit).toBeUndefined();
+    // The file as it is now is kept, so undoing drops only what comes later.
+    const blob = open?.snapshotBlob as string;
+    expect(git("cat-file", "blob", blob)).toBe(SERVE("attachment").trim());
+    expect(open?.baseFileHash).toBe(assumptionFileHash(SERVE("attachment")));
+    expect(open?.undo).toBe(
+      "src/new.ts is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it",
+    );
+    write("src/new.ts", SERVE("inline"));
+    expect(openAssumptions(root)[0]?.undo).toContain(
+      `git cat-file blob ${blob} > src/new.ts`,
+    );
+    write("src/new.ts", SERVE("attachment"));
+    const passed = await staged();
+    // The finding now only warns; what else blocks here is not about it.
+    expect(passed.said).toContain("[WARNING firm_requirement_contradicted]");
+    expect(passed.said).not.toContain("[ERROR firm_requirement_contradicted]");
+
+    const work = commit("feat: send new documents as attachments");
+    // Recorded again, it still names no commit behind the code and keeps the
+    // first copy of the file.
+    expect(await review(assumed)).not.toContain("refused");
+    const [committed] = openAssumptions(root);
+    expect(committed?.behaviourCommit).toBeUndefined();
+    expect(committed?.behaviourSubject).toBeUndefined();
+    expect(committed?.snapshotBlob).toBe(blob);
+    // A revert would also delete what the file held before the commit.
+    expect(committed?.undo).toContain(`do not git revert ${work}`);
+    expect(committed?.undo).toContain("take out by hand");
+
+    // Later work is undone to the copy. The copy was committed as the work,
+    // so putting it back answers nothing.
+    write("src/new.ts", SERVE("inline"));
+    commit("feat: send them inline after all");
+    const [moved] = openAssumptions(root);
+    expect(moved?.undo).toContain(`git cat-file blob ${blob} > src/new.ts`);
+    expect(moved?.undo).not.toContain("then git revert");
+    execFileSync("sh", ["-c", `git cat-file blob ${blob} > src/new.ts`], {
+      cwd: root,
+    });
+    commit("revert: back to the copy");
+    expect(openAssumptions(root)).toHaveLength(1);
+    // Once nothing contradicts the code, it cannot be recorded again.
+    rmSync(
+      path.join(
+        root,
+        codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
+      ),
+    );
+    expect(await review(assumed)).toContain("Nothing sets");
+  }, 240_000);
+
+  test("stays open and refuses the pull request when Kibi's copy is put back", async () => {
+    olderThanItsRule();
+    const place = { sourceFile: "src/new.ts" };
+    write("src/new.ts", SERVE("attachment"));
+    write(
+      ".kb/symbols.yaml",
+      readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+        "sourceFile: src/serve.ts",
+        "sourceFile: src/new.ts",
+      ),
+    );
+    await review({ ...place, verdict: "contradicted", note: "Attachments." });
+    expect(
+      await review({
+        ...place,
+        side: "keep_code" as const,
+        conflictQuestion: QUESTION,
+      }),
+    ).not.toContain("refused");
+    const blob = openAssumptions(root)[0]?.snapshotBlob as string;
+    const refused = () => {
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(
+        pullRequestRefusal(root, "Bash", { command: "gh pr create --fill" }),
+      ).toContain(QUESTION);
+    };
+    write("src/new.ts", SERVE("inline"));
+    commit("feat: send them inline after all");
+    // The copy holds the code the assumption is about, committed or not.
+    execFileSync("sh", ["-c", `git cat-file blob ${blob} > src/new.ts`], {
+      cwd: root,
+    });
+    refused();
+    const restored = commit("revert: back to the copy");
+    refused();
+    // The push guard reads the pushed commit the same way.
+    expect(
+      assumptionGuardRefusal(root, "pre-push", {
+        args: ["origin"],
+        input: `refs/heads/x ${git("rev-parse", restored)} refs/heads/main ${"0".repeat(40)}\n`,
+      }),
+    ).toContain(QUESTION);
+  }, 240_000);
+
+  /** The work's copy is W1, uncommitted, in a file no commit holds yet. */
+  describe("reverting commits of work taken with a kept copy", () => {
+    const header = (limit: number) =>
+      `export const limit = ${limit};\n// one\n// two\n// three\n`;
+    const W1 = `${header(1)}${SERVE("attachment")}`;
+    const place = { sourceFile: "src/new.ts" };
+    const commitFile = (message: string) => {
+      git("add", "src/new.ts");
+      git("commit", "-q", "-m", message);
+    };
+    const refusal = () =>
+      pullRequestRefusal(root, "Bash", { command: "gh pr create --fill" });
+    const pushed = () => {
+      git("add", "-A", ".kb");
+      git("commit", "-q", "-m", "chore: keep the records");
+      return (
+        assumptionGuardRefusal(root, "pre-push", {
+          args: ["origin"],
+          input: `refs/heads/x ${git("rev-parse", "HEAD")} refs/heads/main ${"0".repeat(40)}\n`,
+        }) ?? ""
+      );
+    };
+
+    beforeEach(async () => {
+      olderThanItsRule();
+      write(
+        ".kb/symbols.yaml",
+        readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+          "sourceFile: src/serve.ts",
+          "sourceFile: src/new.ts",
+        ),
+      );
+      write("src/new.ts", W1);
+      await review({ ...place, verdict: "contradicted", note: "Attached." });
+      expect(
+        await review({
+          ...place,
+          side: "keep_code" as const,
+          conflictQuestion: QUESTION,
+        }),
+      ).not.toContain("refused");
+      expect(openAssumptions(root)[0]?.snapshotBlob).toMatch(/^[0-9a-f]{40}$/);
+      expect(refusal()).toContain(
+        "putting the copy back does not close the assumption",
+      );
+    }, 240_000);
+
+    const together = () => {
+      write("src/new.ts", `${header(2)}${SERVE("attachment")}`);
+      commitFile("feat: attach them, and raise the limit");
+      git("revert", "--no-edit", "HEAD");
+    };
+
+    test("closes when all of it was committed and is reverted", () => {
+      together();
+      expect(openAssumptions(root)).toHaveLength(0);
+      expect(refusal()).toBeUndefined();
+      expect(pushed()).not.toContain(QUESTION);
+    }, 240_000);
+
+    test("stays open when only the later part was committed and is reverted", () => {
+      write("src/new.ts", header(2));
+      commitFile("feat: raise the limit");
+      git("revert", "--no-edit", "HEAD");
+      write("src/new.ts", W1);
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(refusal()).toContain(QUESTION);
+      expect(pushed()).toContain(QUESTION);
+    }, 240_000);
+
+    test("stays open when a line of the copy is found elsewhere", () => {
+      together();
+      write(
+        "src/new.ts",
+        SERVE("attachment").replace("serveDocument", "serveCopy"),
+      );
+      expect(openAssumptions(root)).toHaveLength(1);
+      expect(refusal()).toContain(QUESTION);
+    }, 240_000);
+  });
 });

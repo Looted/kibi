@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-signoff-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmStatementLines",
+  "verdict": "not_applicable",
+  "note": "Merge of two reviewed changes to this code; what this rule requires is decided elsewhere and neither side changes it.",
+  "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
+  "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
+  "recordedAt": "2026-12-31T06:32:22.692Z"
+}

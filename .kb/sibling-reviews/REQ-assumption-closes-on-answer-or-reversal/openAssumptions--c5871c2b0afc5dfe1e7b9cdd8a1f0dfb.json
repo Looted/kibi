@@ -3,10 +3,9 @@
   "requirementId": "REQ-assumption-closes-on-answer-or-reversal",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "openAssumptions",
-  "verdict": "holds",
-  "testId": "TEST-assumption-waits-before-merge",
-  "note": "Filters out assumptions closed by confirmation, superseding, retired requirement status, or reversed work.",
+  "verdict": "not_applicable",
+  "note": "openAssumptions only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
-  "recordedAt": "2026-12-28T11:52:27.675Z"
+  "codeHash": "sha256:a0454cf52a9b003f044137940ac46b55745c3f37b187fdc2195e398ed28cbfd6",
+  "recordedAt": "2026-12-30T07:49:39.366Z"
 }

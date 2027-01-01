@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/code-drift.ts",
   "symbol": "behaviourBeforeRecord",
   "verdict": "not_applicable",
-  "note": "It only names the commit a contradiction reports; it decides nothing that REQ-firm-requirement-contradicted states about reviews, receipts, gates or doubt.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "note": "Merge of two reviewed changes to this code; what this rule requires is decided elsewhere and neither side changes it.",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
   "codeHash": "sha256:43317a4e896255eca9fdc0f29113cee94edbf8b3c41db26766fd422b555623eb",
-  "recordedAt": "2026-12-30T17:46:42.362Z"
+  "recordedAt": "2026-12-31T06:32:22.692Z"
 }

@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-assumption-rollback-own-work",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/assumption-rollback-flow.test.ts",
+      "./packages/agent-core/tests/assumption-rollback.test.ts"
+    ]
+  ]
+}
