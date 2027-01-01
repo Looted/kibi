@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "reviewState",
   "verdict": "not_applicable",
-  "note": "It classifies a stored receipt and decides nothing about plain comments or spans.",
+  "note": "It matches a stored receipt against code and import hashes and classifies no comments.",
   "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-31T21:57:08.075Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2027-01-01T06:08:43.566Z"
 }
