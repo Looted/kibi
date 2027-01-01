@@ -53,8 +53,11 @@ const PLURAL_COUNT =
 /** Function words, which are neither the adjective nor the noun of a count. */
 const FUNCTION_WORD =
   "(?:a|an|the|of|or|and|nor|to|in|on|at|by|for|from|with|without|as|is|are|was|be|if|when|where|which|whatever|while|until|before|after|outside|inside|within|under|over|also|instead|only|each|another|means|then|than|that|this|these|those|its|it|per|must|shall|should|may|can|will|not|no|but|so|has|does|do)\\b";
-/** Words ending in `s`; `status`, `access` and `analysis` are singular. */
-const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|people|children)\\b`;
+/**
+ * Words ending in `s`; `status`, `access` and `analysis` are singular. Acronym
+ * plurals that end in `Us` and irregular plurals are listed.
+ */
+const PLURAL_NOUN = `(?!${FUNCTION_WORD}|(?:always|perhaps|plus|versus)\\b)(?:[a-z][a-z-]*(?<!s|u|si)s|(?:v?cpu|gpu|tpu|npu|dpu|sku|psu|mcu|mtu)s|people|children|women|men|criteria|indices|matrices)\\b`;
 /** A number after one of these names a thing rather than counting it. */
 const LABEL_BEFORE =
   "(?<!\\b(?:adr|appendix|chapter|code|example|exit|fig\\.?|figure|http|item|java|kibi|line|milestone|mode|node|page|phase|port|pr|python|req|requirement|rfc|scenario|schema|section|sprint|status|ticket|tier|lane|version|windows)\\s+)";
@@ -72,7 +75,7 @@ const WORD = `(?!${FUNCTION_WORD})[a-z][a-z-]*`;
 /** Words between a count and its noun: `three built-in Prolog rules`. */
 const MODIFIERS = `(?:${WORD}${GAP}+){0,3}?`;
 /** A plain count: `3 backups`, `five concurrent uploads`, `7 or more words`. */
-const COUNTED_PLURAL = `${COUNT_START}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}${OR_MORE}${GAP}+${MODIFIERS}${PLURAL_NOUN}`;
+const COUNTED_PLURAL = `${COUNT_START}${NOT_STATUS_CODE}${NOT_YEAR}${PLURAL_COUNT}\\+?${OR_MORE}${GAP}+${MODIFIERS}${PLURAL_NOUN}`;
 /** After a `1` these say where or how, not what is counted: `returns 1 otherwise`. */
 const ADVERB =
   "(?:above|afterwards|again|always|anyway|automatically|below|directly|explicitly|first|here|immediately|implicitly|initially|later|never|now|otherwise|silently|successfully|there|too|unconditionally|whenever|yet)\\b";
@@ -92,7 +95,7 @@ const COUNTED_WORD_ONE = `\\b(?:${MODAL_VERB}|${REQUIREMENT_VERB})${GAP}+(?:(?:o
  * `one` also counts in an imperative that opens a sentence or a list item:
  * `Run one migration at a time.` A determiner or `day one` is not a verb.
  */
-const IMPERATIVE_ONE = `(?<=(?:^|[.!?;]\\s|\\n)\\s*(?:[-*]\\s+)?)(?!${FUNCTION_WORD}|(?:any|day|either|every|neither|some)\\b)[a-z]+${GAP}+${LABEL_BEFORE}one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
+const IMPERATIVE_ONE = `(?<=(?:^|[.!?;]\\s|\\n)\\s*(?:[-*]\\s+)?)(?!${FUNCTION_WORD}|(?:any|day|either|every|neither|some)\\b)[a-z]+${GAP}+(?:(?:only|exactly)${GAP}+)?${LABEL_BEFORE}one${OR_MORE}${GAP}+(?:${WORD}${GAP}+)?${WORD}`;
 
 /**
  * The one value a sentence assigns: `12`, `0.8`, `30s`. `one` must end its
@@ -102,6 +105,18 @@ const SINGLE_VALUE = `${NOT_DIMENSION}(?!(?:19|20)\\d0s\\b)(?:${NUMBER}${SHORT_T
 /** Nouns that name a measurable setting: `pool size of 10`, `Max retries: 5`. */
 const MEASURE_NOUN =
   "(?:attempts|budget|capacity|concurrency|confidence|count|default|delay|depth|duration|height|interval|length|limit|max|maximum|min|minimum|parallelism|period|probability|quota|rate|ratio|replicas|retries|score|similarity|size|threshold|timeout|ttl|weight|width|workers)";
+
+/**
+ * A number joined to its unit or noun: `30-second timeout`, `3-node cluster`.
+ * `64-bit` names an architecture and `2-10` is a range.
+ */
+const HYPHENATED_COUNT = `(?<![A-Za-z0-9_#.,$-])${LABEL_BEFORE}(?:${NUMBER}|(?!one\\b)${NUMBER_WORD})-(?:nanosecond|microsecond|millisecond|second|minute|hour|day|week|month|year|byte|kb|kib|mb|mib|gb|gib|tb|ms|pixel|character|char|word|line|node|member|replica|item|entry|row|record|request|user|seat|key|file)\\b`;
+
+/**
+ * An amount of money: `$1,000`, `€50`. A single digit after `$` is a shell
+ * parameter unless a money word or `per` goes with it.
+ */
+const MONEY_AMOUNT = `(?:[€£]${GAP}?${NUMBER}|(?<![A-Za-z0-9_$])\\$(?:\\d{2,}|\\d(?=[,.]\\d)|(?<=\\b(?:charges?|costs?|pays?|fees?|price|exceeds?|under|over|above|below|than|most|least)${GAP}+\\$)\\d|\\d(?=${GAP}+per\\b))(?:,\\d{3})*(?:\\.\\d+)?)(?![A-Za-z0-9_{]|\\.\\d)`;
 
 /**
  * Labels that are verbs too (`we test 3 browsers`), so they name a thing only
@@ -135,13 +150,15 @@ const NUMERIC_CARDINALITY_BRANCHES = [
   // Fractional seconds: `0.1s`.
   `(?<![A-Za-z0-9_#.-])\\d+\\.\\d+s${END_OF_TOKEN}`,
   // A number with a percent sign or a unit.
-  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}(?:${GAP}*%(?!\\w)|${GAP}?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|${GAP}+[smhd](?![A-Za-z0-9_'])|${GAP}+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b)`,
+  `(?<![A-Za-z0-9_#.-])${NUMBER_OR_UNCOUNTED_WORD}\\+?(?:${GAP}*%(?!\\w)|${GAP}?(?:ms|kb|kib|mb|mib|gb|gib|tb|tib|ns|us|px)${END_OF_TOKEN}|${GAP}+[smhd](?![A-Za-z0-9_'])|${GAP}+(?:percent(?:age)?|bytes?|bits?|kilobytes?|megabytes?|gigabytes?|nanoseconds?|microseconds?|milliseconds?|secs?|seconds?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|chars?|characters?|words?|fps|rps|rpm|hz)\\b)`,
   // A number before a listed noun, unless it is labelled: not `ADR 2 records`.
   `${COUNT_START}${NUMBER_OR_UNCOUNTED_WORD}${GAP}+(?:[a-z]+${GAP}+)?(?:entries|items?|rows?|records?|requests?|retries|attempts?|sessions?|replicas?|users?|seats?|files?|fields?|columns?|keys?|tokens?|routes?|endpoints?|events?|pixels?|frames?|tools?)\\b`,
   COUNTED_PLURAL,
   COUNTED_DIGIT_ONE,
   COUNTED_WORD_ONE,
   IMPERATIVE_ONE,
+  HYPHENATED_COUNT,
+  MONEY_AMOUNT,
   // An assignment: `set to 8`, but not a flag `set to 1 when ready`.
   `\\bsets?${GAP}+(?:[a-z][a-z_-]*${GAP}+){0,4}?to${GAP}+(?![01]${GAP}+(?:when\\b|${ADVERB}))${SINGLE_VALUE}`,
   // A bound or an equality as a verb: `not exceed 8`, `equal 5`.

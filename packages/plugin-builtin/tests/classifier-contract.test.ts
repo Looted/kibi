@@ -341,6 +341,78 @@ describe("detectSignals", () => {
     }
   });
 
+  test("keeps a number joined to its unit or noun strict", () => {
+    for (const prose of [
+      "Requests must use a 30-second timeout.",
+      "Backups have a 30-day retention period.",
+      "Production must run a 3-node etcd cluster.",
+      "Deploy a 3-node cluster.",
+      "Use a three-member quorum.",
+      "Impose a fixed 15-minute cap.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Build a 64-bit binary.",
+      "Run 2-10 replicas.",
+      "See RFC 7-day notes.",
+      "The id is 4-2-day.",
+      "Render a 3D-node graph.",
+      "Use a one-line summary.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("keeps an amount of money strict", () => {
+    for (const prose of [
+      "The monthly fee must not exceed $50.",
+      "Invoices must be under $1,000.",
+      "Transfers above $10,000 require review.",
+      "The Pro plan costs $20 per month.",
+      "Charge $5 per seat.",
+      "Orders over $5 ship free.",
+      "Seats are $5 per month.",
+      "The cap is $1.50.",
+      "Fees must not exceed €50.",
+      "Refunds above £ 1,000 need approval.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Pass $1 to the script.",
+      "Read $2 as the branch.",
+      "Expand ${1} first.",
+      "Keep $$42 literal.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
+  test("keeps a count of an acronym or irregular plural strict", () => {
+    for (const prose of [
+      "Each pod must request 2 CPUs.",
+      "GPU nodes must have 8 GPUs.",
+      "Provision 4 vCPUs per VM.",
+      "Track 3 SKUs per order.",
+      "Each host has 2 PSUs.",
+      "A proposal must meet 3 criteria.",
+      "Build 2 indices.",
+      "Passwords need 12+ characters.",
+      "Passwords must have 12+ symbols.",
+      "Run only one worker.",
+      "Run exactly one migration at a time.",
+    ]) {
+      expect(laneOf(prose), prose).toBe("strict_property");
+    }
+    for (const prose of [
+      "Report 3 status.",
+      "Each request uses only one serializer.",
+    ]) {
+      expect(laneOf(prose), prose).not.toBe("strict_property");
+    }
+  });
+
   test("does not count a number that follows a label", () => {
     for (const label of [
       "ADR",

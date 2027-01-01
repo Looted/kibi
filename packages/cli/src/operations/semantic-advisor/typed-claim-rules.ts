@@ -270,6 +270,10 @@ function headTokens(subject: string): string[] {
   return normalizeKey(head).split("_");
 }
 
+// Three or more lowercase words, such as "branch-store-not-compiled", are a code
+// even when the last one reads as a quality.
+const COMPOUND_CODE = /^[a-z]+(?:-[a-z]+){2,}$/;
+
 /**
  * Two parts around a slash are a choice ("amd64/arm64"), unless they read as
  * a path: a leading ".", a scheme, or a file extension. A leading or trailing
@@ -303,7 +307,13 @@ function isIdentifierValue(
   }
   // "default to" and "reported as" introduce a literal, and so do its marks.
   if (!/be$/i.test(verb)) return true;
-  if (!value.includes("/") && QUALITY_ENDING.test(value)) return false;
+  if (
+    !value.includes("/") &&
+    QUALITY_ENDING.test(value) &&
+    !COMPOUND_CODE.test(value)
+  ) {
+    return false;
+  }
   if (LITERAL_MARK.test(value)) return true;
   if (
     !NAMING_NOUNS.has(singularize(headTokens(subject).at(-1) as string)) ||

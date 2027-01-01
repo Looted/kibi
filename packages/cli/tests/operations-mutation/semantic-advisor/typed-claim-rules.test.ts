@@ -1050,13 +1050,33 @@ describe("a quality under an identifier noun states no value", () => {
     "The release version must be semver2-compliant.",
     "The host name must be IDNA2008-valid.",
     "The file name must be TLS1.2-capable.",
-    "The release rule name shall be branch-store-not-compiled.",
+    "The release rule name shall be x86-based.",
+    "The release rule name shall be sha256-key-file-signed.",
+    "The release rule name shall be one-two-key-AES-encrypted.",
+    "The release rule name shall be AES-key-encrypted.",
+    "The release rule name shall be sha256-salted-hashed.",
+    "The release rule name shall be salted-AES-encrypted.",
+    "The release rule name shall be well-formed.",
+    "The release rule name shall be end-to-end-encrypted.",
   ])("%s", (statement) => {
     expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
   });
 
   test.each([
     ["The rule name must be migration-sync-v2.", "migration-sync-v2"],
+    ["The rule name must be kibi-only-v2.", "kibi-only-v2"],
+    [
+      "The uncompiled branch store rule shall be branch-store-not-compiled.",
+      "branch-store-not-compiled",
+    ],
+    [
+      "The unapproved agent requirement rule shall be agent-requirement-unapproved.",
+      "agent-requirement-unapproved",
+    ],
+    [
+      "The self-attested exception approval rule shall be exception-approval-self-attested.",
+      "exception-approval-self-attested",
+    ],
     ["The package name must default to kibi-opencode.", "kibi-opencode"],
     [
       "A stale run shall be reported as branch-store-not-compiled.",

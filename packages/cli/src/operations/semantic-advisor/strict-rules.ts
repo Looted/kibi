@@ -331,6 +331,21 @@ function hasTrailingZeroDecimal(
 }
 
 /**
+ * A modifier whose negation or modal does not govern `expire`: `with no
+ * activity`, `that can be refreshed`.
+ */
+const SUBJECT_MODIFIER =
+  /\bwith\s+no\s+[\w-]+|\b(?:that|which|who)\s+(?:can|cannot|could|may|might|must|shall|should|will|would)\s+(?:not\s+)?be\s+[\w-]+(?:ed|en)\b/i;
+
+/**
+ * A subject that holds another clause: a second `expire`, a clause
+ * connective, or `and`/`or` with words before it that can hold a verb.
+ * `Sessions and tokens` stays one phrase.
+ */
+const COMPOUND_EXPIRY_SUBJECT =
+  /;|[.!?]\s|\b(?:but|whereas|yet|because|then|expires?)\b|\swhile\b|^(?!(?:(?:a|an|the|all|each|every)\s+)?[\w-]+\s+(?:and|or)\s).*\b(?:and|or)\b/i;
+
+/**
  * The strict property claim a sentence states, or null. The advisor and the
  * requirement modeler both read it, so they agree on every key.
  */
@@ -363,7 +378,11 @@ function detectStrictShape(
     /^(?<subject>.+?)\sexpir(?:e|es)\s+after\s+(?<value>\d+)\s+(?<unit>days?|months?|years?|hours?|minutes?)\.?$/i,
   );
   const expiryValue =
-    expiry && !UNSTATED_EXPIRY.test(expiry.subject)
+    expiry &&
+    !COMPOUND_EXPIRY_SUBJECT.test(expiry.subject) &&
+    !expiry.subject
+      .split(SUBJECT_MODIFIER)
+      .some((part) => UNSTATED_EXPIRY.test(part))
       ? numberToken(expiry.value)
       : null;
   if (expiry && expiryValue !== null) {
