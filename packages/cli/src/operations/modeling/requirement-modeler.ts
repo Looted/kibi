@@ -3,7 +3,10 @@ import { assertNoCredentialValue } from "../../credential-values.js";
 import type { SemanticClaim } from "../../public/check-types.js";
 import { retryAction } from "../../public/operations/input-recovery.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
-import { isSingleAffirmativeClause } from "../semantic-advisor/typed-claim-rules.js";
+import {
+  isScopedOrConditional,
+  isSingleAffirmativeClause,
+} from "../semantic-advisor/typed-claim-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
 import {
   buildFallbackClaim,
@@ -30,6 +33,8 @@ const SET_OPERATORS: ReadonlySet<string> = new Set([
 
 const NORMATIVE_SECTION_PATTERN = /\b(requirements?|polic(?:y|ies)|rules?)\b/i;
 const SUBJECT_DETERMINER_PREFIX = /^(?:the|a|an|each|every)\./;
+// "007" or "030": a number read from it would drop its zero.
+const LEADING_ZERO = /(?<![\w.,])-?0\d/;
 
 function stripSubjectKeyDeterminer(subjectKey: string): string {
   return subjectKey.replace(SUBJECT_DETERMINER_PREFIX, "");
@@ -230,6 +235,16 @@ function strictAdvisorClaim(
   const strict: SemanticStrictPropertyClaim = suggestion.claim;
   const value = strictAdvisorValue(strict, suggestion.evidence, normalized);
   if (value === undefined) return null;
+  // A scalar claim holds everywhere, so a scoped sentence states none. Set
+  // and pattern claims are read as the advisor reads them.
+  const scalar =
+    strict.value_set === undefined && strict.operator !== "matches";
+  if (
+    (scalar && isScopedOrConditional(normalized)) ||
+    (typeof value === "number" && LEADING_ZERO.test(normalized))
+  ) {
+    return null;
+  }
   return {
     claim: {
       source,

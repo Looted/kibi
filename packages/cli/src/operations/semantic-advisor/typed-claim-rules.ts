@@ -109,10 +109,13 @@ const CONDITION =
   /\b(?:if|when|whenever|unless|while|where|except|until|during|provided that|in case|as long as)\b/i;
 const QUOTED = /`[^`]*`/g;
 // A sentence's subject ends at its modal or verb, and starts after any list
-// marker or label.
+// marker.
 const SUBJECT_END =
   /\b(?:must|shall|should|expires?|(?:caps?|capped) at)(?![-\w])/i;
-const SUBJECT_LABEL = /(?:[-*+]|\d+[.)])? *(?:\w+[:\n])?/;
+const LIST_MARKER = /^[-*+\d.) ]+/;
+// "Production:" or "R1:" before the subject names a case or a tag, which no
+// claim key may absorb.
+const LABEL = /[:\n]/;
 // The values a subject lists ("in GBP, ILS and ZAR", "the a, b columns of"),
 // whose commas separate no case from the subject.
 const VALUES_AFTER_IN = /^((?:every|each|all) [^,]* in ).*/i;
@@ -159,6 +162,10 @@ const ADJECTIVE_VALUE =
 const NEGATIVE_NUMBER = /^-\.?\d/;
 const NUMERIC_RANGE = /^\d+(?:\.\d+)?[a-z%]*(?:-|\.{2,})\d+(?:\.\d+)?[a-z%]*$/i;
 const SLASHED_ALTERNATIVES = /^[a-z]+(?:\/[a-z]+)+$/i;
+const FILE_EXTENSION = /\.[a-z][a-z0-9]*$/i;
+// A last part such as "compliant" or "encrypted" states a quality.
+const QUALITY_ENDING =
+  /-[a-z]*(?:ed|able|ible|ant|ent|ive|ful|less|ready|valid|safe|only|free|based|aware|proof)$/;
 
 // A bare "b" needs its space: "3B" is not three bytes.
 const UNIT_PATTERN =
@@ -189,6 +196,8 @@ const MODAL_BOUNDED_CARDINALITY = new RegExp(
 );
 
 function parseNumberValue(raw: string): number | null {
+  // "0600" is a file mode or an identifier, not the number 600.
+  if (/^-?0\d/.test(raw)) return null;
   const parsed = numberToken(raw) ?? Number(raw.replaceAll(",", ""));
   // Too large to hold exactly: an integer past 2^53, or Infinity.
   return Math.abs(parsed) <= Number.MAX_SAFE_INTEGER ? parsed : null;
@@ -201,15 +210,16 @@ function parseNumberValue(raw: string): number | null {
  */
 export function isScopedOrConditional(statement: string): boolean {
   const unquoted = statement.trim().replace(QUOTED, "`value`");
-  const subject = (unquoted.split(SUBJECT_END)[0] as string)
-    .replace(SUBJECT_LABEL, "")
+  const lead = unquoted.split(SUBJECT_END)[0] as string;
+  const subject = lead
+    .replace(LIST_MARKER, "")
     .replace(/[ \t]+/g, " ")
-    .trim()
     .replace(VALUES_AFTER_IN, "$1")
     .replace(VALUES_BEFORE_FIELDS, "$1");
   return (
     LEADING_SCOPE.test(unquoted) ||
     CONDITION.test(unquoted) ||
+    LABEL.test(lead) ||
     UNCLEAR_SUBJECT.test(subject) ||
     (!REPORTED_AS.test(unquoted) && NARROWED_SUBJECT.test(subject))
   );
@@ -260,6 +270,22 @@ function headTokens(subject: string): string[] {
   return normalizeKey(head).split("_");
 }
 
+/**
+ * Two parts around a slash are a choice ("amd64/arm64"), unless they read as
+ * a path: a leading ".", a scheme, or a file extension. A leading or trailing
+ * slash, or a third part, is a path too.
+ */
+function isSlashChoice(value: string): boolean {
+  const parts = value.split("/");
+  return (
+    parts.length === 2 &&
+    parts.every(Boolean) &&
+    !value.startsWith(".") &&
+    !value.includes(":") &&
+    !FILE_EXTENSION.test(value)
+  );
+}
+
 /** Whether an exact value names something, not describes or offers a choice. */
 function isIdentifierValue(
   value: string,
@@ -270,12 +296,15 @@ function isIdentifierValue(
   if (
     NEGATIVE_NUMBER.test(value) ||
     NUMERIC_RANGE.test(value) ||
-    SLASHED_ALTERNATIVES.test(value)
+    SLASHED_ALTERNATIVES.test(value) ||
+    isSlashChoice(value)
   ) {
     return false;
   }
   // "default to" and "reported as" introduce a literal, and so do its marks.
-  if (!/be$/i.test(verb) || LITERAL_MARK.test(value)) return true;
+  if (!/be$/i.test(verb)) return true;
+  if (!value.includes("/") && QUALITY_ENDING.test(value)) return false;
+  if (LITERAL_MARK.test(value)) return true;
   if (
     !NAMING_NOUNS.has(singularize(headTokens(subject).at(-1) as string)) ||
     ADJECTIVE_VALUE.test(value)

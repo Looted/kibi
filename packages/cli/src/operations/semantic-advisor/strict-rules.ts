@@ -9,10 +9,7 @@ import {
   detectCountStrictSuggestion,
   numberToken,
 } from "./strict-count-rules.js";
-import {
-  detectTypedStrictSuggestion,
-  isScopedOrConditional,
-} from "./typed-claim-rules.js";
+import { detectTypedStrictSuggestion } from "./typed-claim-rules.js";
 import type {
   SemanticModelingSuggestion,
   SemanticStrictPropertyClaim,
@@ -68,37 +65,17 @@ const NEVER_VERBS: Readonly<Record<string, string>> = {
   throw: "throws",
 };
 
-const WAYPOINT_STATEMENT =
-  /^(?:in\s+(?:the\s|an?\s)?(?<base>.+?),\s*)?(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i;
-
-// "Every environment variable the app reads" names the members a source proof
-// reads from the project, not a case.
-const PROJECT_MEMBERS =
-  /^(?<subject>(?:every|each|all) [\w -]+?) the (?:app|code|project) (?:reads|uses)(?<rest> (?:must|shall|should) [\s\S]*)/i;
-
-// "In the billing flow, every path …" names the machine rather than a case, so
-// only the name is read for a condition.
-function isScopedStatement(statement: string): boolean {
-  const base = groupsOf<"base">(statement, WAYPOINT_STATEMENT)?.base;
-  const members = groupsOf<"subject" | "rest">(statement, PROJECT_MEMBERS);
-  return isScopedOrConditional(
-    base ?? (members ? members.subject + members.rest : statement),
-  );
-}
-
 /**
  * Set claims a source or state_machine proof decides: a machine state that
  * can never reach another, a state every path passes through, middleware
  * every route under a prefix runs, fields every table or object has, a
  * nullable field, members a set must stay within, and references the code
- * must never make. A conditional or scoped sentence states none of them.
+ * must never make.
  */
 export function detectSourceShape(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
-  if (isScopedStatement(statement)) return null;
-
   // The article is not a state: "A member can never become owner" is about
   // the member state, with no machine named.
   const never = groupsOf<"base" | "from" | "to">(
@@ -122,7 +99,7 @@ export function detectSourceShape(
 
   const waypoint = groupsOf<"base" | "from" | "to" | "via">(
     statement,
-    WAYPOINT_STATEMENT,
+    /^(?:in\s+(?:the\s|an?\s)?(?<base>.+?),\s*)?(?:every|each|any)\s+path\s+from\s+(?<from>[\w-]+)\s+to\s+(?<to>[\w-]+)\s+(?:must|shall|should)\s+(?:pass|go)\s+through\s+(?<via>[\w-]+)\.?$/i,
   );
   if (waypoint)
     return suggestion(
@@ -361,7 +338,6 @@ export function detectStrictSuggestion(
   payload: Payload,
   statement: string,
 ): SemanticModelingSuggestion | null {
-  if (isScopedStatement(statement)) return null;
   const found = detectStrictShape(payload, statement);
   // A subject with no Latin letters or digits normalizes to no key.
   return found?.kind === "strict_property" &&

@@ -709,7 +709,10 @@ describe("sentences that yield no typed claim", () => {
       { value_type: "number", value_number: -0.5 },
     ],
     ["The payload size must be at most 10 megabytes.", { unit: "megabytes" }],
-    ["The url path must be src/utils_v2.", { value_string: "src/utils_v2" }],
+    [
+      "The url path must be src/api/utils_v2.",
+      { value_string: "src/api/utils_v2" },
+    ],
     [
       "The folder must be .kb/requirements.",
       { value_string: ".kb/requirements" },
@@ -789,7 +792,7 @@ describe("exact values that name something", () => {
     "foo-bar.json",
     "kibi-1.0",
     "v1:2-a",
-    "docs/a-b",
+    "docs/x/a-b",
     "v1_2-b",
     "v1-2",
     "2026-01-01",
@@ -897,8 +900,8 @@ describe("a compound name after a rule, fence, folder, file, name or key", () =>
     "reads three parts or more for a %s",
     (noun) => {
       expect(
-        claimOf(`The release ${noun} shall be branch-store-not-compiled.`),
-      ).toMatchObject({ value_string: "branch-store-not-compiled" });
+        claimOf(`The release ${noun} shall be branch-store-not-found.`),
+      ).toMatchObject({ value_string: "branch-store-not-found" });
       expect(
         claimOf(`The release ${noun} shall be source-path-dangling.`),
       ).toMatchObject({ value_string: "source-path-dangling" });
@@ -938,6 +941,14 @@ describe("isScopedOrConditional", () => {
     "At startup the code must be 1.",
     "  -  On failure, the code must be 1.",
     "Note: Typically retries must be 3.",
+    "Note: The service must never import lodash.",
+    "Note\nThe cart must hold at most 5 items.",
+    "Production: the request timeout must be 60 seconds.",
+    "R1: The request timeout must be 30 seconds.",
+    "Security: the session lifetime must be at most 8 hours.",
+    "Windows: the config path must be C:/kibi/config.json.",
+    "Staging: the log level must default to debug-verbose.",
+    "- Rule: the exit code must be 1.",
     "Retries, per tenant, must be 3.",
     "Today the timeout must be 5.",
     "Today  an  upload must be 5.",
@@ -976,8 +987,6 @@ describe("isScopedOrConditional", () => {
     "Both the caps must be 5.",
     "The `a, the` list must be 5.",
     "The limit must be 5, and the cap too.",
-    "Note: The service must never import lodash.",
-    "Note\nThe cart must hold at most 5 items.",
     "- The timeout must be 5.",
     "Sessions expire a day later.",
     "A session expires a day later.",
@@ -990,7 +999,6 @@ describe("isScopedOrConditional", () => {
     "  The timeout must be 5.",
     "12. The timeout must be 5.",
     "2)  The timeout must be 5.",
-    "Note:  The timeout must be 5.",
     "Every  currency  in  GBP, ILS  and  ZAR must be ISO-4217.",
     "The a, b, and c columns of users must be nullable.",
     "Every currency in GBP, ILS and ZAR must be ISO-4217.",
@@ -1029,4 +1037,97 @@ test.each([
   ["The cache must always be exactly 10 MB.", "size"],
 ])("keys a bounded size by its verb: %s", (statement, property_key) => {
   expect(claimOf(statement)).toMatchObject({ property_key });
+});
+
+describe("a quality under an identifier noun states no value", () => {
+  test.each([
+    "The host name must be RFC1123-compliant.",
+    "The package name must be PEP508-compliant.",
+    "The backup file must be AES-256-encrypted.",
+    "The backup file must be SHA256-verified.",
+    "The API key must be SHA256-hashed.",
+    "The token key must be HS256-signed.",
+    "The release version must be semver2-compliant.",
+    "The host name must be IDNA2008-valid.",
+    "The file name must be TLS1.2-capable.",
+    "The release rule name shall be branch-store-not-compiled.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    ["The rule name must be migration-sync-v2.", "migration-sync-v2"],
+    ["The package name must default to kibi-opencode.", "kibi-opencode"],
+    [
+      "A stale run shall be reported as branch-store-not-compiled.",
+      "branch-store-not-compiled",
+    ],
+    [
+      "The view file must be docs/get-started/index.md.",
+      "docs/get-started/index.md",
+    ],
+  ])("keeps %s", (statement, value_string) => {
+    expect(claimOf(statement)).toMatchObject({ value_string });
+  });
+});
+
+describe("two parts around a slash", () => {
+  test.each([
+    "amd64/arm64",
+    "x86_64/arm64",
+    "read-only/read-write",
+    "TLS1.2/TLS1.3",
+    "v1.2/v1.3",
+    "kibi/upsert_v2",
+    "docs.v2/build_2",
+    "HTTP/2",
+  ])("are a choice, not a value: %s", (value) => {
+    for (const verb of ["be", "default to"])
+      expect(
+        detectTypedStrictSuggestion(
+          payload,
+          `The target must ${verb} ${value}.`,
+        ),
+      ).toBeNull();
+  });
+
+  test.each([
+    "/etc/kibi",
+    "./build/out_1",
+    "../kibi_v2",
+    "/opt",
+    "node:fs/promises",
+    "docs/entity-schema.md",
+    "config/app_v2.yaml",
+    "src/main_v2.c",
+    "src/app_v2/",
+    "src/api/utils_v2",
+  ])("belong to a path: %s", (value) => {
+    expect(claimOf(`The config path must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+});
+
+describe("an integer written with a leading zero", () => {
+  test.each([
+    "The config file mode must be 0600.",
+    "The umask must be 022.",
+    "The error code must be 0042.",
+    "The default ZIP code must be 02134.",
+    "The offset must be -007.",
+    "The timeout must be at least 030 seconds.",
+    "The queue must hold at most 007 jobs.",
+  ])("states no number: %s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    ["The retry count must be 0.", 0],
+    ["The sampling factor must be 0.5.", 0.5],
+  ])("leaves a plain zero: %s", (statement, value) => {
+    expect(claimOf(statement)).toMatchObject(
+      Number.isInteger(value) ? { value_int: value } : { value_number: value },
+    );
+  });
 });

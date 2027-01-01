@@ -5,6 +5,7 @@ import {
   extractRequirementClaim,
 } from "../../../src/operations/modeling/requirement-modeler.js";
 import { detectStrictSuggestion } from "../../../src/operations/semantic-advisor/strict-rules.js";
+import { detectTypedStrictSuggestion } from "../../../src/operations/semantic-advisor/typed-claim-rules.js";
 
 describe("estimateNormativeSignalConfidence", () => {
   test("scores by modal and heading", () => {
@@ -676,6 +677,18 @@ const expectNoTypedClaim = (text: string) => {
   if (claim.operator === "eq") expect(claim.propertyKey).toBe("statement");
 };
 
+/**
+ * No typed claim is added: the modeler keeps the polarity, retention, enabled
+ * or review claim it had, whatever the advisor's older shapes read.
+ */
+const expectNoAddedClaim = (text: string) => {
+  expect(detectTypedStrictSuggestion({}, text), text).toBeNull();
+  const claim = extracted(text);
+  expect(["polarity", "eq", "bool"], text).toContain(claim.operator);
+  if (claim.operator === "eq")
+    expect(claim.propertyKey, text).toMatch(/^(?:statement$|Retention )/);
+};
+
 describe("a hyphenated description states no value", () => {
   test.each([
     "The exit code must be non-zero.",
@@ -777,9 +790,7 @@ describe("a conditional or scoped sentence states no typed claim", () => {
     "  - In tests the mode must be `fast`.",
     "The timeout during startup must be at most 5.",
     "The timeout must be `5s` when offline.",
-    "Every table except logs must have id.",
-    "A job where possible can never become done.",
-  ])("%s", expectNoTypedClaim);
+  ])("%s", expectNoAddedClaim);
 
   test.each([
     "The header must be `if-modified-since`.",
@@ -809,7 +820,7 @@ describe("a scope that opens the subject states no typed claim", () => {
     "Only the admin token must be at least 64 characters.",
     "Most uploads must be at most 10 MB.",
     "An operation that may call an external search hints provider shall be kb_search.",
-  ])("%s", expectNoTypedClaim);
+  ])("%s", expectNoAddedClaim);
 });
 
 describe("a hyphenated word that names no identifier states no value", () => {
@@ -834,4 +845,57 @@ describe("the number readings the changeset describes", () => {
   ])("%s", (text, keys) => {
     expect(advised(text).keys).toBe(keys);
   });
+});
+
+describe("the claims of 1309 are kept for scoped subjects", () => {
+  test.each([
+    ["Daily backups must be retained for 30 days.", "Retention Days", 30],
+    ["Early access must be enabled.", "enabled", true],
+    [
+      "Logs for the billing service must be retained for 90 days.",
+      "Retention Days",
+      90,
+    ],
+    [
+      "Requests to the API must return within 200 ms.",
+      "return within 200 ms",
+      "require",
+    ],
+  ])("%s", (text, propertyKey, value) => {
+    expect(extracted(text)).toMatchObject({ propertyKey, value });
+  });
+
+  test("keeps the set claim of a scoped sentence", () => {
+    expect(extracted("Every table except logs must have id.")).toMatchObject({
+      propertyKey: "required_fields",
+    });
+  });
+
+  test("keeps the pattern claim of a scoped sentence", () => {
+    expect(extracted("Order ids in the archive must match `^a$`.")).toMatchObject({
+      operator: "matches",
+      value: "^a$",
+    });
+  });
+
+  test("promotes no number written with a leading zero", () => {
+    expect(extracted("The timeout must be at least 007.").operator).toBe(
+      "polarity",
+    );
+    expect(extracted("The config file mode must be `0600`.").value).toBe(
+      "0600",
+    );
+    expect(extracted("The timeout must be at least 1007.").value).toBe(1007);
+    expect(extracted("The timeout must be at least 100.").value).toBe(100);
+  });
+});
+
+describe("a labelled sentence adds no typed claim", () => {
+  test.each([
+    "Production: the request timeout must be 60 seconds.",
+    "R1: The request timeout must be 30 seconds.",
+    "Security: the session lifetime must be at most 8 hours.",
+    "Windows: the config path must be C:/kibi/config.json.",
+    "Staging: the log level must default to debug-verbose.",
+  ])("%s", expectNoAddedClaim);
 });

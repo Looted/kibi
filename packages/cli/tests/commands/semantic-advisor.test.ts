@@ -448,6 +448,8 @@ describe("semantic-advisor --input", () => {
           source: "docs/policy.md",
         });
         expect(JSON.parse(modeled).data.claim.operator, text).toBe("polarity");
+        // The shapes that predate the typed rules still read their own claims.
+        if (/^(?:If|In) /.test(text)) continue;
         const advised = await run("semantic-advisor", { text });
         expect(advised, text).not.toContain('"property_key"');
       }
@@ -549,6 +551,16 @@ describe("semantic-advisor --input", () => {
         "docs/b.md",
       );
       expect(second).not.toContain("Contradiction");
+    });
+  }, 180_000);
+
+  test("upsert accepts two qualities of one file name noun", async () => {
+    await withKb(async (upsertAll) => {
+      for (const [text, source] of [
+        ["The backup file must be AES-256-encrypted.", "docs/a.md"],
+        ["The backup file must be SHA256-verified.", "docs/b.md"],
+      ] as const)
+        expect(await upsertAll(text, source)).not.toContain("Contradiction");
     });
   }, 180_000);
 

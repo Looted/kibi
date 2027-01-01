@@ -2215,43 +2215,23 @@ describe("a decimal ending in zero", () => {
   });
 });
 
-test("reads no source shape from a scoped sentence", () => {
-  expect(
-    detectSourceShape({}, "A job where possible can never become done."),
-  ).toBeNull();
-});
-
-test("reads no waypoint claim from a machine named with a condition", () => {
-  expect(
-    reading(
-      "In the billing flow when offline, every path from draft to paid must pass through approved.",
-    ),
-  ).toBe("null");
-});
-
+// The shapes that predate the typed rules are read as written, scoped or not.
 test.each([
-  "If MFA is off, sessions expire after 30 minutes.",
-  "In staging sessions expire after 5 minutes.",
-  "Sessions in the mobile app expire after 30 days.",
-  "Sessions whenever idle expire after 30 minutes.",
-])("reads no expiry value from a scoped sentence: %s", (statement) => {
-  expect(reading(statement)).toBe("null");
-});
-
-test.each([
-  "Every environment variable the app reads must be one of DATABASE_URL or PORT.",
-  "Each flag the code uses shall be one of alpha or beta.",
-  "All settings the project reads should be one of alpha or beta.",
-])("keeps the set claim of members the code reads: %s", (statement) => {
-  expect(reading(statement)).toContain('"operator":"subset_of"');
-});
-
-test.each([
-  "Every variable the app reads in the sandbox must be one of alpha or beta.",
-  "Every variable the admin reads must be one of alpha or beta.",
-  "Today every variable the app reads must be one of alpha or beta.",
-  "Every variable the app reads must be one of alpha or beta when debugging.",
-  "Every variable the app reads at startup the server must be one of alpha or beta.",
-])("reads no set claim from a narrowed subject: %s", (statement) => {
-  expect(reading(statement)).toBe("null");
+  ["Daily backups must be retained for 30 days.", "daily.backup"],
+  ["Early access must be enabled.", "early.access"],
+  [
+    "Logs for the billing service must be retained for 90 days.",
+    "log.for.the.billing.service",
+  ],
+  ["Requests to the API must return within 200 ms.", "request.to.the.api"],
+  [
+    "Sessions in the mobile app expire after 30 days.",
+    "session.in.the.mobile.app",
+  ],
+  [
+    "Every environment variable the app reads must be one of DATABASE_URL or PORT.",
+    "environment.variable.the.app.read",
+  ],
+])("reads the older shape of %s", (statement, subject) => {
+  expect(reading(statement)).toContain(`"subject_key":"${subject}"`);
 });

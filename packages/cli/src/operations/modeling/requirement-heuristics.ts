@@ -1,5 +1,4 @@
 import path from "node:path";
-import { isScopedOrConditional } from "../semantic-advisor/typed-claim-rules.js";
 import type { ExtractedRequirementClaim } from "./requirement-types.js";
 import {
   cleanPredicate,
@@ -71,14 +70,9 @@ export function extractHeuristicClaim(
   provenance: string | undefined,
 ): ExtractedRequirementClaim | null {
   const normalized = stripListPrefix(statement);
-  // A conditional or scoped sentence states no value that holds everywhere,
-  // so it takes only a polarity claim.
-  const unconditional = !isScopedOrConditional(normalized);
-  const retentionMatch =
-    unconditional &&
-    normalized.match(
-      /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>day|days|month|months|year|years)\.?$/i,
-    );
+  const retentionMatch = normalized.match(
+    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+retained\s+for\s+(?<value>\d+)\s+(?<unit>day|days|month|months|year|years)\.?$/i,
+  );
   if (retentionMatch) {
     const { unit, subject, value } = groupsOf(retentionMatch);
     const normalizedUnit = unit.toLowerCase().startsWith("day")
@@ -101,11 +95,9 @@ export function extractHeuristicClaim(
     };
   }
 
-  const enabledMatch =
-    unconditional &&
-    normalized.match(
-      /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+(?<state>enabled|disabled)\.?$/i,
-    );
+  const enabledMatch = normalized.match(
+    /^(?<subject>.+?)\s+(?:must|shall|should)\s+be\s+(?<state>enabled|disabled)\.?$/i,
+  );
   if (enabledMatch) {
     const { subject, state } = groupsOf(enabledMatch);
     return {
