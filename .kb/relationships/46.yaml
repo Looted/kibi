@@ -867,3 +867,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-65a8f40451ae
+  - type: assumes
+    from: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    to: FACT-NEG-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:49:13.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02486fb822d5
+  - type: verified_by
+    from: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T00:49:13.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-358012b9a8ec

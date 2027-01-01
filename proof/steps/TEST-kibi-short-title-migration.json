@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-short-title-migration",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/short-titles-migration.test.ts"
+    ]
+  ]
+}

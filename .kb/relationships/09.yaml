@@ -993,3 +993,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b50f43ebb6b9
+  - type: specified_by
+    from: REQ-kibi-accept-own-retitle-firm-rule
+    to: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:49:17.606Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f4576b9dddc
