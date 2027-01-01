@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
+  "note": "Swapped-import symbols and the import-only note both go through isCurrentFirmRequirement with supersededBy.",
   "statementHash": "sha256:d60f2d9c18ccfc27f08cc18b095877d7b2cee16c6565b08f85412f19b2581c3e",
-  "codeHash": "sha256:8a96c48034a65a504c19b444a92926af1b69e37f84efa3059cb9bcbd4f4f9c69",
-  "recordedAt": "2026-12-27T08:40:30.415Z"
+  "codeHash": "sha256:fc8cb0814b00f0d1e956f2c6f329241d2e250be6b6b2ae24991c02203f1e57e4",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

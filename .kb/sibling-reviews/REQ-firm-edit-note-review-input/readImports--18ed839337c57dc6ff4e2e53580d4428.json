@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-note-review-input",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "readImports",
+  "verdict": "not_applicable",
+  "note": "readImports parses one file into its bindings, uses and remaining text; it is no part of any pre-edit hook note.",
+  "statementHash": "sha256:0a37afef1a28602af39a705279ebbfe70138f42a7f33cc78b7e91a526294cd9c",
+  "codeHash": "sha256:c45778c999cd8a9900c06ed42b2201a6b0a188b2b039ac6467d64c5b5e208ccb",
+  "recordedAt": "2027-01-01T01:08:01.424Z"
+}

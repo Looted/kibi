@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-staged-firm-edit-import-change",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/firm-edit-import-change.test.ts",
+      "./packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts"
+    ]
+  ]
+}
