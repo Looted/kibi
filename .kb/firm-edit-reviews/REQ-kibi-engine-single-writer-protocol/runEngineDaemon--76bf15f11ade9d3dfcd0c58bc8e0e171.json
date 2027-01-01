@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only helper functions moved out of runEngineDaemon; one daemon per workspace and branch still owns the store, requests still use the framed protocol, and the score answerer never touches the store or starts Prolog.",
+  "note": "Type-only narrowing of the queued request and removal of the unreachable score case in its switch: score frames still return before the queue, so the daemon behaves as before.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:0e8d174f65d3848c4397be44b00d87584005460111181569d7f48788409b637c",
-  "startLine": 2898,
-  "endLine": 3789,
-  "codeLines": 804,
-  "recordedAt": "2026-12-31T22:19:11.820Z"
+  "codeHash": "sha256:3d6cf259c9fdde1c66053018933bee6a81139b5ec5f280115f0a2427bf623253",
+  "startLine": 2903,
+  "endLine": 3791,
+  "codeLines": 802,
+  "recordedAt": "2027-01-01T01:13:11.353Z"
 }

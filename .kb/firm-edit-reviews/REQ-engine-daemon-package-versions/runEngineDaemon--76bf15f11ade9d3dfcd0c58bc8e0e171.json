@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The package check moved to the top-level assertSamePackages with the same message and condition; handle still applies it to every method except handshake and stop, and the score answerer applies it before scoring.",
+  "note": "Type-only narrowing of the queued request and removal of the unreachable score case in its switch: score frames still return before the queue, so the daemon behaves as before.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:0e8d174f65d3848c4397be44b00d87584005460111181569d7f48788409b637c",
-  "startLine": 2898,
-  "endLine": 3789,
-  "codeLines": 804,
-  "recordedAt": "2026-12-31T22:18:39.500Z"
+  "codeHash": "sha256:3d6cf259c9fdde1c66053018933bee6a81139b5ec5f280115f0a2427bf623253",
+  "startLine": 2903,
+  "endLine": 3791,
+  "codeLines": 802,
+  "recordedAt": "2027-01-01T01:12:45.939Z"
 }

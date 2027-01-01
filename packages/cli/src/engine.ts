@@ -2820,6 +2820,11 @@ async function bundledScoring(): Promise<EngineScoring> {
   return mod.createScoringService();
 }
 
+/** A request that waits for the store: a score batch is answered as it arrives. */
+type QueuedRequest = EngineRequest & {
+  readonly method: Exclude<EngineRequest["method"], "score">;
+};
+
 /** What a running daemon serves, and so what a request must be addressed to. */
 interface ServedIdentity {
   readonly workspaceRoot: string;
@@ -3113,7 +3118,7 @@ export async function runEngineDaemon(requestedOptions: {
   );
 
   const handle = async (
-    request: EngineRequest,
+    request: QueuedRequest,
     cancelledRequests: Set<number>,
     abandoned: () => boolean,
   ): Promise<unknown> => {
@@ -3558,9 +3563,6 @@ export async function runEngineDaemon(requestedOptions: {
         // marks are per-connection. See docs/mcp-reference.md ("Engine
         // cancellation limits").
         return { cancelled: request.cancelOf ?? null };
-      case "score":
-        // Answered as it arrives (see answerScore), never from the queue.
-        throw new Error("a score request does not queue");
     }
   };
 
@@ -3721,7 +3723,7 @@ export async function runEngineDaemon(requestedOptions: {
               running.add(entry);
               try {
                 const result = await handle(
-                  request,
+                  request as QueuedRequest,
                   cancelledRequests,
                   () => socket.destroyed || cancelledRequests.has(request.id),
                 );
