@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/semantic-advisor/strict-rules.ts",
   "symbol": "detectStrictSuggestion",
   "verdict": "keeps",
-  "note": "A sentence stating one expiry value suggests a strict property; one that negates it or holds a second clause does not state a single value.",
+  "note": "A sentence stating one expiry value, with or without an obligation modal, suggests a strict property; a negated, weak-modal or two-clause sentence does not state one value.",
   "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
-  "codeHash": "sha256:ca003fa7a26c512fac7d181a7c379e374073cbffae58e378a08f06e9917b0e11",
-  "startLine": 303,
-  "endLine": 589,
-  "codeLines": 279,
-  "recordedAt": "2027-01-01T01:04:38.685Z"
+  "codeHash": "sha256:a138db346da0d1fbc1e3392023ceae05a9bba3398226652d9652cabfaaf1adb9",
+  "startLine": 307,
+  "endLine": 595,
+  "codeLines": 281,
+  "recordedAt": "2027-01-01T03:00:35.758Z"
 }

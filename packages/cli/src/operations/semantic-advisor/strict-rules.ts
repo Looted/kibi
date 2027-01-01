@@ -279,11 +279,15 @@ export function detectSourceShape(
 }
 
 /**
- * A modal or negation left in an expiry subject changes what the sentence
+ * A negation or weak modal left in an expiry subject changes what the sentence
  * says (`must not expire`, `may expire`), so it states no expiry value.
  */
 const UNSTATED_EXPIRY =
-  /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would|will|must|shall|should)\b|n['’]t\b/i;
+  /\b(?:not|no|never|none|nor|neither|cannot|may|might|can|could|would)\b|n['’]t\b/i;
+
+/** `must expire` states the value: the obligation is not part of the subject. */
+const OBLIGATION_BEFORE_EXPIRY =
+  /\s+(?:must|shall|should|will)(?:\s+(?:always|also|[a-z]+ly))?\s*$/i;
 
 /**
  * A modifier whose negation or modal does not govern `expire`: `with no
@@ -320,7 +324,9 @@ export function detectStrictSuggestion(
       payload,
       `expire after ${expiry.value} ${expiry.unit}`,
       {
-        subject_key: normalizeSubjectKey(expiry.subject),
+        subject_key: normalizeSubjectKey(
+          expiry.subject.replace(OBLIGATION_BEFORE_EXPIRY, ""),
+        ),
         property_key: `expiry_${unit}`,
         operator: "eq",
         value_type: "int",

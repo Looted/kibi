@@ -367,6 +367,20 @@ describe("detectSignals", () => {
       "Keep the 12-factor-app rules.",
       "Read the Phase 2-style plan.",
       "The code is 6-digit.",
+      "Resolve conflicts with a 3-way merge.",
+      "Users must enable 2-factor authentication.",
+      "Follow the 12-factor app methodology.",
+      "Arrays use 1-based indexing.",
+      "Use 0-indexed offsets.",
+      "Use a 2-phase commit protocol.",
+      "Deploy a 3-tier architecture.",
+      "The API uses 3-legged OAuth.",
+      "Show a 5-star rating widget.",
+      "Offer 1-click checkout.",
+      "Use 10-fold validation.",
+      "Vehicles use 4-wheel drive.",
+      "Treat 0-day reports as critical.",
+      "Use a 2-to-10 ratio.",
     ]) {
       expect(laneOf(prose), prose).not.toBe("strict_property");
     }
@@ -433,6 +447,14 @@ describe("detectSignals", () => {
       "Run a 3-broker Kafka cluster.",
       "Use a 1,000-row page.",
       "Use a 24-hour window.",
+      "Delete 30-day-old logs nightly.",
+      "Purge 90-day-old snapshots.",
+      "Archive 1-year-old records.",
+      "Use a 256-bit (32-byte) key.",
+      "Use a 30-second, jittered backoff.",
+      "Use 3-node, multi-AZ clusters.",
+      "Ship a 64-bit build.",
+      "Use 2-space indentation.",
     ]) {
       expect(laneOf(prose), prose).toBe("strict_property");
     }
@@ -485,6 +507,13 @@ describe("detectSignals", () => {
       "Install 2 ECUs per vehicle.",
       "Reserve 2 spare GPUs.",
       "Keep 12+ SKUs.",
+      "Provision 600 VMs.",
+      "Allow 1000 MAUs.",
+      "Allow 99 APIs.",
+      "Run at least 200 VMs.",
+      "Use no more than 500 GPUs.",
+      "Budget $200 for GPUs.",
+      "Allow 1,200 APIs.",
     ]) {
       expect(laneOf(prose), prose).toBe("strict_property");
     }
@@ -493,6 +522,16 @@ describe("detectSignals", () => {
       "Demand peaked in 2025 GPUs shortages.",
       "Map input -> 404 URLs.",
       "See #12 APIs.",
+      "Return 401 for expired JWTs.",
+      "The proxy returns 502 for unhealthy APIs.",
+      "Handle 404 URLs gracefully.",
+      "Redirect 301 URLs permanently.",
+      "Treat 410+ URLs as deleted.",
+      "Bill 12 for expired JWTs.",
+      "Send 7 to the APIs.",
+      "Handle 404  known URLs.",
+      "Handle 404 known  URLs.",
+      "Handle 404 vGPUs.",
     ]) {
       expect(laneOf(prose), prose).not.toBe("strict_property");
     }
