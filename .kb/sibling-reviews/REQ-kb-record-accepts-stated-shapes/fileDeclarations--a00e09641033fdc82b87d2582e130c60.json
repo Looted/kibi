@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-accepts-stated-shapes",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "fileDeclarations",
+  "verdict": "not_applicable",
+  "note": "It only reads the names a file offers an implements link, declarations or schema objects; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:98abf29b5e435b096aa20fd8bf04de5e73429902a02bce13ff78614727604412",
+  "codeHash": "sha256:96afe4466450909f8bc40f00a55f1defa504bdde6cdb6faf6b84b50602941a9c",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

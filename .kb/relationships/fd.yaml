@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fad84e7d89d9
+  - type: implements
+    from: SYM-schema-links-retry-symbol
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T20:55:19.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c28361f8521
+  - type: covered_by
+    from: SYM-schema-links-retry-symbol
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T20:55:19.448Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52c4234537b6

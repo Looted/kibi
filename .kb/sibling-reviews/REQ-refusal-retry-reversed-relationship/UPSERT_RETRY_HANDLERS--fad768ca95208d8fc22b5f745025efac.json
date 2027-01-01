@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-refusal-retry-reversed-relationship",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-retries.ts",
+  "symbol": "UPSERT_RETRY_HANDLERS",
+  "verdict": "holds",
+  "testId": "TEST-upsert-derives-fact-keys",
+  "note": "Its source-mismatch handler still offers the reversed relationship as the retry; this change left that handler as it was.",
+  "statementHash": "sha256:16651b11e658c5ca4b4915780ba47062bc2d996cc2e031dcb770de0cb2ec4bd3",
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
+}

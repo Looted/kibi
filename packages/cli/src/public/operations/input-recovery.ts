@@ -68,6 +68,11 @@ export type InputRecovery = Readonly<{
    * operation knows a better fix than its plain placeholder.
    */
   refineRetry?: (retry: Record<string, unknown>) => Record<string, unknown>;
+  /**
+   * What the caller still has to correct in values the retry keeps as sent,
+   * so that its reason marks it not ready.
+   */
+  correction?: (input: Readonly<Record<string, unknown>>) => string | undefined;
   /** Placeholder text by field name, for a required field the caller left out. */
   placeholders?: Readonly<Record<string, string>>;
   /**
@@ -296,9 +301,11 @@ export function retryFromSchemaErrors(
   return changed ? retry : undefined;
 }
 
+/** How the reason of a retry that would be refused as it stands begins. */
+export const NOT_READY_PREFIX = "Not ready to send:";
+
 /** The reason of a retry that does not carry every value the caller sent. */
-export const LOSSY_RETRY_REASON =
-  "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first.";
+export const LOSSY_RETRY_REASON = `${NOT_READY_PREFIX} this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first.`;
 
 /** What the reason of a retry says about its placeholders. */
 export const RETRY_REASON =

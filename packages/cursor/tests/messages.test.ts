@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import type { HookState } from "../src/hook-state";
-import { freshnessReminder, stopFollowupMessage } from "../src/messages";
+import {
+  freshnessReminder,
+  stopFollowupMessage,
+  unnamedSourcePaths,
+} from "../src/messages";
 
 function state(overrides: Partial<HookState> = {}): HookState {
   return {
@@ -123,5 +127,24 @@ describe("stopFollowupMessage", () => {
     expect(freshnessReminder(["docs/a.md", "docs/b.md"])).toBe(
       "Kibi: sync or record no-impact after 2 edited files.",
     );
+  });
+});
+
+describe("unnamedSourcePaths", () => {
+  const sources = Array.from({ length: 13 }, (_, i) => `src/file${i}.ts`);
+  const dirtyPaths = [".kb/symbols.yaml", ...sources];
+
+  test("keeps the unchecked source files past the tenth", () => {
+    expect(
+      unnamedSourcePaths(
+        state({ dirtyPaths, impactCheckedPaths: ["src/file0.ts"] }),
+      ),
+    ).toEqual(["src/file11.ts", "src/file12.ts"]);
+  });
+
+  test("keeps none once a Kibi write recorded the work", () => {
+    expect(
+      unnamedSourcePaths(state({ dirtyPaths, kbMutationTools: ["kb_upsert"] })),
+    ).toEqual([]);
   });
 });

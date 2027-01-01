@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/operations/mutation/strict-fact.ts",
+  "symbol": "strayValueFields",
+  "verdict": "not_applicable",
+  "note": "This only builds the retry of a refused write; it shapes no read result, row, size budget or recorded write.",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:e20b6f8ef3ad60923623720aea8619f51f24b83ba7752a4c001b7cd0ad3a6e82",
+  "recordedAt": "2026-12-29T16:47:09.770Z"
+}

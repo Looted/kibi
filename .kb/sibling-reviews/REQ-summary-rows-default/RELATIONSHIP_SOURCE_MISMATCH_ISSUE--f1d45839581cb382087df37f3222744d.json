@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/operations/mutation/relationships.ts",
+  "symbol": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE",
+  "verdict": "not_applicable",
+  "note": "RELATIONSHIP_SOURCE_MISMATCH_ISSUE only handles refusal retry routing or formatting and does not govern read-result paging, size budgets, search formatting, or input spelling normalization.",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:bd3cba6b807e7a8ade90c5efcbc3d8b02a8acc3220b1993b56d00dec91c02d43",
+  "recordedAt": "2026-12-29T09:52:31.078Z"
+}

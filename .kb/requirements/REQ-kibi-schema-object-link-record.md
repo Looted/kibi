@@ -66,6 +66,7 @@ logic_claims:
   - CLAIM-77C35B50A352564F
 id: REQ-kibi-schema-object-link-record
 type: req
+required_evidence: tested
 ---
 A link that kb_record or implementedBy makes to a schema object must reuse the symbol record of that name when the record's migration belongs to the object's kibi.schemas entry and to no other entry. A deleted .sql migration belongs to every entry whose files patterns, less its exclude patterns, take in its path. When no such record exists, the link must make a new one, and when several do, the link must be refused. The linked record must name the migration that last changed the object's definition as the SQL plugin reports it, or the migration the link names when another entry runs that last one too.
 

@@ -2994,3 +2994,35 @@ test("SessionStart offers a plugin that fits, once per release", async () => {
   fs.rmSync(root, { recursive: true, force: true });
   fs.rmSync(pluginData, { recursive: true, force: true });
 });
+
+describe("a Stop reminder with more files than it names", () => {
+  test("names the files it left out at the next stop", async () => {
+    const { cwd, pluginData } = workspaceFixture("kibi-zcode-many");
+    for (let index = 0; index < 12; index += 1) {
+      await runHook(
+        {
+          hook_event_name: "PostToolUse",
+          session_id: "s1",
+          cwd,
+          tool_name: "Edit",
+          tool_input: { file_path: `src/file${index}.ts` },
+        },
+        { pluginData },
+      );
+    }
+    await recordKbUpsert(cwd, pluginData, "s1");
+    const stop = () =>
+      runHook(
+        { hook_event_name: "Stop", session_id: "s1", cwd },
+        { pluginData },
+      );
+
+    const first = expectReminder(await stop());
+    expect(first).toContain("src/file9.ts");
+    expect(first).not.toContain("src/file10.ts");
+    const second = expectReminder(await stop());
+    expect(second).toContain("src/file10.ts");
+    expect(second).toContain("src/file11.ts");
+    expect(second).not.toContain("src/file9.ts");
+  });
+});

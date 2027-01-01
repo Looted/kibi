@@ -9,7 +9,9 @@ import {
 } from "../../../src/cli-errors.js";
 import {
   type FileDeclarations,
+  IMPLEMENTED_BY_DEPS,
   WRITTEN_REQUIREMENT,
+  fileDeclarations,
 } from "../../../src/operations/mutation/implemented-by.js";
 import {
   RECORD_DEPS,
@@ -2210,6 +2212,39 @@ describe("planned code entries", () => {
 });
 
 describe("kb_record over a SQL schema", () => {
+  test("a code entry that names only a migration is refused with the schema's objects, columns last", async () => {
+    const file = "db/001.sql";
+    const object = (name: string) => ({ name, definition: name, file });
+    const { deps: fake, calls } = deps({
+      declarations: (named, requirementId, context) =>
+        fileDeclarations(named, requirementId, context, {
+          ...IMPLEMENTED_BY_DEPS,
+          schemaObjects: async () => ({
+            ok: true,
+            objects: [object("column docs.id"), object("table docs")],
+            files: new Set([file]),
+            shared: new Set<string>(),
+            entry: "db/*.sql",
+            held: () => false,
+          }),
+        }),
+    });
+
+    const error = (await executeRecord(
+      { ...INPUT, code: [{ file }] },
+      CONTEXT,
+      fake,
+    ).catch((thrown) => thrown)) as KbRejection;
+
+    expect(error.message).toContain(
+      "names db/001.sql without a symbol, and kb_record never picks the declaration for you. Declarations kb_upsert accepts as an implementedBy link: table docs, column docs.id;",
+    );
+    expect((error.retry?.input.code as { symbol: string }[])[0]?.symbol).toBe(
+      "<one of table docs, column docs.id>",
+    );
+    expect(calls.upserts).toEqual([]);
+  });
+
   test("an unreadable schema is refused as it is, with no rewrite", async () => {
     const unreadable = new KbRejection("VALIDATION_FAILED", "no plugin here", [
       { rule: "implemented_by_schema_unreadable", field: "implementedBy" },

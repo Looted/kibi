@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-upsert-plannedfacts-check-contradictions-once",
+  "sourceFile": "packages/cli/src/operations/mutation/batch-upsert.ts",
+  "symbol": "assertBatchPayload",
+  "verdict": "not_applicable",
+  "note": "assertBatchPayload only rejects symbol entities with plannedFacts or removeRelationships before staging and never runs contradiction checking.",
+  "statementHash": "sha256:3ff8c1eb49a66263e063fdfbd97a4882073bf19d2c6d14d79c2d9d2da0c885db",
+  "codeHash": "sha256:dcb3cf386b4278f614aeaadb2be018a98c6562c1b513e1528717a622787a3d7e",
+  "recordedAt": "2026-12-29T09:44:19.398Z"
+}

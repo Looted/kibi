@@ -36,6 +36,11 @@ beforeAll(() => {
     operator: "gte",
     value: 300,
   });
+  const floor = ".kb/requirements/REQ-quota-floor.md";
+  workspace.write(
+    floor,
+    workspace.read(floor).replace("---\n", "---\nfirmness: default\n"),
+  );
   workspace.git("add", ".kb");
   workspace.text(["sync"]);
 }, 300_000);
@@ -118,7 +123,14 @@ describe("a value fact that other requirements constrain", () => {
       "sibling requirement: REQ-quota-ceiling (A client has at most 500 calls, firm) is grounded on FACT-quota-ceiling (client.call_quota.remaining), changed by this write from 500 to 400; it still states the old value",
     );
     expect(warnings[1]).toStartWith(
-      "sibling requirement: REQ-quota-floor (A client keeps at least 300 calls, firm) constrains the same quantity through FACT-quota-floor (client.call_quota.remaining = 300)",
+      "sibling requirement: REQ-quota-floor (A client keeps at least 300 calls, default) constrains the same quantity through FACT-quota-floor (client.call_quota.remaining = 300)",
+    );
+    // A default requirement is not offered for rewriting to the new value.
+    expect(warnings[1]).toContain(
+      "REQ-quota-floor changes only for what the person stated.",
+    );
+    expect(warnings[1]).toContain(
+      "A value you assumed, or read from a test or from code, is not theirs: leave REQ-quota-floor as it stands",
     );
     expect(data.nextActions).toEqual([
       {

@@ -56,6 +56,7 @@ import {
   editFocus,
 } from "@getkibi/agent-core/snippets";
 
+import { stateKeyPath } from "@getkibi/agent-core/session-state-store";
 import { kibiToolName } from "./smart-enforcement-events.js";
 
 /**
@@ -116,7 +117,7 @@ export function decisionStateDir(
     stateRoot ??
     path.join(os.tmpdir(), `kibi-opencode-${process.getuid?.() ?? "user"}`);
   const key = createHash("sha256")
-    .update(path.resolve(workspaceRoot))
+    .update(stateKeyPath(path.resolve(workspaceRoot)))
     .digest("hex");
   return path.join(root, "decisions", key);
 }

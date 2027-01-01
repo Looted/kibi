@@ -71,23 +71,13 @@ import {
   readContent,
 } from "./declarations.js";
 import { quantityWarnings } from "./quantity-warnings.js";
-import {
-  REASON_PLACEMENT_ISSUE,
-  reasonFieldsMisplacedRefusal,
-  withReasonFieldsMoved,
-} from "./reason-placement.js";
+import { reasonFieldsMisplacedRefusal } from "./reason-placement.js";
 import {
   type MigrationSchema,
   lookupObject,
   objectNames,
   recordsSchemaFile,
-  withoutSchemaPlanned,
 } from "./schema-links.js";
-import {
-  SUPERSEDE_REASON_ISSUE,
-  carriedReason,
-  supersedeReasons,
-} from "./supersede-reason.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
@@ -98,10 +88,9 @@ import {
   RELATIONSHIP_SHAPE_ISSUE,
   normalizeUpsertInput,
   unsourcedRelationships,
-  withRetryRelationships,
 } from "./upsert-input.js";
+import { buildUpsertRetryForIssues } from "./upsert-retries.js";
 import {
-  FIRM_REF_ISSUE,
   executeUpsert,
   refusedDryRun,
   validateUpsertForCommit,
@@ -187,6 +176,41 @@ function entries(input: UpsertInput): readonly ImplementedByInput[] {
         : {}),
     };
   });
+}
+
+function similarityScore(requested: string, candidate: string): number {
+  const req = requested.toLowerCase();
+  const cand = candidate.toLowerCase();
+  if (cand === req) return 100;
+  if (cand.startsWith(req) || req.startsWith(cand)) return 80;
+  if (cand.includes(req) || req.includes(cand)) return 60;
+  // Neither name starts the other, so they differ before either ends.
+  let shared = 0;
+  while (req[shared] === cand[shared]) shared += 1;
+  return shared;
+}
+
+/**
+ * Rank candidate names by similarity to `requested` while preserving the
+ * behavioral-first / non-behavioral-second partition.
+ */
+function rankCandidates(
+  names: readonly string[],
+  requested: string | undefined,
+  behavioralCount?: number,
+): readonly string[] {
+  if (!requested) return names;
+  const sortSlice = (slice: readonly string[]) =>
+    [...slice].sort((a, b) => {
+      const diff =
+        similarityScore(requested, b) - similarityScore(requested, a);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+  if (behavioralCount === undefined) return sortSlice(names);
+  return [
+    ...sortSlice(names.slice(0, behavioralCount)),
+    ...sortSlice(names.slice(behavioralCount)),
+  ];
 }
 
 /**
@@ -374,6 +398,8 @@ export type FileDeclarations = Readonly<{
   names: readonly string[];
   /** Whether the symbol resolves to a declaration the link accepts. */
   resolves: (symbol: string) => boolean;
+  /** How many leading `names` are behavioral; they rank ahead of the rest. */
+  behavioralCount?: number;
   /** A planned entry cannot wait for this path, whatever it names. */
   unplannable?: true;
   /** The names a retry offers for `symbol`, when not all of `names`. */
@@ -434,6 +460,7 @@ export async function fileDeclarations(
   return {
     file: read.relative,
     names: read.linkable.names,
+    behavioralCount: read.linkable.behavioralCount,
     resolves: (symbol) =>
       read.linkable.byName.has(symbol) ||
       (planned && notWrittenYet(read, symbol)),
@@ -448,11 +475,16 @@ const MAX_CHOICES = 8;
  * declarations, even when there is one, because Kibi never picks the
  * declaration that implements a rule.
  */
-export function symbolChoice(names: readonly string[]): string {
+export function symbolChoice(
+  names: readonly string[],
+  requested?: string,
+  behavioralCount?: number,
+): string {
+  const ranked = rankCandidates(names, requested, behavioralCount);
   return placeholder(
-    names.length === 0
+    ranked.length === 0
       ? "a declaration in that file that implements it"
-      : `one of ${names.slice(0, MAX_CHOICES).join(", ")}`,
+      : `one of ${ranked.slice(0, MAX_CHOICES).join(", ")}`,
   );
 }
 
@@ -542,7 +574,7 @@ export async function resolveEntry(
   refuse(
     meaning.kind === "several"
       ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${meaning.candidates.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(meaning.candidates)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}${/\.sql$/i.test(relative) ? " To link an object of a SQL schema, such as a table or a policy, list its migrations in an entry of package.json#kibi.schemas." : ""}`,
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(rankCandidates(linkable.names, entry.symbol, linkable.behavioralCount))}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}${/\.sql$/i.test(relative) ? " To link an object of a SQL schema, such as a table or a policy, list its migrations in an entry of package.json#kibi.schemas." : ""}`,
   );
 }
 
@@ -815,96 +847,60 @@ async function retryForIssues(
   context: OperationContext,
   deps: ImplementedByDeps,
 ): Promise<RetryAction | undefined> {
-  const properties = (input.properties ?? {}) as Record<string, unknown>;
-  const origin = (properties.origin ?? {}) as Record<string, unknown>;
-  let retry: Record<string, unknown> | undefined;
-  if (issues.some((issue) => issue.rule === RELATIONSHIP_SHAPE_ISSUE.rule)) {
-    retry = withRetryRelationships(input as unknown as Record<string, unknown>);
-  } else if (
-    issues.some((issue) => issue.rule === REASON_PLACEMENT_ISSUE.rule)
-  ) {
-    retry = withReasonFieldsMoved(input as unknown as Record<string, unknown>);
-  } else if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
-    retry = {
-      ...input,
-      properties: {
-        ...properties,
-        origin: { ...origin, ref: placeholder("the person's words") },
-      },
-    };
-  } else if (
-    issues.some((issue) => issue.rule === SUPERSEDE_REASON_ISSUE.rule) &&
-    context.prolog !== undefined
-  ) {
-    // The reason of each superseded requirement, carried after the one sent.
-    const reasons = await supersedeReasons(input, {
-      prolog: context.prolog,
-      workspaceRoot: context.workspaceRoot,
-    });
-    if (reasons.gaps.length > 0) {
-      const carried = carriedReason(reasons.reason, reasons.gaps);
-      // why and rationale are one reason: a sent rationale is carried too.
-      retry = {
-        ...input,
-        why: carried,
-        ...(properties.rationale === undefined
-          ? {}
-          : { properties: { ...properties, rationale: carried } }),
-      };
-    }
-  } else if (
-    namesUnresolvedSymbol(issues) &&
-    Array.isArray(input.implementedBy)
-  ) {
-    const wanted = input.implementedBy as unknown[];
-    const fixed = await Promise.all(
-      wanted.map(async (given) => {
-        const entry = given as Partial<ImplementedByInput> | null;
-        if (
-          typeof entry?.sourceFile !== "string" ||
-          typeof entry.symbol !== "string"
-        )
-          return given;
-        const declared = await fileDeclarations(
-          entry.sourceFile,
-          input.id,
-          context,
-          deps,
-          entry.planned === true,
-        ).catch(() => undefined);
-        if (declared === undefined || declared.resolves(entry.symbol))
-          return given;
-        return {
-          ...entry,
-          ...(declared.unplannable
-            ? {
-                sourceFile: placeholder(
-                  "a source file a symbol extractor reads",
-                ),
-              }
-            : {}),
-          symbol: symbolChoice(
-            declared.choices?.(entry.symbol) ?? declared.names,
-          ),
-        };
-      }),
-    );
-    // A refusal that no symbol explains (the wrong entity type) has no fix.
-    // A planned schema object whose name is known only needs "planned" gone.
-    const named = { ...input, implementedBy: fixed };
-    if (
-      fixed.some((entry, index) => entry !== wanted[index]) ||
-      withoutSchemaPlanned(named, context.workspaceRoot) !== named
-    )
-      retry = named;
-  }
-  return retry === undefined
-    ? undefined
-    : retryAction(
-        "kb_upsert",
-        withoutSchemaPlanned(retry, context.workspaceRoot),
-        RETRY_REASON,
-      );
+  return buildUpsertRetryForIssues(issues, {
+    input,
+    context,
+    resolveFileDeclarations: (sourceFile, requirementId, planned) =>
+      fileDeclarations(sourceFile, requirementId, context, deps, planned).catch(
+        () => undefined,
+      ),
+    symbolChoice,
+  });
+}
+
+/**
+ * `action`, judged against what was sent, less what a rewrite moved whole to
+ * another place of the retry: a fact upsert carried into its requirement's
+ * plannedFacts, and reversed implements rows carried into implementedBy.
+ */
+function judgedRetry(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+  message: string,
+): { retry: RetryAction | undefined; line: string | undefined } {
+  // Only the source-mismatch retry turns a fact upsert into a requirement
+  // upsert holding plannedFacts, and it does so only when it carries all of it.
+  if (
+    input.type === "fact" &&
+    action?.input.type === "req" &&
+    action.input.plannedFacts !== undefined
+  )
+    return { retry: action, line: undefined };
+  return leftOutOfRetry(sentBeyondRewrite(input, action), action, message);
+}
+
+const ROW_FIELDS = new Set(["type", "from", "to"]);
+
+/**
+ * The call as sent, without the relationship rows a retry carries as
+ * implementedBy. A row holding anything beside type, from and to stays, so
+ * what implementedBy has no place for is named.
+ */
+function sentBeyondRewrite(
+  input: UpsertInput,
+  action: RetryAction | undefined,
+): Record<string, unknown> {
+  const sent = input as unknown as Record<string, unknown>;
+  const links = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+  if (links(action?.input.implementedBy) <= links(input.implementedBy))
+    return sent;
+  // Only a call that sent relationships is rewritten into implementedBy.
+  const rows = input.relationships as NonNullable<UpsertInput["relationships"]>;
+  const beyond = rows.filter((row) =>
+    Object.keys(row).some((key) => !ROW_FIELDS.has(key)),
+  );
+  // An empty list would itself be named as left out.
+  return { ...sent, relationships: beyond.length ? beyond : undefined };
 }
 
 /**
@@ -938,11 +934,8 @@ async function withUpsertRetry(
 ): Promise<unknown> {
   if (!(error instanceof KbRejection)) return error;
   if (error.retry !== undefined) return withImplementedByNamed(error, input);
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await upsertRetry(error, input, context, deps),
-    error.message,
-  );
+  const candidate = await upsertRetry(error, input, context, deps);
+  const { retry: action, line } = judgedRetry(input, candidate, error.message);
   if (action === undefined) return error;
   return new KbRejection(
     error.code,
@@ -970,9 +963,15 @@ export async function withDryRunRetry(
     | undefined;
   if (payload?.valid !== false || payload.rejection === undefined)
     return result;
-  const { retry: action, line } = leftOutOfRetry(
-    input as unknown as Record<string, unknown>,
-    await retryForIssues(payload.rejection.issues, input, context, deps),
+  const candidate = await retryForIssues(
+    payload.rejection.issues,
+    input,
+    context,
+    deps,
+  );
+  const { retry: action, line } = judgedRetry(
+    input,
+    candidate,
     textsOf([result.content, result.structuredContent]),
   );
   return action === undefined

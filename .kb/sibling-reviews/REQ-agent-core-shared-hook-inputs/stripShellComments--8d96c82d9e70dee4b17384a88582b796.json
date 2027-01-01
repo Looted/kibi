@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-core-shared-hook-inputs",
+  "sourceFile": "packages/agent-core/src/bash-command.ts",
+  "symbol": "stripShellComments",
+  "verdict": "holds",
+  "testId": "TEST-agent-hosts-shell-edits-count",
+  "note": "One shared agent-core function strips comments for every host, so all hosts read the same shell command text.",
+  "statementHash": "sha256:b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e",
+  "codeHash": "sha256:0a5adfea18bba38b7c70da8f3887d73ac0c62b5e295bb198e463a5ef3a45dbaf",
+  "recordedAt": "2026-12-30T10:22:37.871Z"
+}

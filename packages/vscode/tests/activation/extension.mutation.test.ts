@@ -193,7 +193,7 @@ describe("activate", () => {
       "onOpen",
       "kibi.showSignoff",
       "watch:.kb/briefs/signoff/latest.json",
-      "watch:.kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md}",
+      "watch:.kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md,relationships/*.yaml}",
       "treeView",
       "kibi.refreshTree",
       "kibi.openEntity",
