@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "rerankRequirements",
+  "verdict": "not_applicable",
+  "note": "Lists requirements for the provider and reads no null score or prior.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:733091713abc9e7e35b98bdf0ee2a9a8a22c8082c71b79fe1aaad0a8931600e4",
+  "recordedAt": "2026-12-31T18:03:35.612Z"
+}

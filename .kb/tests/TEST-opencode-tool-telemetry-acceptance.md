@@ -30,15 +30,15 @@ id: TEST-opencode-tool-telemetry-acceptance
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b4b65ce5f128e6a0f4b6602a
+    receipt_id: PR-8a6e807fc7f36c606a1de2f4
     test_id: TEST-opencode-tool-telemetry-acceptance
     scope: end_to_end
     outcome: passed
-    code_snapshot: 20c5f412998e063a0a5c6ad074ce886bd624e1d39aa91e3d96cbfa871d675efd
+    code_snapshot: 994748885f12d132d56b38af24650412c188616c269cb1b2ee3c508333353e7f
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T13:19:11.283Z'
-    finished_at: '2027-01-01T14:05:52.847Z'
-    artifact_digest: e73ea1c6bd8bf8b43c91fff3f75dbb013f599a15435ac60a90480730e2602b1d
+    started_at: '2027-01-01T13:47:30.973Z'
+    finished_at: '2027-01-01T14:02:32.534Z'
+    artifact_digest: 3c2ef17144a6ee043332b5785b454687d965897037583efafbca73def17949f0
     contract_hash: 59fce5c9796763dadc19e9e795753fc151cff55a3bf24e1ed1f32cf1068ef9b6
     binding_hash: 03adf1a5bede18045f1b9b5887cb4a11e89a171ae730250ee01278b6dcfa1f49
     fingerprint: 38e83308a7db7aa9378c2ef8e83255b012a11b240b3f38ab5cd2421ece902503

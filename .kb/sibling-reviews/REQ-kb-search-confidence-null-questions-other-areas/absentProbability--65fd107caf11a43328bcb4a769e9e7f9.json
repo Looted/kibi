@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "absentProbability",
+  "verdict": "not_applicable",
+  "note": "Uses statistics already derived from the null scores and constructs no question.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:5158f73dc0d76e419cc3ffa35e8a1f9fce1788452b337a430f62453379814612",
+  "recordedAt": "2026-12-31T17:52:30.441Z"
+}

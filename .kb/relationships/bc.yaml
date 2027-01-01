@@ -566,6 +566,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d01ac961f174
+  - type: covered_by
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:46:49.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f2e921045ef
+  - type: covered_by
+    from: SYM-pseudo-nulls-version
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T10:49:04.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0d10621ceaf
+  - type: covered_by
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T13:45:54.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f0ca1d05362
+  - type: implements
+    from: SYM-pseudo-nulls-pseudo-nulls
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:23:58.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b8a024d835a
+  - type: implements
+    from: SYM-pseudo-nulls-version
+    to: REQ-kb-search-confidence-null-questions-other-areas
+    created_at: 2026-12-31T17:24:19.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c403bb47918b
   - type: assumes
     from: SCEN-staged-firm-edit-import-unused
     to: FACT-staged-firm-edit-unused-imports-no-edit

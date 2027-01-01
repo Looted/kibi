@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "linearLogit",
+  "verdict": "not_applicable",
+  "note": "Weighs the five score features; named files and code links are not among them.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:2d647f79b945483943005685c0370526e00eb1b5d2607f7c0839502bb5441bc3",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

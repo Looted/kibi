@@ -1021,3 +1021,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-310dd59b8394
+  - type: assumes
+    from: SCEN-NEG-search-confidence-own-null-scores-from-ten
+    to: FACT-NEG-search-confidence-own-null-scores-from-ten-c01
+    created_at: 2026-12-31T17:21:47.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4211caca680c
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-own-null-scores-from-ten
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T17:21:47.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1034f53d997e
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-own-null-scores-from-ten
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-31T17:21:47.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c25f3108ba0b

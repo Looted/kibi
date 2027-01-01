@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-model-pin",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "isLocked",
+  "verdict": "not_applicable",
+  "note": "It only reads a lock file's age; it starts no download and installs nothing.",
+  "statementHash": "sha256:ce3f1bc21a0410f1535aa5570cfb2ade135a1a5b188f700f7b6db95d8af55249",
+  "codeHash": "sha256:816471ca94524f3113e63484e5ef625e2c0fe949f6bc54349d5ebf12298d0bb5",
+  "recordedAt": "2026-12-30T20:24:38.628Z"
+}

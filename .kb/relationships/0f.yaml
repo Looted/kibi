@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca8ae7373de1
+  - type: assumes
+    from: SCEN-NEG-search-confidence-two-thresholds
+    to: FACT-NEG-search-confidence-two-thresholds-c01
+    created_at: 2026-12-31T17:22:04.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-978996f7ec40
+  - type: verified_by
+    from: SCEN-NEG-search-confidence-two-thresholds
+    to: TEST-search-confidence-bands
+    created_at: 2026-12-31T17:22:04.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f983f8381b28

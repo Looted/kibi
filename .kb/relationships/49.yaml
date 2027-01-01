@@ -538,6 +538,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad8de6baf464
+  - type: executable_for
+    from: SYM-test-search-rerank-download
+    to: TEST-search-rerank-download
+    created_at: 2026-12-30T10:24:14.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35786f80d345
+  - type: implements
+    from: SYM-runtime-store-runtime-entry
+    to: REQ-kibi-s-install-not-carry-onnx
+    created_at: 2026-12-30T18:09:56.248Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3822bc5b5d1d
+  - type: covered_by
+    from: SYM-runtime-store-runtime-entry
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:09:56.260Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91f18e687e93
   - type: assumes
     from: SCEN-NEG-kibi-answer-semantic-claim-whose-subject
     to: FACT-NEG-unusable-claim-key-answered-as-fault

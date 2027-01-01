@@ -1,0 +1,428 @@
+[
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.3,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D2",
+        "score": 0.029860711,
+        "coverage": 0.7,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D3",
+        "score": 0.029626947,
+        "coverage": 0.45,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [-1.377, 0.839, 2.288],
+    "clear": false,
+    "order": ["D2", "D3", "D1"]
+  },
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.7,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D2",
+        "score": 0.029869245,
+        "coverage": 0.45,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D3",
+        "score": 0.029749849,
+        "coverage": 0.9,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D4",
+        "score": 0.029488881,
+        "coverage": 0.55,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D5",
+        "score": 0.029397363,
+        "coverage": 0.61,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": true
+      },
+      {
+        "id": "D6",
+        "score": 0.029181832,
+        "coverage": 0.3,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D7",
+        "score": 0.029081931,
+        "coverage": 0.7,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D8",
+        "score": 0.028882173,
+        "coverage": 0.45,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D9",
+        "score": 0.02882795,
+        "coverage": 0.9,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D10",
+        "score": 0.028738931,
+        "coverage": 0.55,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": true
+      },
+      {
+        "id": "D11",
+        "score": 0.028661025,
+        "coverage": 0.61,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D12",
+        "score": 0.028443131,
+        "coverage": 0.3,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [
+      3.316, -0.427, -0.721, 0.013, -1.256, 0.522, -0.299, 0.702, -1.845,
+      -1.465, -3.568, -2.599
+    ],
+    "clear": false,
+    "order": [
+      "D1",
+      "D8",
+      "D6",
+      "D7",
+      "D3",
+      "D9",
+      "D4",
+      "D2",
+      "D5",
+      "D10",
+      "D11",
+      "D12"
+    ]
+  },
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.45,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D2",
+        "score": 0.029938651,
+        "coverage": 0.9,
+        "scope": "unscoped",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D3",
+        "score": 0.029649882,
+        "coverage": 0.55,
+        "scope": "in",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D4",
+        "score": 0.029445163,
+        "coverage": 0.61,
+        "scope": "in",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D5",
+        "score": 0.029389636,
+        "coverage": 0.3,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D6",
+        "score": 0.029164802,
+        "coverage": 0.7,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D7",
+        "score": 0.028887095,
+        "coverage": 0.45,
+        "scope": "distant",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D8",
+        "score": 0.028719616,
+        "coverage": 0.9,
+        "scope": "distant",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D9",
+        "score": 0.028519279,
+        "coverage": 0.55,
+        "scope": "in",
+        "nearFile": true,
+        "superseded": false
+      },
+      {
+        "id": "D10",
+        "score": 0.028474238,
+        "coverage": 0.61,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D11",
+        "score": 0.028280665,
+        "coverage": 0.3,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [
+      -3.088, -3.549, 2.281, 0.741, -2.789, -1.788, 3.216, -0.915, 3.147, 2.197,
+      1.372
+    ],
+    "clear": false,
+    "order": [
+      "D9",
+      "D3",
+      "D7",
+      "D4",
+      "D10",
+      "D6",
+      "D8",
+      "D1",
+      "D5",
+      "D2",
+      "D11"
+    ]
+  },
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.9,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D2",
+        "score": 0.027,
+        "coverage": 0.55,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [3.005, -3.529],
+    "clear": true,
+    "order": ["D1", "D2"]
+  },
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.55,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [1.136],
+    "clear": false,
+    "order": ["D1"]
+  },
+  {
+    "candidates": [
+      {
+        "id": "D1",
+        "score": 0.03,
+        "coverage": 0.61,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D2",
+        "score": 0.029780522,
+        "coverage": 0.3,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D3",
+        "score": 0.029521748,
+        "coverage": 0.7,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D4",
+        "score": 0.029295207,
+        "coverage": 0.45,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D5",
+        "score": 0.029149316,
+        "coverage": 0.9,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D6",
+        "score": 0.028857926,
+        "coverage": 0.55,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D7",
+        "score": 0.028629598,
+        "coverage": 0.61,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D8",
+        "score": 0.028571598,
+        "coverage": 0.3,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D9",
+        "score": 0.028453745,
+        "coverage": 0.7,
+        "scope": "in",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D10",
+        "score": 0.028224411,
+        "coverage": 0.45,
+        "scope": "unscoped",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D11",
+        "score": 0.028008329,
+        "coverage": 0.9,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D12",
+        "score": 0.027923457,
+        "coverage": 0.55,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      },
+      {
+        "id": "D13",
+        "score": 0.027712497,
+        "coverage": 0.61,
+        "scope": "distant",
+        "nearFile": false,
+        "superseded": false
+      }
+    ],
+    "logits": [
+      -2.133, 2.393, 1.823, -0.297, -3.737, -3.221, 0.387, 1.336, -0.898,
+      -0.116, 0.485, -3.965, -3.473
+    ],
+    "clear": false,
+    "order": [
+      "D3",
+      "D2",
+      "D7",
+      "D4",
+      "D10",
+      "D8",
+      "D9",
+      "D5",
+      "D1",
+      "D6",
+      "D11",
+      "D12",
+      "D13"
+    ]
+  }
+]

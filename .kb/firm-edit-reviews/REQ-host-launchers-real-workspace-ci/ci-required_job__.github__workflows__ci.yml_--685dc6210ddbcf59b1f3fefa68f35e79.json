@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only adds a Biome lint step to ci-change-gate; the real-workspace launcher contract test is untouched.",
+  "note": "Merge of develop: CI still runs the real-workspace launcher contract test and requires it; the merge only adds the search-rerank build and test lines to develop's workflow. TEST-host-launchers-real-workspace re-proved on the merged tree.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:eb1ad0b24f155e085734d7be573e7a034473821a8584c6db12e0b08d58aaa2b0",
+  "codeHash": "sha256:b067b36f87193f5ccc8351f1827116398bfa33388af04026fbf4af258e548834",
   "startLine": 1,
-  "endLine": 1480,
-  "stripFrom": 1480,
-  "recordedAt": "2026-12-30T10:49:46.548Z"
+  "endLine": 1482,
+  "stripFrom": 1482,
+  "recordedAt": "2026-12-31T16:00:38.109Z"
 }

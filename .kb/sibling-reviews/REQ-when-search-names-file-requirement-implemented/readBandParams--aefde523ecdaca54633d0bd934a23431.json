@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "readBandParams",
+  "verdict": "not_applicable",
+  "note": "Reads and parses the parameter file from disk; no search paths or code links are involved.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:8e87e2fef5b525dbca64a96bd518f25cf29b05f6905ace0454bf44d8143d055e",
+  "recordedAt": "2026-12-31T12:18:33.284Z"
+}

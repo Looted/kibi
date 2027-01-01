@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-own-null-scores-from-ten",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "readBandParams",
+  "verdict": "not_applicable",
+  "note": "Loads the parameter file as it is and counts no null score.",
+  "statementHash": "sha256:ff948133b35f238e467675f9fd84f18c91cb8caa618eb6757f12100831968fe6",
+  "codeHash": "sha256:8e87e2fef5b525dbca64a96bd518f25cf29b05f6905ace0454bf44d8143d055e",
+  "recordedAt": "2026-12-31T18:03:22.705Z"
+}

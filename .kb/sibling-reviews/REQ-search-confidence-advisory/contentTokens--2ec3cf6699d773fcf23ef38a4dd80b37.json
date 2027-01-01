@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/pseudo-nulls.ts",
+  "symbol": "contentTokens",
+  "verdict": "not_applicable",
+  "note": "Splits requirement text into words for probe pairing; it handles no search result.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:4d797c4885c07aeab02217ae3ceba5e965c17faeda629898d5c2014ffefa7907",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}
