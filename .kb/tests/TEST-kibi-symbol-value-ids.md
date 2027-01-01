@@ -2,8 +2,8 @@
 title: Values that differ only in symbols get their own ids
 status: pending
 priority: should
-verification_scope: unit
-verification_perspective: internal
+verification_scope: end_to_end
+verification_perspective: consumer
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Unit tests of the ids minted for values with symbols and for ordinary values.
+Consumer test that models claims through kibi model and checks that values differing only in symbols get different fact ids.
