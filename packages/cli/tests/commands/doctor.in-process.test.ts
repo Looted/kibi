@@ -256,7 +256,7 @@ describe("doctorCommand", () => {
     await withCwd(cwd, () => doctorCommand({ format: "json" }));
     expect(io.logText()).toContain("Kibi could not find a usable SWI-Prolog");
     expect(io.logText()).toContain(
-      "Git cannot read this repository: Git is unavailable",
+      "Git cannot read this repository: Git could not be run",
     );
   });
 

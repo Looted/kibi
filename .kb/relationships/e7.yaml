@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b928f5a13ca0
+  - type: implements
+    from: SYM-strict-modeling-normalize-property-key
+    to: REQ-kibi-answer-semantic-claim-whose-subject
+    created_at: 2026-12-31T23:14:31.044Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d6cbefaf27a
+  - type: covered_by
+    from: SYM-strict-modeling-normalize-property-key
+    to: TEST-kibi-claim-key-validation-failed
+    created_at: 2026-12-31T23:24:07.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e21d1b3d1fd

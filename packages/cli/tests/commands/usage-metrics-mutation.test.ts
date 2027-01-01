@@ -12,6 +12,7 @@ import {
   type TelemetryUsageEvent,
   analyzeTelemetryAcceptance,
 } from "../../src/public/telemetry-acceptance.js";
+import * as telemetry from "../../src/usage-telemetry.js";
 import {
   createTempDir,
   removeTempDir,
@@ -402,17 +403,23 @@ describe("usageMetricsCommand", () => {
 
   test.each(["0", "-2", "abc", "0x"])("rejects --limit %p", async (limit) => {
     writeLog([]);
+    const noted = spyOn(telemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     expect(await usageMetricsCommand({ limit })).toEqual({
       exitCode: 1,
     });
     expect(errors).toEqual(["Error: --limit must be a positive integer"]);
+    expect(noted.mock.calls).toEqual([["VALIDATION_FAILED"]]);
   });
 
   test("reports a missing usage log", async () => {
+    const noted = spyOn(telemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     expect(await usageMetricsCommand({})).toEqual({ exitCode: 1 });
     expect(errors).toEqual([
       `Error: usage log not found at ${path.join(root, ".kb", "usage.log")}`,
     ]);
+    expect(noted.mock.calls).toEqual([["MISSING_INPUT"]]);
   });
 
   test("applies the default limit of ten source files", async () => {
@@ -441,10 +448,16 @@ describe("usageMetricsCommand", () => {
 
   test("gates JSON output on acceptance only when asked", async () => {
     writeLog([{ tool: "kb_query" }]);
+    const noted = spyOn(telemetry, "noteCliErrorCategory").mockImplementation(
+      () => {},
+    );
     expect(await usageMetricsCommand({ format: "json" })).toBeUndefined();
+    expect(noted).not.toHaveBeenCalled();
     expect(
       await usageMetricsCommand({ format: "json", requireAcceptance: true }),
     ).toEqual({ exitCode: 1 });
+    expect(noted.mock.calls).toEqual([["ACCEPTANCE_FAILED"]]);
+    noted.mockRestore();
     expect(errors).toEqual([]);
     expect(logs).toHaveLength(2);
   });
