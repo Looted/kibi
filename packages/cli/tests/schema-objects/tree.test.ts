@@ -67,9 +67,7 @@ describe("the copy of a tree", () => {
       made = at;
       expect(at.startsWith(root)).toBe(false);
       expect(path.basename(at)).toStartWith("kibi-schema-");
-      expect(readFileSync(path.join(at, "deep/one/a b.sql"), "utf8")).toBe(
-        "spaced\n",
-      );
+      expect(readFileSync(path.join(at, "deep/one/a b.sql"), "utf8")).toBe("");
       expect(existsSync(path.join(at, "deep/one/x.sqlx"))).toBe(false);
       expect(existsSync(path.join(at, "lonely/link"))).toBe(true);
       expect(existsSync(path.join(at, "db/here/package.json"))).toBe(true);
@@ -81,9 +79,7 @@ describe("the copy of a tree", () => {
         expect(readlinkSync(path.join(at, out))).toStartWith(`${at}/`);
       }
       expect(readFileSync(path.join(at, "db/000.sql"), "utf8")).toBe("zero\n");
-      expect(readFileSync(path.join(at, "deep/one/2.SQL"), "utf8")).toBe(
-        "two\n",
-      );
+      expect(readFileSync(path.join(at, "deep/one/2.SQL"), "utf8")).toBe("");
       expect(existsSync(path.join(at, "package.json"))).toBe(true);
       expect(existsSync(path.join(at, "src/a.ts"))).toBe(false);
       expect(existsSync(path.join(at, "linked"))).toBe(true);
@@ -115,6 +111,55 @@ describe("the copy of a tree", () => {
           "policy\n",
         );
         expect(existsSync(path.join(at, "db/notes.md"))).toBe(false);
+      },
+    );
+  });
+
+  test("only names a .sql file that no entry takes, however large", async () => {
+    write("old/big.sql", "x".repeat(64_000_001));
+    write("old/small.sql", "text\n");
+    const schemas = [
+      { files: ["**/*.sql"], exclude: ["old/**"], dialect: "postgresql" },
+    ];
+    await withTreeCopy(
+      {
+        git: reader,
+        tree: commit(),
+        workspaceRoot: root,
+        schemas: schemas as never,
+      },
+      async (at) => {
+        expect(readFileSync(path.join(at, "old/big.sql"), "utf8")).toBe("");
+        expect(readFileSync(path.join(at, "old/small.sql"), "utf8")).toBe("");
+        expect(readFileSync(path.join(at, "db/001.sql"), "utf8")).not.toBe("");
+      },
+    );
+  });
+
+  test("is refused for a file too large to read, which it names", async () => {
+    write("db/big.sql", "x".repeat(64_000_001));
+    const schemas = [{ files: ["db/*.sql"], dialect: "postgresql" }];
+    await expect(
+      withTreeCopy(
+        {
+          git: reader,
+          tree: commit(),
+          workspaceRoot: root,
+          schemas: schemas as never,
+        },
+        async () => 1,
+      ),
+    ).rejects.toThrow("db/big.sql is 64000001 bytes");
+    write("db/big.sql", "x".repeat(64_000_000));
+    await withTreeCopy(
+      {
+        git: reader,
+        tree: commit(),
+        workspaceRoot: root,
+        schemas: schemas as never,
+      },
+      async (at) => {
+        expect(lstatSync(path.join(at, "db/big.sql")).size).toBe(64_000_000);
       },
     );
   });

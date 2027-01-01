@@ -39,29 +39,32 @@ export type TreeReader = Readonly<{
   readBlobs: (oids: readonly string[]) => ReadonlyMap<string, Buffer>;
 }>;
 
-type Listed = { mode: string; oid: string; file: string };
+type Listed = { mode: string; oid: string; size: number; file: string };
 
 /** Where a link that leads out of the tree points in the copy: at nothing. */
 const NOWHERE = ".kibi-outside-the-repository";
 const SYMLINK = "120000";
 /** A folder another repository fills, of which the tree holds only a commit. */
 const SUBMODULE = "160000";
+/** The largest file copied: one read of git's output has to hold it. */
+const LARGEST = 64_000_000;
 
 const inside = (root: string, file: string): boolean =>
   file === root || file.startsWith(`${root}${path.sep}`);
 
 function listTree(git: TreeReader, tree: string): Listed[] {
   return git
-    .readGit(["ls-tree", "-r", "-z", "--full-tree", tree])
+    .readGit(["ls-tree", "-r", "-l", "-z", "--full-tree", tree])
     .toString("utf8")
     .split("\0")
     .flatMap((line) => {
-      // rationale: equivalent, a line holds one mode and hash before its tab.
+      // rationale: equivalent, a line holds one such head before its tab.
       // Stryker disable next-line Regex: the tests cover a name with spaces.
-      const match = /^(\d+) (?:blob|commit) ([0-9a-f]+)\t([\s\S]+)$/.exec(line);
+      const row = /^(\d+) (?:blob|commit) ([0-9a-f]+) +(\d+|-)\t([\s\S]+)$/;
+      const match = row.exec(line);
       if (match === null) return [];
-      const [, mode, oid, file] = match as unknown as string[];
-      return [{ mode, oid, file } as Listed];
+      const [, mode, oid, size, file] = match as unknown as string[];
+      return [{ mode, oid, size: Number(size), file } as Listed];
     });
 }
 
@@ -96,10 +99,11 @@ function followed(
 }
 
 /**
- * Write under `root` what a read of `tree` may open: package.json, every .sql
- * file, every file an entry of `schemas` takes, and every link with the files
- * the links lead to. A link never reaches out of the copy. The submodules of
- * the tree, whose files it does not hold, are returned.
+ * Write under `root` what a read of `tree` may open: package.json, every file
+ * an entry of `schemas` takes, and every link with the files the links lead
+ * to. Any other .sql file is only named, by an empty file: a read refuses one
+ * no entry takes, and opens none. A link never reaches out of the copy. The
+ * submodules of the tree, whose files it does not hold, are returned.
  */
 function writeTree(
   git: TreeReader,
@@ -126,10 +130,14 @@ function writeTree(
     (entry) =>
       entry.mode !== SYMLINK &&
       (entry.file === "package.json" ||
-        /\.sql$/i.test(entry.file) ||
         led.has(entry.file) ||
         schemas.some((schema) => takesPath(schema, entry.file))),
   );
+  const large = wanted.find((entry) => entry.size > LARGEST);
+  if (large !== undefined)
+    throw new Error(
+      `${large.file} is ${large.size} bytes, and a schema is read from a Git tree only when each of its files is at most ${LARGEST} bytes`,
+    );
   const contents = git.readBlobs(wanted.map((entry) => entry.oid));
   const at = (file: string) => path.join(root, file);
   const folder = (file: string) =>
@@ -138,6 +146,16 @@ function writeTree(
     folder(entry.file);
     writeFileSync(at(entry.file), contents.get(entry.oid) as Buffer);
   }
+  const full = new Set(wanted.map((entry) => entry.file));
+  for (const entry of listed)
+    if (
+      entry.mode !== SYMLINK &&
+      !full.has(entry.file) &&
+      /\.sql$/i.test(entry.file)
+    ) {
+      folder(entry.file);
+      writeFileSync(at(entry.file), "");
+    }
   // A folder a link leads to is there even when nothing in it is copied.
   for (const target of led)
     if (listed.some((entry) => entry.file.startsWith(`${target}/`)))

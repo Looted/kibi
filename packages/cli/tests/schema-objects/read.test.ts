@@ -168,7 +168,7 @@ describe("the objects a tree's migrations leave", () => {
       plugins: side.config.kibi,
     });
     expect(await read([ENTRY])).toMatchObject({
-      reason: expect.stringContaining("neither run by an entry"),
+      reason: expect.stringContaining("is not a kibi.schemas entry"),
     });
   });
 
@@ -250,6 +250,7 @@ describe("the objects a tree's migrations leave", () => {
     git("update-index", "--add", "--cacheinfo", `160000,${head},db/vendor`);
     mkdirSync(`${root}/db/vendor`);
     const deep = { ...ENTRY, files: ["db/**/*.sql"] };
+    configure([ENTRY, deep]);
     const side = sideOf(commit());
     const read = treeReader({
       git: reader,
@@ -265,6 +266,24 @@ describe("the objects a tree's migrations leave", () => {
     });
     expect(reads()).toEqual([]);
     expect(await read([ENTRY])).toHaveLength(1);
+  });
+
+  test("are refused for an entry the tree does not configure", async () => {
+    write("db/002.ddl", rows(["table c", "c(x)"]));
+    const side = sideOf(commit());
+    const read = treeReader({
+      git: reader,
+      side,
+      workspaceRoot: root,
+      plugins: side.config.kibi,
+    });
+    const wider = { ...ENTRY, files: ["db/*"] };
+    expect(await read([ENTRY, wider])).toEqual({
+      ok: false,
+      reason: `${JSON.stringify(wider)} is not a kibi.schemas entry of this Git tree's package.json, so the tree cannot be read for it`,
+      plugin: false,
+    });
+    expect(reads()).toEqual([]);
   });
 
   test("are a refusal where the copy cannot be made", async () => {
