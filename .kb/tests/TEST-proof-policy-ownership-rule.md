@@ -26,17 +26,17 @@ id: TEST-proof-policy-ownership-rule
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-73d18d72f570524925c51543
+    receipt_id: PR-3cc05723b84d49dcb1c68c6d
     test_id: TEST-proof-policy-ownership-rule
     scope: unit
     outcome: passed
-    code_snapshot: f58b163f8fc1c0ed23f9eaab6e88a6ba4c8a7c71810fb75c409028ba82922ba7
+    code_snapshot: a028b7bf8a24ae1497dd20c2f42fbbe7238907f0d2b45654bf21563fee8b9b86
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T11:36:09.770Z'
-    finished_at: '2027-01-01T11:40:32.626Z'
-    artifact_digest: d8454a9ed365a2881b4ef87fa629ff5c92bc99e4c70c261373abb34a0c560378
+    started_at: '2027-01-01T16:49:15.166Z'
+    finished_at: '2027-01-01T17:49:27.029Z'
+    artifact_digest: 38f1a9bbffa882eb746cb62e30a55068a5ff515d6622d20e0a095bfcc6d28e1c
     contract_hash: d38640e68cc2948480c0b06af68467e2ace613021928d1482a067021e774b03e
-    binding_hash: fedbcf356966687f96aa45ccdce179beb48d94a8aa31cfa7069e4048699503d5
+    binding_hash: d995c6a177c3493a3957bcef4c535fdd23fbe9126b94ee2ec61540302f7cc23d
     fingerprint: 95a7d980c81074e669457497fc74bbfca8993ef5f7c1f5efdd993e9991e05e32
     fingerprint_components:
       contract: d38640e68cc2948480c0b06af68467e2ace613021928d1482a067021e774b03e

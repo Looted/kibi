@@ -869,15 +869,15 @@ relationships:
     id: rel-4061e0e83de8
   - type: implements
     from: SYM-source-inventory-untracked-without-git
-    to: REQ-kibi-sync-kibi-status-kb-search
-    created_at: 2027-01-01T13:54:08.196Z
+    to: REQ-kibi-git-missing-records-to-branch-store
+    created_at: 2027-01-01T17:58:43.343Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-92a323b59341
+    id: rel-62afd283ecaa
   - type: covered_by
     from: SYM-source-inventory-untracked-without-git
     to: TEST-kibi-git-missing
-    created_at: 2027-01-01T13:54:08.217Z
+    created_at: 2027-01-01T17:58:43.373Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dc929dd941d5
