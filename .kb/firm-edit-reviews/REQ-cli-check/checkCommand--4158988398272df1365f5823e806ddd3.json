@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The merged imports change how assumptions and code history are worded or counted; check still runs the rules, limits to rules or staged changes, and fails with logs.",
+  "note": "The command still runs the chosen or staged rules and fails with violation logs; it only hands the gate the way to read an assumption's rollback.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:e9f36de0bee2e13dddaa6f7d47d974066e12b9a8580698ff52bb59f22b41024d",
+  "codeHash": "sha256:a81621ee8d0203dd7bee2bac09a824212f92188a9092cd04d7ceaef6fc9fb172",
   "importsHash": "sha256:7621aa1007887735e2fd509792f075d9618784947c451f9c25c17152ffaa742f",
   "startLine": 1085,
   "endLine": 2494,
-  "codeLines": 1314,
-  "recordedAt": "2027-01-01T06:53:35.918Z"
+  "codeLines": 1316,
+  "recordedAt": "2027-01-01T14:45:11.685Z"
 }
