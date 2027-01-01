@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
+  "symbol": "unusedImportOnlyChange",
+  "verdict": "not_applicable",
+  "note": "unusedImportOnlyChange says whether a file differs only in reordered or unused imports; it has no part in contradicted verdicts or doubt.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:1d20a1a71d8f3bcd8a93cef4f8b1f21ccce9c4ab101b7ef09c1662d2c7289d7f",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
+}

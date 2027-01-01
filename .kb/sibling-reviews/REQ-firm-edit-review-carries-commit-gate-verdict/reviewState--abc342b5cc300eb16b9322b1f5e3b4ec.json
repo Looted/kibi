@@ -3,9 +3,10 @@
   "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "reviewState",
-  "verdict": "not_applicable",
-  "note": "reviewState classifies the stored firm-edit receipt of a symbol; it does not decide the gate verdict carried in a review result.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-import-change",
+  "note": "The one receipt judgement used by the verdict in the review result and by the commit check reads the imports hash the review records.",
   "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-26T07:17:19.708Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }
