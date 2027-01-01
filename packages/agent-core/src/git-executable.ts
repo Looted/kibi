@@ -66,7 +66,8 @@ function registryInstallPath(host: GitLookupHost, key: string): string | null {
     "/v",
     "InstallPath",
   ]);
-  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(output ?? "");
+  // A failed query reads as the text "null", which has no InstallPath line.
+  const match = /^\s*InstallPath\s+REG_SZ\s+(.*\S)/m.exec(String(output));
   return match?.[1] ?? null;
 }
 
@@ -94,13 +95,16 @@ export function gitInstallLocations(host: GitLookupHost): Iterable<string> {
   return host.platform === "darwin" ? MAC_LOCATIONS : UNIX_LOCATIONS;
 }
 
-function isExecutableFile(file: string): boolean {
+/** Whether `file` is a file this user can run, as `platform` judges it. */
+export function isExecutableFile(
+  file: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
   try {
     const stats = statSync(file);
     // Windows has no execute bits; Node reports none set there.
     return (
-      stats.isFile() &&
-      (process.platform === "win32" || (stats.mode & 0o111) !== 0)
+      stats.isFile() && (platform === "win32" || (stats.mode & 0o111) !== 0)
     );
   } catch {
     return false;
@@ -113,8 +117,14 @@ function runForOutput(file: string, args: readonly string[]): string | null {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       timeout: 5_000,
+      // rationale: windowsHide only keeps a console window from flashing on
+      // Windows; nothing the call returns differs.
+      // Stryker disable next-line BooleanLiteral
       windowsHide: true,
     });
+    // rationale: an empty block returns undefined, which both callers read
+    // as they read null: no InstallPath line and no version answer.
+    // Stryker disable next-line BlockStatement
   } catch {
     return null;
   }
@@ -148,6 +158,9 @@ function gitOnPath(host: GitLookupHost): boolean {
   const windows = host.platform === "win32";
   const { delimiter, isAbsolute, join } = windows ? path.win32 : path.posix;
   const names = windows ? ["git.exe", "git.com"] : ["git"];
+  // rationale: any text standing in for a missing PATH is a relative entry,
+  // which is skipped like the empty one.
+  // Stryker disable next-line StringLiteral
   return (host.env[pathKey(host.env)] ?? "")
     .split(delimiter)
     .map((entry) => (windows ? entry.replaceAll('"', "") : entry))
