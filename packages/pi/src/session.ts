@@ -25,6 +25,7 @@ import {
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -335,7 +336,14 @@ export class KibiSession {
         ].filter((part): part is string => part !== undefined);
     if (unrecorded.length > 0) claimSnippetSlot(this.stateDir, slot);
     const decisions = claimStopDecisionNote(this.session, this.workspaceRoot);
+    // What only the person can decide is said first.
+    const waiting = claimWaitingNote(
+      this.session,
+      this.workspaceRoot,
+      unrecorded.length > 0,
+    );
     const parts = [
+      ...(waiting === undefined ? [] : [waiting]),
       ...unrecorded,
       ...(decisions === undefined ? [] : [decisions]),
     ];

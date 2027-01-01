@@ -4,8 +4,8 @@
   "sourceFile": "packages/claude/src/hook-runner.ts",
   "symbol": "relayPreToolContext",
   "verdict": "not_applicable",
-  "note": "Its code is unchanged; this file only limits which files a Stop marks reminded.",
+  "note": "The function is the same on both merged sides; how other hosts' tool names and fields are read is untouched.",
   "statementHash": "sha256:f2a2d117a82387dd0f34a41209b69d4f0d621038126a975a2f8152cf44608332",
-  "codeHash": "sha256:a0e29a7f7aa0280a5ac0f36026fa731fd5b84ac5b430357293256ca4e4033570",
-  "recordedAt": "2026-12-30T08:38:12.921Z"
+  "codeHash": "sha256:190e2142ea46b17c1ea3856dc97c09546caf3cce2e52764ea2887644298c83ac",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

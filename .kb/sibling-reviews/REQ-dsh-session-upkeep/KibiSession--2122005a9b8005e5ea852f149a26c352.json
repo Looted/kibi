@@ -4,8 +4,8 @@
   "sourceFile": "packages/dsh/src/session.ts",
   "symbol": "KibiSession",
   "verdict": "not_applicable",
-  "note": "Only how a shell call is passed to the hook engine changes; the brief, MCP server, skills, compaction reminder and upgrade notice are untouched.",
+  "note": "The merge adds the waiting note and passes shell calls to the engine; the brief, MCP server, skills, compaction reminder and upgrade notice are untouched.",
   "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
-  "codeHash": "sha256:9943fb1db784eb413a32d60a72c87b04a4bfd118b13797e2ac7293ee781ebbd2",
-  "recordedAt": "2026-12-30T08:38:12.921Z"
+  "codeHash": "sha256:0caf132df5d54e7ff978ae40337d769c13f5c881116d775e5508e4c3db460448",
+  "recordedAt": "2026-12-31T17:12:05.198Z"
 }

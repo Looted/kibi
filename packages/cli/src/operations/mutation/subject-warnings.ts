@@ -17,6 +17,7 @@
 */
 
 import path from "node:path";
+import { contradictionQuestionText } from "@getkibi/agent-core/code-contradictions";
 import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
@@ -174,7 +175,7 @@ export function pairReviewDoubtWarnings(
     const summary = summarize(partner);
     const reason =
       summary.contradicted !== undefined
-        ? `the code was recorded as contradicting it (${summary.contradicted.symbol} in ${summary.contradicted.sourceFile})${summary.contradicted.madeBy ?? ""}`
+        ? `the code was recorded as contradicting it (${summary.contradicted.symbol} in ${summary.contradicted.sourceFile})${summary.contradicted.madeBy ?? ""}${contradictionQuestionText(summary.contradicted)}`
         : summary.codeChanged !== undefined
           ? describeCodeChange(summary.codeChanged)
           : undefined;
