@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-701d7e65370a
+  - type: implements
+    from: SYM-assumption-rollback-moved-from-snapshot
+    to: REQ-assumption-closes-on-answer-or-reversal
+    created_at: 2026-12-31T21:40:02.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23b8f6f315e8
+  - type: covered_by
+    from: SYM-assumption-rollback-moved-from-snapshot
+    to: TEST-assumption-waits-before-merge
+    created_at: 2026-12-31T21:40:02.659Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2910dfca7697

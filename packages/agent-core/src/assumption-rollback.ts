@@ -20,8 +20,8 @@
  * How the work of an assumption is undone. A command names only commits this
  * checkout made on the branch's own line since the assumption was recorded,
  * never one from a merged side, a fast-forward, or origin's default branch.
- * Nor does it name a commit whose change another branch already holds, such as
- * a cherry-pick or a squash merge. Work that no commit holds yet is undone in
+ * Nor does it name a commit of which any part is another branch's, such as a
+ * cherry-pick or a squash merge, edited or not. Work that no commit holds yet is undone in
  * the work tree; where the commits cannot be told apart, Kibi says so and names
  * none. Ids read from a record are checked and never read as options.
  */
@@ -198,34 +198,90 @@ function written(
   return changes;
 }
 
-/** The patch id of every commit `git log` lists with `args`, by commit. */
-function patchIds(
+const PATCH = [
+  "-p",
+  "-U0",
+  "--no-renames",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+] as const;
+
+/**
+ * The parts of each change in `patch`, by the commit that a `\x01<id>` line
+ * names (empty without one): a file and one line it adds or removes that holds
+ * a word or a number. A file's change with no such line is one part, whole.
+ * With `brought`, what another branch brings: a removed line counts only from
+ * a hunk that adds none, since two changes of one line both remove it.
+ */
+function changeParts(
+  patch: string,
+  brought: boolean,
+): Map<string, Set<string>> {
+  const changes = new Map<string, Set<string>>();
+  let commit = "";
+  let file = "";
+  let inHunk = false;
+  let hunk: string[] = [];
+  let plain: string[] = [];
+  let worded = false;
+  const parts = () => {
+    const known = changes.get(commit) ?? new Set<string>();
+    changes.set(commit, known);
+    return known;
+  };
+  const endHunk = () => {
+    const adds = hunk.some((line) => line.startsWith("+"));
+    for (const line of hunk)
+      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
+        worded = true;
+        if (!brought || !adds || line.startsWith("+"))
+          parts().add(`${file}\n${line[0]}${line.slice(1).trim()}`);
+      } else plain.push(line);
+    hunk = [];
+  };
+  const endFile = () => {
+    endHunk();
+    if (!worded && plain.length > 0)
+      parts().add(`${file}\n=${plain.join("\n")}`);
+    plain = [];
+    worded = false;
+    inHunk = false;
+  };
+  for (const line of patch.split("\n")) {
+    if (line.startsWith("\x01")) {
+      endFile();
+      commit = line.slice(1);
+    } else if (line.startsWith("diff --git ")) {
+      endFile();
+      file = line;
+    } else if (line.startsWith("@@")) {
+      endHunk();
+      inHunk = true;
+    } else if (inHunk && /^[+-]/.test(line)) hunk.push(line);
+  }
+  endFile();
+  return changes;
+}
+
+/** The change parts of what `git <command> <args>` shows; undefined if none can be. */
+function partsOf(
   workspaceRoot: string,
+  command: "log" | "diff",
   args: readonly string[],
-): Map<string, string> | undefined {
-  const patches = git(workspaceRoot, [
-    "log",
-    "-p",
-    "--pretty=medium",
-    "--no-merges",
-    "--no-renames",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-color",
+  brought = true,
+): Map<string, Set<string>> | undefined {
+  const patch = git(workspaceRoot, [
+    "-c",
+    "core.quotePath=false",
+    command,
+    ...PATCH,
+    ...(command === "log" ? ["--no-merges", "--format=%x01%H"] : []),
     ...args,
   ]);
-  const ids =
-    patches === undefined
-      ? undefined
-      : git(workspaceRoot, ["patch-id", "--stable"], { input: patches });
-  if (ids === undefined) return undefined;
-  return new Map(
-    ids
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => line.split(" "))
-      .map(([patch, commit]) => [commit as string, patch as string]),
-  );
+  return patch === undefined ? undefined : changeParts(patch, brought);
 }
 
 /** The blob at each `ref:path` of `names`; zeros where there is none. */
@@ -245,61 +301,93 @@ function blobsAt(workspaceRoot: string, names: readonly string[]): string[] {
 }
 
 /**
- * True when a remote branch made the whole change of `commit` itself: every
- * file it touches has there the blob it wrote, and had another one where the
- * two parted. A squash merge leaves no commit with the same patch to find.
+ * The tips of other work since `start`: of each local and remote branch, and of
+ * the last fetch, that holds a commit this checkout did not make or is on the
+ * default branch.
  */
-function heldByRemote(
+function foreignTips(
+  workspaceRoot: string,
+  start: string,
+  mine: ReadonlySet<string>,
+  shared: (commit: string) => boolean,
+): string[] {
+  const listed = String(
+    git(workspaceRoot, [
+      "for-each-ref",
+      "--format=%(objectname)",
+      `--no-merged=${start}`,
+      "refs/heads",
+      "refs/remotes",
+    ]),
+  ).split("\n");
+  const fetched = fullCommit(workspaceRoot, "FETCH_HEAD");
+  return [...new Set([...listed, fetched ?? ""])].filter(
+    (tip) =>
+      tip !== "" &&
+      (shared(tip) ||
+        String(
+          git(workspaceRoot, [
+            "rev-list",
+            "--end-of-options",
+            tip,
+            `^${start}`,
+          ]),
+        )
+          .split("\n")
+          .some((commit) => commit !== "" && !mine.has(commit))),
+  );
+}
+
+/** Where `tip` parted from `commit`; undefined when they share no history. */
+function partedAt(
+  workspaceRoot: string,
+  tip: string,
+  commit: string,
+): string | undefined {
+  return git(workspaceRoot, [
+    "merge-base",
+    "--end-of-options",
+    tip,
+    commit,
+  ])?.trim();
+}
+
+/**
+ * True when a file `commit` writes is on one of `tips` just as it wrote it, and
+ * was otherwise where the two parted: that branch made the same change.
+ */
+function heldByTip(
   workspaceRoot: string,
   commit: string,
-  start: string,
-  ownTip: (tip: string) => boolean,
+  tips: readonly string[],
 ): boolean {
   const changes = written(workspaceRoot, commit);
-  const tips = new Set(
-    String(
-      git(workspaceRoot, [
-        "for-each-ref",
-        "--format=%(objectname)",
-        `--no-merged=${start}`,
-        `--no-contains=${commit}`,
-        "refs/remotes",
-      ]),
-    )
-      .split("\n")
-      .filter(Boolean),
-  );
-  const others = [...tips].filter((tip) => !ownTip(tip));
-  if (changes.length === 0 || others.length === 0) return false;
   const there = blobsAt(
     workspaceRoot,
-    others.flatMap((tip) => changes.map(({ file }) => `${tip}:${file}`)),
+    tips.flatMap((tip) => changes.map(({ file }) => `${tip}:${file}`)),
   );
-  return others.some((tip, at) => {
-    const from = at * changes.length;
-    if (!changes.every(({ blob }, index) => there[from + index] === blob))
-      return false;
-    const base = git(workspaceRoot, [
-      "merge-base",
-      "--end-of-options",
-      tip,
-      commit,
-    ])?.trim();
+  return tips.some((tip, at) => {
+    const same = changes.filter(
+      ({ blob }, index) => there[at * changes.length + index] === blob,
+    );
+    if (same.length === 0) return false;
+    const base = partedAt(workspaceRoot, tip, commit);
     // Histories with nothing in common: the branch made all it holds.
     if (base === undefined) return true;
     const before = blobsAt(
       workspaceRoot,
-      changes.map(({ file }) => `${base}:${file}`),
+      same.map(({ file }) => `${base}:${file}`),
     );
-    return changes.every(({ blob }, index) => before[index] !== blob);
+    return same.some(({ blob }, index) => before[index] !== blob);
   });
 }
 
 /**
- * The commits among `commits` whose change is not this work's alone: the
- * default branch or another branch holds the same patch in a commit this
- * checkout did not make, or a remote branch holds everything it wrote. All of
- * them when Git cannot compare.
+ * The commits among `commits` of which any part is not this work's alone: a
+ * line they add or remove is also added or removed by a commit this checkout
+ * did not make, or by all another branch changed since `start`, or a file they
+ * write is on such a branch as they wrote it. All of them when Git cannot
+ * compare. It errs towards borrowed: Kibi then says it cannot tell.
  */
 function borrowed(
   workspaceRoot: string,
@@ -312,45 +400,71 @@ function borrowed(
   const branch = recordedDefaultBranch(workspaceRoot);
   const shared = (commit: string) =>
     branch !== undefined && isAncestor(workspaceRoot, commit, branch);
-  const own = patchIds(workspaceRoot, [
-    "--no-walk",
-    "--end-of-options",
-    ...commits,
-  ]);
-  const files = commits.flatMap((commit) =>
-    written(workspaceRoot, commit).map(({ file }) => file),
+  const own = partsOf(
+    workspaceRoot,
+    "log",
+    ["--no-walk", "--end-of-options", ...commits],
+    false,
   );
-  const others = patchIds(workspaceRoot, [
+  const files = [
+    ...new Set(
+      commits.flatMap((commit) =>
+        written(workspaceRoot, commit).map(
+          ({ file }) => `:(top,literal)${file}`,
+        ),
+      ),
+    ),
+  ];
+  const tips = foreignTips(workspaceRoot, start, mine, shared);
+  const others = partsOf(workspaceRoot, "log", [
     "--full-history",
-    "--full-diff",
     "--branches",
     "--remotes",
     "--end-of-options",
     tip,
     ...(branch === undefined ? [] : [branch]),
+    ...tips,
     `^${start}`,
     "--",
-    // Only commits that touch these files can hold the same patch.
-    ...new Set(files.map((file) => `:(top,literal)${file}`)),
+    ...files,
   ]);
   if (own === undefined || others === undefined) return new Set(commits);
+  const emptyTree = String(
+    git(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"], {
+      input: "",
+    }),
+  ).trim();
+  // All a branch changed at once, which is what a squash merge brings.
+  const whole = tips.map((head) => ({
+    head,
+    parts: partsOf(workspaceRoot, "diff", [
+      "--end-of-options",
+      partedAt(workspaceRoot, head, start) ?? emptyTree,
+      head,
+      "--",
+      ...files,
+    ])?.get(""),
+  }));
   return new Set(
     commits.filter((commit) => {
-      const patch = own.get(commit);
+      const parts = [...(own.get(commit) ?? [])];
+      const elsewhere = tips.filter(
+        (head) => !isAncestor(workspaceRoot, commit, head),
+      );
+      const holds = (theirs: ReadonlySet<string> | undefined) =>
+        theirs !== undefined && parts.some((part) => theirs.has(part));
       return (
-        (patch !== undefined &&
-          [...others].some(
-            ([other, its]) =>
-              its === patch &&
-              other !== commit &&
-              (!mine.has(other) || shared(other)),
-          )) ||
-        heldByRemote(
-          workspaceRoot,
-          commit,
-          start,
-          (head) => mine.has(head) && !shared(head),
-        )
+        [...others].some(
+          ([other, theirs]) =>
+            other !== commit &&
+            holds(theirs) &&
+            (!mine.has(other) || shared(other)),
+        ) ||
+        whole.some(
+          ({ head, parts: theirs }) =>
+            elsewhere.includes(head) && holds(theirs),
+        ) ||
+        heldByTip(workspaceRoot, commit, elsewhere)
       );
     }),
   );
@@ -384,7 +498,7 @@ function foreignCommit(
   if (!mine.has(full))
     return "was not made in this checkout, so Kibi cannot tell that it is this work's";
   return borrowed(workspaceRoot, [full], recordedHead, "HEAD", mine).has(full)
-    ? "holds a change another branch already has, such as a cherry-pick or a squash merge, so Kibi cannot tell that it is this work's"
+    ? "holds, at least in part, a change another branch already has, such as a cherry-pick or a squash merge, so Kibi cannot tell that it is this work's"
     : undefined;
 }
 
@@ -613,6 +727,84 @@ function unstagedRename(
   }
 }
 
+/** The blobs that hold `snapshot`: itself, and as a commit of `file` would. */
+function snapshotBlobs(
+  workspaceRoot: string,
+  file: string,
+  snapshot: string,
+): Set<string> {
+  const text = git(workspaceRoot, ["cat-file", "blob", snapshot]);
+  const clean =
+    text === undefined
+      ? undefined
+      : git(workspaceRoot, ["hash-object", `--path=${file}`, "--stdin"], {
+          input: text,
+        })?.trim();
+  return new Set([snapshot, clean ?? snapshot]);
+}
+
+/** The words a text holds, one line each, for comparing two versions. */
+function wordedLines(text: string | undefined): Set<string> {
+  return new Set(
+    String(text ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => /[\p{L}\p{N}]/u.test(line)),
+  );
+}
+
+/**
+ * True when work came after the snapshot in commits, so a file that matches it
+ * again was put back: since the record, a commit left `file` holding what
+ * neither the snapshot nor the record's start does, or without what both do,
+ * before any commit held the snapshot itself. A version on the way to the
+ * snapshot, as when it is committed in parts, is not such work, and once the
+ * snapshot is committed as it is, putting it back reverses nothing of it.
+ */
+export function movedFromSnapshot(
+  workspaceRoot: string,
+  work: RolledWork,
+  tip = "HEAD",
+): boolean {
+  const { sourceFile: file } = work;
+  const start = revision(work.recordedHead);
+  const snapshot = revision(work.snapshotBlob);
+  if (file === undefined || start === undefined || snapshot === undefined)
+    return false;
+  const same = snapshotBlobs(workspaceRoot, file, snapshot);
+  const kept = wordedLines(git(workspaceRoot, ["cat-file", "blob", snapshot]));
+  const before = wordedLines(
+    git(workspaceRoot, ["cat-file", "blob", `${start}:./${file}`]),
+  );
+  const later = String(
+    git(workspaceRoot, [
+      "log",
+      "--first-parent",
+      "--reverse",
+      "--no-renames",
+      "--raw",
+      "--no-abbrev",
+      "--format=",
+      "--end-of-options",
+      `${start}..${tip}`,
+      "--",
+      file,
+    ]),
+  )
+    .split("\n")
+    .map((line) => line.split(" ")[3])
+    .filter((blob): blob is string => blob !== undefined);
+  const moved = later.find((blob) => {
+    if (same.has(blob)) return true;
+    const there = wordedLines(git(workspaceRoot, ["cat-file", "blob", blob]));
+    return (
+      [...there].some((line) => !kept.has(line) && !before.has(line)) ||
+      [...kept].some((line) => before.has(line) && !there.has(line))
+    );
+  });
+  return moved !== undefined && !same.has(moved);
+}
+
 /**
  * How to put `file` back as `snapshot` holds it, the blob of the file when the
  * assumption was recorded; undefined when the repository no longer has it.
@@ -634,14 +826,80 @@ function restoreSnapshot(
     "--",
     file,
   ])?.trim();
-  if (now === snapshot && renamedTo === undefined)
-    return `${file} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`;
+  if (now === snapshot && renamedTo === undefined) return asRecorded(file);
   const aside =
     renamedTo === undefined ? "" : `, and delete ${renamedTo}, its new name`;
   const unstage = staged
     ? `, then unstage it with git restore --staged -- ${[file, ...(renamedTo === undefined ? [] : [renamedTo])].map(shellWord).join(" ")}`
     : "";
   return `put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}${aside}${unstage} (it drops what changed in that file since; what it already held then stays)`;
+}
+
+/** What there is to say of a file that still holds its snapshot. */
+function asRecorded(file: string): string {
+  return `${file} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`;
+}
+
+/**
+ * How to undo commits of the work to a file with a snapshot: reverting them
+ * would also take what the file held before them, so the file is put back and
+ * committed. Commits that leave the file alone are reverted.
+ */
+function undoFromSnapshot(
+  workspaceRoot: string,
+  file: string,
+  snapshot: string,
+  commits: readonly string[],
+): string | undefined {
+  const prefix = String(
+    git(workspaceRoot, ["rev-parse", "--show-prefix"]),
+  ).trim();
+  const changed = commits.map((commit) => ({
+    commit,
+    files: written(workspaceRoot, commit).map((change) => change.file),
+  }));
+  const touching = changed.filter(({ files }) =>
+    files.includes(`${prefix}${file}`),
+  );
+  if (touching.length === 0) return undefined;
+  const named = touching.map(({ commit }) => commit).join(" ");
+  const also = [
+    ...new Set(
+      touching
+        .flatMap(({ files }) => files)
+        .filter((each) => each !== `${prefix}${file}`),
+    ),
+  ];
+  const elsewhere =
+    also.length === 0
+      ? ""
+      : `; ${named} also changed ${also.join(", ")}: take that out by hand`;
+  const rest = changed
+    .filter((each) => !touching.includes(each))
+    .map(({ commit }) => commit);
+  const first = rest.length === 0 ? "" : `git revert ${rest.join(" ")}, then `;
+  const keep = `do not git revert ${named}: that would also remove what ${file} held before`;
+  if (
+    git(workspaceRoot, ["cat-file", "-e", `${snapshot}^{blob}`]) === undefined
+  )
+    return `${first}take the work out of ${file} by hand (Kibi's copy from when the assumption was recorded is gone; ${keep})${elsewhere}`;
+  const now = git(workspaceRoot, [
+    "hash-object",
+    "--no-filters",
+    "--",
+    file,
+  ])?.trim();
+  const head = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "--end-of-options",
+    `HEAD:./${file}`,
+  ])?.trim();
+  const committed = snapshotBlobs(workspaceRoot, file, snapshot);
+  if (now === snapshot && head !== undefined && committed.has(head))
+    return `${first}${asRecorded(file)} (${keep})${elsewhere}`;
+  return `${first}put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}, then commit it (${keep})${elsewhere}`;
 }
 
 /** How to drop what no commit holds yet of `file`; undefined when nothing. */
@@ -718,13 +976,21 @@ export function undoWork(
     sourceFile,
   ]);
   if (status === undefined) return unknown;
-  // The snapshot stands for the file before any commit of the work; once there
-  // are commits, they are reverted from what HEAD holds.
+  const snapshot = revision(snapshotBlob);
+  if (snapshot !== undefined) {
+    const restored = undoFromSnapshot(
+      workspaceRoot,
+      sourceFile,
+      snapshot,
+      ordered,
+    );
+    if (restored !== undefined) return restored;
+  }
   const uncommitted = dropUncommitted(
     workspaceRoot,
     sourceFile,
     status,
-    revert === undefined ? revision(snapshotBlob) : undefined,
+    snapshot,
   );
   if (revert !== undefined)
     return uncommitted === undefined

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-pull-request-refused",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "movedFromSnapshot",
+  "verdict": "not_applicable",
+  "note": "movedFromSnapshot only tells whether work came after a kept copy; it refuses no pull request; the hooks ask what is open.",
+  "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
+  "codeHash": "sha256:e85e94682487d3d0d9dcdad23c66fbac0428964abfbc827e8620b9fae0befe8a",
+  "recordedAt": "2026-12-31T22:00:45.495Z"
+}

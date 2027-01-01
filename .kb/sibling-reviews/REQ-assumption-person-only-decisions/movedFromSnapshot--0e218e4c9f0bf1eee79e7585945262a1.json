@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-assumption-person-only-decisions",
+  "sourceFile": "packages/agent-core/src/assumption-rollback.ts",
+  "symbol": "movedFromSnapshot",
+  "verdict": "not_applicable",
+  "note": "movedFromSnapshot only tells whether work came after a kept copy; it decides nothing about who may make a decision.",
+  "statementHash": "sha256:a1fe51d78b31a52c1a771e8ff16d4c196c0a73cc16ebca9a2151d95ef6b6710d",
+  "codeHash": "sha256:e85e94682487d3d0d9dcdad23c66fbac0428964abfbc827e8620b9fae0befe8a",
+  "recordedAt": "2026-12-31T22:00:45.495Z"
+}

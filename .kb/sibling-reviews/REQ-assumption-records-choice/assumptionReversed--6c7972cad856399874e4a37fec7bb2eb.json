@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "not_applicable",
-  "note": "assumptionReversed only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
+  "note": "assumptionReversed only tells whether the recorded work was reversed; it records no choice; it only reads Git and the file.",
   "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
-  "codeHash": "sha256:bd949fe02dd5a82f3c75d992e672f2e800293a9907aca79b06ebe89133d80575",
-  "recordedAt": "2026-12-31T17:30:17.314Z"
+  "codeHash": "sha256:16a3ef9fb2110c36c182cf7a1e4e8d330aa14a84d8134eb17a92f1bdf3dbcc79",
+  "recordedAt": "2026-12-31T22:00:45.495Z"
 }

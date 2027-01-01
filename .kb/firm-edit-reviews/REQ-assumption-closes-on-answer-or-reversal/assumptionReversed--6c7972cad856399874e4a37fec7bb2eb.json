@@ -4,11 +4,11 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
   "verdict": "keeps",
-  "note": "Words or a supersession still close it; reversal is the base file back or every commit of the work reverted, found by Kibi when none are named.",
+  "note": "Closes when the file is back to what Kibi undoes to after work moved it, or every named commit is reverted.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:bd949fe02dd5a82f3c75d992e672f2e800293a9907aca79b06ebe89133d80575",
-  "startLine": 277,
-  "endLine": 319,
-  "codeLines": 42,
-  "recordedAt": "2026-12-31T01:50:37.734Z"
+  "codeHash": "sha256:16a3ef9fb2110c36c182cf7a1e4e8d330aa14a84d8134eb17a92f1bdf3dbcc79",
+  "startLine": 292,
+  "endLine": 342,
+  "codeLines": 49,
+  "recordedAt": "2026-12-31T22:00:56.132Z"
 }

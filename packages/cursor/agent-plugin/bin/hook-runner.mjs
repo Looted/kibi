@@ -8360,23 +8360,78 @@ function written(workspaceRoot, commit) {
     });
   return changes;
 }
-function patchIds(workspaceRoot, args) {
-  const patches = git2(workspaceRoot, [
-    "log",
-    "-p",
-    "--pretty=medium",
-    "--no-merges",
-    "--no-renames",
-    "--no-ext-diff",
-    "--no-textconv",
-    "--no-color",
+var PATCH = [
+  "-p",
+  "-U0",
+  "--no-renames",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  "--src-prefix=a/",
+  "--dst-prefix=b/"
+];
+function changeParts(patch, brought) {
+  const changes = new Map;
+  let commit = "";
+  let file = "";
+  let inHunk = false;
+  let hunk = [];
+  let plain = [];
+  let worded = false;
+  const parts = () => {
+    const known = changes.get(commit) ?? new Set;
+    changes.set(commit, known);
+    return known;
+  };
+  const endHunk = () => {
+    const adds = hunk.some((line) => line.startsWith("+"));
+    for (const line of hunk)
+      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
+        worded = true;
+        if (!brought || !adds || line.startsWith("+"))
+          parts().add(`${file}
+${line[0]}${line.slice(1).trim()}`);
+      } else
+        plain.push(line);
+    hunk = [];
+  };
+  const endFile = () => {
+    endHunk();
+    if (!worded && plain.length > 0)
+      parts().add(`${file}
+=${plain.join(`
+`)}`);
+    plain = [];
+    worded = false;
+    inHunk = false;
+  };
+  for (const line of patch.split(`
+`)) {
+    if (line.startsWith("\x01")) {
+      endFile();
+      commit = line.slice(1);
+    } else if (line.startsWith("diff --git ")) {
+      endFile();
+      file = line;
+    } else if (line.startsWith("@@")) {
+      endHunk();
+      inHunk = true;
+    } else if (inHunk && /^[+-]/.test(line))
+      hunk.push(line);
+  }
+  endFile();
+  return changes;
+}
+function partsOf(workspaceRoot, command, args, brought = true) {
+  const patch = git2(workspaceRoot, [
+    "-c",
+    "core.quotePath=false",
+    command,
+    ...PATCH,
+    ...command === "log" ? ["--no-merges", "--format=%x01%H"] : [],
     ...args
   ]);
-  const ids = patches === undefined ? undefined : git2(workspaceRoot, ["patch-id", "--stable"], { input: patches });
-  if (ids === undefined)
-    return;
-  return new Map(ids.split(`
-`).filter(Boolean).map((line) => line.split(" ")).map(([patch, commit]) => [commit, patch]));
+  return patch === undefined ? undefined : changeParts(patch, brought);
 }
 function blobsAt(workspaceRoot, names) {
   return String(git2(workspaceRoot, ["cat-file", "--batch-check"], {
@@ -8386,34 +8441,44 @@ function blobsAt(workspaceRoot, names) {
   })).split(`
 `).slice(0, names.length).map((line) => line.endsWith(" missing") ? "0".repeat(40) : line.split(" ")[0]);
 }
-function heldByRemote(workspaceRoot, commit, start, ownTip) {
-  const changes = written(workspaceRoot, commit);
-  const tips = new Set(String(git2(workspaceRoot, [
+function foreignTips(workspaceRoot, start, mine, shared) {
+  const listed = String(git2(workspaceRoot, [
     "for-each-ref",
     "--format=%(objectname)",
     `--no-merged=${start}`,
-    `--no-contains=${commit}`,
+    "refs/heads",
     "refs/remotes"
   ])).split(`
-`).filter(Boolean));
-  const others = [...tips].filter((tip) => !ownTip(tip));
-  if (changes.length === 0 || others.length === 0)
-    return false;
-  const there = blobsAt(workspaceRoot, others.flatMap((tip) => changes.map(({ file }) => `${tip}:${file}`)));
-  return others.some((tip, at) => {
-    const from = at * changes.length;
-    if (!changes.every(({ blob }, index) => there[from + index] === blob))
+`);
+  const fetched = fullCommit(workspaceRoot, "FETCH_HEAD");
+  return [...new Set([...listed, fetched ?? ""])].filter((tip) => tip !== "" && (shared(tip) || String(git2(workspaceRoot, [
+    "rev-list",
+    "--end-of-options",
+    tip,
+    `^${start}`
+  ])).split(`
+`).some((commit) => commit !== "" && !mine.has(commit))));
+}
+function partedAt(workspaceRoot, tip, commit) {
+  return git2(workspaceRoot, [
+    "merge-base",
+    "--end-of-options",
+    tip,
+    commit
+  ])?.trim();
+}
+function heldByTip(workspaceRoot, commit, tips) {
+  const changes = written(workspaceRoot, commit);
+  const there = blobsAt(workspaceRoot, tips.flatMap((tip) => changes.map(({ file }) => `${tip}:${file}`)));
+  return tips.some((tip, at) => {
+    const same = changes.filter(({ blob }, index) => there[at * changes.length + index] === blob);
+    if (same.length === 0)
       return false;
-    const base = git2(workspaceRoot, [
-      "merge-base",
-      "--end-of-options",
-      tip,
-      commit
-    ])?.trim();
+    const base = partedAt(workspaceRoot, tip, commit);
     if (base === undefined)
       return true;
-    const before = blobsAt(workspaceRoot, changes.map(({ file }) => `${base}:${file}`));
-    return changes.every(({ blob }, index) => before[index] !== blob);
+    const before = blobsAt(workspaceRoot, same.map(({ file }) => `${base}:${file}`));
+    return same.some(({ blob }, index) => before[index] !== blob);
   });
 }
 function borrowed(workspaceRoot, commits, start, tip, mine) {
@@ -8421,29 +8486,43 @@ function borrowed(workspaceRoot, commits, start, tip, mine) {
     return new Set;
   const branch = recordedDefaultBranch(workspaceRoot);
   const shared = (commit) => branch !== undefined && isAncestor(workspaceRoot, commit, branch);
-  const own = patchIds(workspaceRoot, [
-    "--no-walk",
-    "--end-of-options",
-    ...commits
-  ]);
-  const files = commits.flatMap((commit) => written(workspaceRoot, commit).map(({ file }) => file));
-  const others = patchIds(workspaceRoot, [
+  const own = partsOf(workspaceRoot, "log", ["--no-walk", "--end-of-options", ...commits], false);
+  const files = [
+    ...new Set(commits.flatMap((commit) => written(workspaceRoot, commit).map(({ file }) => `:(top,literal)${file}`)))
+  ];
+  const tips = foreignTips(workspaceRoot, start, mine, shared);
+  const others = partsOf(workspaceRoot, "log", [
     "--full-history",
-    "--full-diff",
     "--branches",
     "--remotes",
     "--end-of-options",
     tip,
     ...branch === undefined ? [] : [branch],
+    ...tips,
     `^${start}`,
     "--",
-    ...new Set(files.map((file) => `:(top,literal)${file}`))
+    ...files
   ]);
   if (own === undefined || others === undefined)
     return new Set(commits);
+  const emptyTree = String(git2(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"], {
+    input: ""
+  })).trim();
+  const whole = tips.map((head) => ({
+    head,
+    parts: partsOf(workspaceRoot, "diff", [
+      "--end-of-options",
+      partedAt(workspaceRoot, head, start) ?? emptyTree,
+      head,
+      "--",
+      ...files
+    ])?.get("")
+  }));
   return new Set(commits.filter((commit) => {
-    const patch = own.get(commit);
-    return patch !== undefined && [...others].some(([other, its]) => its === patch && other !== commit && (!mine.has(other) || shared(other))) || heldByRemote(workspaceRoot, commit, start, (head) => mine.has(head) && !shared(head));
+    const parts = [...own.get(commit) ?? []];
+    const elsewhere = tips.filter((head) => !isAncestor(workspaceRoot, commit, head));
+    const holds = (theirs) => theirs !== undefined && parts.some((part) => theirs.has(part));
+    return [...others].some(([other, theirs]) => other !== commit && holds(theirs) && (!mine.has(other) || shared(other))) || whole.some(({ head, parts: theirs }) => elsewhere.includes(head) && holds(theirs)) || heldByTip(workspaceRoot, commit, elsewhere);
   }));
 }
 function touchingWork(workspaceRoot, work, recordFile, tip) {
@@ -8541,6 +8620,48 @@ function unstagedRename(workspaceRoot, file) {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+function snapshotBlobs(workspaceRoot, file, snapshot) {
+  const text = git2(workspaceRoot, ["cat-file", "blob", snapshot]);
+  const clean = text === undefined ? undefined : git2(workspaceRoot, ["hash-object", `--path=${file}`, "--stdin"], {
+    input: text
+  })?.trim();
+  return new Set([snapshot, clean ?? snapshot]);
+}
+function wordedLines(text) {
+  return new Set(String(text ?? "").split(`
+`).map((line) => line.trim()).filter((line) => /[\p{L}\p{N}]/u.test(line)));
+}
+function movedFromSnapshot(workspaceRoot, work, tip = "HEAD") {
+  const { sourceFile: file } = work;
+  const start = revision(work.recordedHead);
+  const snapshot = revision(work.snapshotBlob);
+  if (file === undefined || start === undefined || snapshot === undefined)
+    return false;
+  const same = snapshotBlobs(workspaceRoot, file, snapshot);
+  const kept = wordedLines(git2(workspaceRoot, ["cat-file", "blob", snapshot]));
+  const before = wordedLines(git2(workspaceRoot, ["cat-file", "blob", `${start}:./${file}`]));
+  const later = String(git2(workspaceRoot, [
+    "log",
+    "--first-parent",
+    "--reverse",
+    "--no-renames",
+    "--raw",
+    "--no-abbrev",
+    "--format=",
+    "--end-of-options",
+    `${start}..${tip}`,
+    "--",
+    file
+  ])).split(`
+`).map((line) => line.split(" ")[3]).filter((blob) => blob !== undefined);
+  const moved = later.find((blob) => {
+    if (same.has(blob))
+      return true;
+    const there = wordedLines(git2(workspaceRoot, ["cat-file", "blob", blob]));
+    return [...there].some((line) => !kept.has(line) && !before.has(line)) || [...kept].some((line) => before.has(line) && !there.has(line));
+  });
+  return moved !== undefined && !same.has(moved);
+}
 function restoreSnapshot(workspaceRoot, file, snapshot, renamedTo, staged) {
   if (git2(workspaceRoot, ["cat-file", "-e", `${snapshot}^{blob}`]) === undefined)
     return;
@@ -8551,10 +8672,50 @@ function restoreSnapshot(workspaceRoot, file, snapshot, renamedTo, staged) {
     file
   ])?.trim();
   if (now === snapshot && renamedTo === undefined)
-    return `${file} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`;
+    return asRecorded(file);
   const aside = renamedTo === undefined ? "" : `, and delete ${renamedTo}, its new name`;
   const unstage = staged ? `, then unstage it with git restore --staged -- ${[file, ...renamedTo === undefined ? [] : [renamedTo]].map(shellWord).join(" ")}` : "";
   return `put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}${aside}${unstage} (it drops what changed in that file since; what it already held then stays)`;
+}
+function asRecorded(file) {
+  return `${file} is as it was when the assumption was recorded, which is all Kibi kept: take out by hand anything of the work that was already in it`;
+}
+function undoFromSnapshot(workspaceRoot, file, snapshot, commits) {
+  const prefix = String(git2(workspaceRoot, ["rev-parse", "--show-prefix"])).trim();
+  const changed = commits.map((commit) => ({
+    commit,
+    files: written(workspaceRoot, commit).map((change) => change.file)
+  }));
+  const touching = changed.filter(({ files }) => files.includes(`${prefix}${file}`));
+  if (touching.length === 0)
+    return;
+  const named = touching.map(({ commit }) => commit).join(" ");
+  const also = [
+    ...new Set(touching.flatMap(({ files }) => files).filter((each) => each !== `${prefix}${file}`))
+  ];
+  const elsewhere = also.length === 0 ? "" : `; ${named} also changed ${also.join(", ")}: take that out by hand`;
+  const rest = changed.filter((each) => !touching.includes(each)).map(({ commit }) => commit);
+  const first = rest.length === 0 ? "" : `git revert ${rest.join(" ")}, then `;
+  const keep = `do not git revert ${named}: that would also remove what ${file} held before`;
+  if (git2(workspaceRoot, ["cat-file", "-e", `${snapshot}^{blob}`]) === undefined)
+    return `${first}take the work out of ${file} by hand (Kibi's copy from when the assumption was recorded is gone; ${keep})${elsewhere}`;
+  const now = git2(workspaceRoot, [
+    "hash-object",
+    "--no-filters",
+    "--",
+    file
+  ])?.trim();
+  const head = git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "--end-of-options",
+    `HEAD:./${file}`
+  ])?.trim();
+  const committed = snapshotBlobs(workspaceRoot, file, snapshot);
+  if (now === snapshot && head !== undefined && committed.has(head))
+    return `${first}${asRecorded(file)} (${keep})${elsewhere}`;
+  return `${first}put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}, then commit it (${keep})${elsewhere}`;
 }
 function dropUncommitted(workspaceRoot, file, status, snapshot) {
   const staged = renameIn(git2(workspaceRoot, [
@@ -8596,7 +8757,13 @@ function undoWork(workspaceRoot, sourceFile, commits, unclear = false, snapshotB
   ]);
   if (status === undefined)
     return unknown;
-  const uncommitted = dropUncommitted(workspaceRoot, sourceFile, status, revert === undefined ? revision(snapshotBlob) : undefined);
+  const snapshot = revision(snapshotBlob);
+  if (snapshot !== undefined) {
+    const restored = undoFromSnapshot(workspaceRoot, sourceFile, snapshot, ordered);
+    if (restored !== undefined)
+      return restored;
+  }
+  const uncommitted = dropUncommitted(workspaceRoot, sourceFile, status, snapshot);
   if (revert !== undefined)
     return uncommitted === undefined ? revert : `${uncommitted}, then ${revert}`;
   if (unclear)
@@ -12510,10 +12677,10 @@ function git3(workspaceRoot, args) {
   return;
 }
 function assumptionReversed(workspaceRoot, record) {
-  if (record.sourceFile !== undefined && record.baseFileHash !== undefined && record.baseFileHash !== record.workFileHash) {
+  if (record.sourceFile !== undefined && record.baseFileHash !== undefined && (record.baseFileHash !== record.workFileHash || record.snapshotBlob !== undefined)) {
     try {
       const text = fs10.readFileSync(path14.join(workspaceRoot, record.sourceFile), "utf8");
-      if (assumptionFileHash(text) === record.baseFileHash)
+      if (assumptionFileHash(text) === record.baseFileHash && (record.baseFileHash !== record.workFileHash || movedFromSnapshot(workspaceRoot, record)))
         return true;
     } catch {}
   }

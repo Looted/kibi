@@ -3,9 +3,10 @@
   "requirementId": "REQ-assumption-on-contested-firm-requirement",
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "assumptionReversed",
-  "verdict": "not_applicable",
-  "note": "assumptionReversed only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
-  "codeHash": "sha256:bd949fe02dd5a82f3c75d992e672f2e800293a9907aca79b06ebe89133d80575",
-  "recordedAt": "2026-12-31T01:50:28.962Z"
+  "verdict": "holds",
+  "testId": "TEST-assumption-waits-before-merge",
+  "note": "It reads work as reversed when every named commit is reverted or the file is back to what Kibi undoes it to, which closes the assumption.",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
+  "codeHash": "sha256:16a3ef9fb2110c36c182cf7a1e4e8d330aa14a84d8134eb17a92f1bdf3dbcc79",
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

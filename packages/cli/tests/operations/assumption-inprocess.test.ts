@@ -63,7 +63,10 @@ import { runHook as cursorHook } from "../../../cursor/src/hook-runner.js";
 import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
-import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import {
+  assumptionGuardCommand,
+  assumptionGuardRefusal,
+} from "../../src/commands/assumption-guard.js";
 import { checkCommand } from "../../src/commands/check.js";
 import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
 import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
@@ -1241,7 +1244,22 @@ describe("contradicted code that no commit holds yet", () => {
     expect(committed?.behaviourCommit).toBeUndefined();
     expect(committed?.behaviourSubject).toBeUndefined();
     expect(committed?.snapshotBlob).toBe(blob);
-    expect(committed?.undo).toBe(`git revert ${work}`);
+    // A revert would also delete what the file held before the commit.
+    expect(committed?.undo).toContain(`do not git revert ${work}`);
+    expect(committed?.undo).toContain("take out by hand");
+
+    // Later work is undone to the copy. The copy was committed as the work,
+    // so putting it back answers nothing.
+    write("src/new.ts", SERVE("inline"));
+    commit("feat: send them inline after all");
+    const [moved] = openAssumptions(root);
+    expect(moved?.undo).toContain(`git cat-file blob ${blob} > src/new.ts`);
+    expect(moved?.undo).not.toContain("then git revert");
+    execFileSync("sh", ["-c", `git cat-file blob ${blob} > src/new.ts`], {
+      cwd: root,
+    });
+    commit("revert: back to the copy");
+    expect(openAssumptions(root)).toHaveLength(1);
     // Once nothing contradicts the code, it cannot be recorded again.
     rmSync(
       path.join(
@@ -1250,5 +1268,48 @@ describe("contradicted code that no commit holds yet", () => {
       ),
     );
     expect(await review(assumed)).toContain("Nothing sets");
+  }, 240_000);
+
+  test("is closed by putting back the copy taken before the work", async () => {
+    olderThanItsRule();
+    const place = { sourceFile: "src/new.ts" };
+    write("src/new.ts", SERVE("attachment"));
+    write(
+      ".kb/symbols.yaml",
+      readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8").replace(
+        "sourceFile: src/serve.ts",
+        "sourceFile: src/new.ts",
+      ),
+    );
+    await review({ ...place, verdict: "contradicted", note: "Attachments." });
+    expect(
+      await review({
+        ...place,
+        side: "keep_code" as const,
+        conflictQuestion: QUESTION,
+      }),
+    ).not.toContain("refused");
+    const blob = openAssumptions(root)[0]?.snapshotBlob as string;
+    write("src/new.ts", SERVE("inline"));
+    commit("feat: send them inline after all");
+    expect(openAssumptions(root)).toHaveLength(1);
+    execFileSync("sh", ["-c", `git cat-file blob ${blob} > src/new.ts`], {
+      cwd: root,
+    });
+    expect(openAssumptions(root)).toHaveLength(0);
+    const restored = commit("revert: back to the copy");
+    expect(openAssumptions(root)).toHaveLength(0);
+    write("src/new.ts", SERVE("inline"));
+    const again = commit("feat: inline once more");
+    write("notes.md", "later\n");
+    commit("docs: notes");
+    // The push guard reads the pushed commit the same way.
+    const pushed = (at: string) =>
+      assumptionGuardRefusal(root, "pre-push", {
+        args: ["origin"],
+        input: `refs/heads/x ${git("rev-parse", at)} refs/heads/main ${"0".repeat(40)}\n`,
+      }) ?? "";
+    expect(pushed(restored)).not.toContain(QUESTION);
+    expect(pushed(again)).toContain(QUESTION);
   }, 240_000);
 });

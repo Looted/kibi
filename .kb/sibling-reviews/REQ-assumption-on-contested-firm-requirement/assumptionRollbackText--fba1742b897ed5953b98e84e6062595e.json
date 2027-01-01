@@ -5,7 +5,7 @@
   "symbol": "assumptionRollbackText",
   "verdict": "not_applicable",
   "note": "assumptionRollbackText only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
-  "statementHash": "sha256:8f48fe0c5d0d5c0ef5dc4f919305a23fa0f2508fb4d32f0353a636b0ea7608db",
+  "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
   "codeHash": "sha256:38fe7d2e086fbfb88130468915443bb349ed59fdba8b10a0717772d992f4b0e5",
-  "recordedAt": "2026-12-31T02:41:02.026Z"
+  "recordedAt": "2026-12-31T22:20:17.452Z"
 }

@@ -743,13 +743,6 @@ relationships:
     id: rel-650c5dc41a30
   - type: requires_property
     from: REQ-assumption-on-contested-firm-requirement
-    to: FACT-assumption-records-missing-a-required-part
-    created_at: 2026-12-26T04:56:25.364Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7dde33906910
-  - type: requires_property
-    from: REQ-assumption-on-contested-firm-requirement
     to: FACT-assumption-keeps-accepted-on-older-code
     created_at: 2026-12-26T04:56:25.402Z
     created_by: kibi/upsert
@@ -888,3 +881,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b889f771dee
+  - type: requires_property
+    from: REQ-assumption-on-contested-firm-requirement
+    to: FACT-assumption-records-missing-a-required-part-commit-when-held
+    created_at: 2026-12-31T22:16:53.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ae7973303fe
