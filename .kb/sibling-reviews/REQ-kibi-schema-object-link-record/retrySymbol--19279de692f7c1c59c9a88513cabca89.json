@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-record",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "retrySymbol",
+  "verdict": "not_applicable",
+  "note": "It picks which names a refused call offers and chooses no symbol record or migration.",
+  "statementHash": "sha256:ed2425a29145cabaca905cc86529e3dfb7ff181e8c69795011217ecb3c12c147",
+  "codeHash": "sha256:7a33709c2f12b42ff3422cf1f08c589dfff3b6542d9a299cb97508751013c298",
+  "recordedAt": "2026-12-31T21:00:15.954Z"
+}

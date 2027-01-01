@@ -345,6 +345,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/extractors/markdown-mutation.test.ts",
   ],
   "packages/cli/src/extractors/symbols-coordinator.ts": [
+    "packages/cli/tests/operations-mutation/mutation/schema-links.test.ts",
     "packages/cli/tests/extractors/symbols-coordinator-mutation.test.ts",
   ],
   "packages/cli/src/extractors/symbol-coordinates.ts": [
@@ -895,6 +896,10 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/mutation/declarations.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
+  ],
+  "packages/cli/src/operations/mutation/schema-links.ts": [
+    "packages/cli/tests/operations-mutation/mutation/schema-links.test.ts",
+    "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
   ],
   "packages/cli/src/operations/mutation/implemented-by.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",

@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ae5603a7232
+  - type: implements
+    from: SYM-schema-links-object-name-parts
+    to: REQ-kibi-schema-object-link-targets
+    created_at: 2026-12-31T10:09:35.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-496beb21ed68
+  - type: covered_by
+    from: SYM-schema-links-object-name-parts
+    to: TEST-kibi-schema-object-link
+    created_at: 2026-12-31T10:09:35.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d8cdb3c57c7

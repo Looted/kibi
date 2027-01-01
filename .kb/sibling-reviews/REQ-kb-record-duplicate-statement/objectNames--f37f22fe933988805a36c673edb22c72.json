@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-statement",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "objectNames",
+  "verdict": "not_applicable",
+  "note": "It only orders a schema's object names for a list; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:342950207660d24a715770cfef85071f4ec762185d8fe4f418faecb66bcc0d0f",
+  "codeHash": "sha256:c783802891b8dd86b4f50b39e5200042c8b2541802369e31fe1dab51a4e6972e",
+  "recordedAt": "2026-12-31T23:08:26.238Z"
+}
