@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-code-contradiction-store",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "PlainCommentLanguage",
+  "verdict": "not_applicable",
+  "note": "PlainCommentLanguage: it stores no code contradiction records and reads none.",
+  "statementHash": "sha256:e50829abb829b27d1250d2893601563bb2b3722bfe1c54783f7d113d4f69c2ed",
+  "codeHash": "sha256:29f15bbd14a17fbd84a143d4a913bf022d98d15698073876e12017f84d08f42e",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

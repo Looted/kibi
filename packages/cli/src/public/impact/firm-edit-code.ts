@@ -48,9 +48,10 @@ export function pairedLines(symbol: PairedSymbol): LineHolder {
  * How firm code is read for a firm-edit review, in one place: the commit
  * gate (`firm-edit-gate.ts`, `firm-edit-staged.ts`) asks for a receipt with
  * these hashes and `kibi review-firm-edit` records them, so a receipt the
- * gate asks for is one the review writes. A plain `// ` prose comment of a
- * JS or TS file is not part of the code (see `plainLineComment`); anything
- * else, block and documentation comments and decorators included, is.
+ * gate asks for is one the review writes. A plain prose comment of a file in
+ * a language Kibi reads is not part of the code (see `plainLineComment` and
+ * `plainBlockComment`); anything else, documentation and multi-line block
+ * comments and decorators included, is.
  */
 
 /**
@@ -198,7 +199,7 @@ function ownCode(
 
 /**
  * Whether the change to a declaration only adds, removes or rewords plain
- * `// ` prose comments: the one declaration of that name before the change
+ * prose comments: the one declaration of that name before the change
  * differs as written but is the same without them. Any doubt (no base, a
  * second declaration of the name, a file whose comments cannot be read) says
  * no.

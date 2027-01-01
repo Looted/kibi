@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-firm-requirement-not-doubt-file",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "LexedLanguage",
+  "verdict": "not_applicable",
+  "note": "LexedLanguage: it builds no pre-edit note and reads no commit history.",
+  "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
+  "codeHash": "sha256:a93e8bed8d85374e4f36bccc2206841e0e5ad30292fc327ab4aba2fb4f921703",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

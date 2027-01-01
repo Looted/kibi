@@ -589,11 +589,11 @@ relationships:
     id: rel-928ba9585d3f
   - type: implements
     from: SYM-cli-firm-requirement-restated
-    to: REQ-kibi-staged-firm-edit-gate-imports
-    created_at: 2026-12-31T22:08:37.025Z
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2026-12-31T18:24:55.499Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-7bf433fe810c
+    id: rel-f3982c3e1400
   - type: assumes
     from: SCEN-NEG-refusal-retry-ungrounded-claim
     to: FACT-NEG-refusal-retry-ungrounded-claim

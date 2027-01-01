@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { appendHookUsage, finishHookTelemetry } from "../src/hook-usage-log";
 import {
@@ -14,6 +15,7 @@ import {
   flushTelemetry,
   hashTelemetryId,
   moduleFileFromUrl,
+  readBuildCommit,
   readTelemetryConfig,
   recordHookTelemetry,
   recordOperationTelemetry,
@@ -556,6 +558,7 @@ describe("anonymous usage telemetry events", () => {
         "validation_field",
         "issue_count",
         "attempt",
+        "build_commit",
         "prior_outcome",
         "skill_loaded_before",
         "result_count",
@@ -656,5 +659,101 @@ describe("anonymous usage telemetry events", () => {
     const env = enabledEnv({ DO_NOT_TRACK: "1" });
     recordOperationTelemetry(SOURCE, OPERATION, env);
     expect(fs.readdirSync(env.KIBI_TELEMETRY_DIR as string)).toEqual([]);
+  });
+});
+
+describe("the commit Kibi was built from", () => {
+  function packed(manifest: Record<string, unknown>): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-build-"));
+    temporaryRoots.push(root);
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(manifest));
+    fs.mkdirSync(path.join(root, "dist"));
+    const module = path.join(root, "dist", "module.js");
+    fs.writeFileSync(module, "");
+    return pathToFileURL(module).href;
+  }
+  const commit = "a".repeat(40);
+
+  test("is read from the package's own stamped manifest", () => {
+    for (const name of ["@getkibi/cli", "kibi-claude"]) {
+      expect(readBuildCommit(packed({ name, kibiBuildCommit: commit }))).toBe(
+        commit,
+      );
+    }
+  });
+
+  test.each([
+    ["an unstamped build", { name: "@getkibi/cli" }],
+    ["another project's manifest", { name: "app", kibiBuildCommit: commit }],
+    [
+      "a value that is no commit",
+      { name: "@getkibi/cli", kibiBuildCommit: "main" },
+    ],
+    ["a value that is no text", { name: "@getkibi/cli", kibiBuildCommit: 1 }],
+    [
+      "a number that reads as a commit",
+      { name: "@getkibi/cli", kibiBuildCommit: 1234567 },
+    ],
+    [
+      "a value with text before the commit",
+      { name: "@getkibi/cli", kibiBuildCommit: "xabc1234567" },
+    ],
+    [
+      "a value with text after the commit",
+      { name: "@getkibi/cli", kibiBuildCommit: "abc1234567y" },
+    ],
+    [
+      "a name that only contains the prefix",
+      { name: "not-kibi-x", kibiBuildCommit: commit },
+    ],
+  ])("is null for %s", (_label, manifest) => {
+    expect(readBuildCommit(packed(manifest))).toBeNull();
+  });
+
+  test("is read once for a module", () => {
+    const url = packed({ name: "@getkibi/cli", kibiBuildCommit: commit });
+    expect(readBuildCommit(url)).toBe(commit);
+    fs.writeFileSync(
+      path.join(path.dirname(fileURLToPath(url)), "..", "package.json"),
+      JSON.stringify({
+        name: "@getkibi/cli",
+        kibiBuildCommit: "b".repeat(40),
+      }),
+    );
+    expect(readBuildCommit(url)).toBe(commit);
+  });
+
+  test("is null without a manifest or a usable module URL", () => {
+    expect(readBuildCommit("file:///nowhere/at/all.js")).toBeNull();
+    expect(readBuildCommit("not a url")).toBeNull();
+  });
+
+  test("is null for this unpacked checkout", () => {
+    expect(readBuildCommit()).toBeNull();
+  });
+
+  test("goes on every event, the sender's value first", async () => {
+    const env = enabledEnv();
+    recordOperationTelemetry(SOURCE, OPERATION, env);
+    recordOperationTelemetry(
+      { ...SOURCE, buildCommit: commit },
+      OPERATION,
+      env,
+    );
+    recordHookTelemetry(
+      { ...SOURCE, buildCommit: null },
+      { hookEvent: "PostToolUse", hookAction: "edited" },
+      env,
+    );
+    const { fetchImpl, sent } = recordingFetch();
+    await flushTelemetry({ force: true, fetchImpl }, env);
+    const batch = sent[0]?.body.batch as {
+      properties: { build_commit: unknown };
+    }[];
+    expect(batch.map((event) => event.properties.build_commit)).toEqual([
+      null,
+      commit,
+      null,
+    ]);
   });
 });

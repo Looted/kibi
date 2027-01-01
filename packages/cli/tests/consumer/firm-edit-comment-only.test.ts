@@ -136,7 +136,7 @@ function editAndReview(
 }
 
 describe("comment-only edits of firm code, through the real CLI", () => {
-  test("a placed declaration: only plain `// ` prose comments skip the review", () => {
+  test("a placed declaration: only plain prose comments skip the review", () => {
     const workspace = workspaceWith({ "src/keys.ts": PLACED }, [
       ...placedSymbol("expireKey", "src/keys.ts"),
     ]);
@@ -180,7 +180,7 @@ describe("comment-only edits of firm code, through the real CLI", () => {
       ],
       [
         "a block comment added",
-        PLACED.replace("  if (", "  /* checked first */\n  if ("),
+        PLACED.replace("  if (", "  /** checked first */\n  if ("),
       ],
       [
         "a directive comment added",
@@ -305,7 +305,7 @@ describe("comment-only edits of firm code, through the real CLI", () => {
       ["a code change", COARSE.replace("return 1", "return 2")],
       [
         "a block comment",
-        COARSE.replace("  return 1;", "  /* one */\n  return 1;"),
+        COARSE.replace("  return 1;", "  /* one: two */\n  return 1;"),
       ],
     ] as const)
       expect([
@@ -314,17 +314,13 @@ describe("comment-only edits of firm code, through the real CLI", () => {
       ]).toEqual([name, true]);
   }, 300_000);
 
-  test("other languages keep comparing every line", () => {
-    const python = "def expire(created, now):\n    return now - created > 90\n";
+  test("a whole-file record with no declaration keeps every comment", () => {
+    const python = "limit = 90\n";
     const workspace = workspaceWith({ "src/keys.py": python }, [
       ...coarseSymbol("keys", "src/keys.py"),
     ]);
     expect(
-      editAndReview(
-        workspace,
-        "src/keys.py",
-        python.replace("    return", "    # a note\n    return"),
-      ).asked,
+      editAndReview(workspace, "src/keys.py", `${python}# a note\n`).asked,
     ).toBe(true);
   }, 300_000);
 });

@@ -5,6 +5,7 @@ import {
   type KibiPluginV1,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
+import { OperationError } from "../../../src/cli-errors.js";
 import * as decisionSearch from "../../../src/decision-search.js";
 import * as intent from "../../../src/intent-search.js";
 import { CapabilityRegistry } from "../../../src/plugins/registry.js";
@@ -235,6 +236,28 @@ describe("executeSearch input", () => {
     ).rejects.toThrow(
       /^Search execution failed: Discovery operation requires a Prolog context$/,
     );
+  });
+
+  test("an empty question is a coded validation refusal", async () => {
+    decisionFakes();
+    await expect(
+      executeSearch({ query: " " }, context()),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED", retryable: false });
+  });
+
+  test("a coded failure keeps its code, any other keeps its cause", async () => {
+    const calls = decisionFakes();
+    const coded = new OperationError("VALIDATION_FAILED", "bad input");
+    calls.found.mockRejectedValue(coded);
+    await expect(executeSearch({ query: "q" }, context())).rejects.toBe(coded);
+    const fault = new TypeError("boom");
+    calls.found.mockRejectedValue(fault);
+    await expect(
+      executeSearch({ query: "q" }, context()),
+    ).rejects.toMatchObject({
+      message: "Search execution failed: boom",
+      cause: fault,
+    });
   });
 
   test("wraps failures once", async () => {

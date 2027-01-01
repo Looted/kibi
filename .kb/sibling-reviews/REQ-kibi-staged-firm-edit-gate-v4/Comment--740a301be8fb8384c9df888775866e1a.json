@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "Comment",
+  "verdict": "not_applicable",
+  "note": "Comment: it only describes data and decides nothing the gate blocks.",
+  "statementHash": "sha256:ebb2a6ea64affc76c48b2cb56288b781f51abfa1a9b2bf4f59cd2fb4440f3b22",
+  "codeHash": "sha256:201f9af7e4336def5725844d181f570a117a7b0e0bcadc6dc1049daa422de921",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

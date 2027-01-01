@@ -396,6 +396,28 @@ describe("resolveGitRepository with a scripted git", () => {
 });
 
 describe("resolveGitRepository without git", () => {
+  test("a git that fails names its exit status and first diagnostic", () => {
+    const repo = dir();
+    mkdirSync(path.join(repo, ".git"));
+    fakeGit([{ args: "--version", err: "xcrun: error", code: 69 }]);
+    expect(resolveGitRepository(repo)).toStrictEqual({
+      status: "git-refused",
+      reason: `Git could not be run, but ${repo}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: exit status 69: xcrun: error.`,
+    });
+  });
+
+  test("a git killed by a signal names it", () => {
+    const repo = dir();
+    mkdirSync(path.join(repo, ".git"));
+    const bin = dir("bin");
+    writeFileSync(path.join(bin, "git"), "#!/bin/sh\nkill -KILL $$\n", {
+      mode: 0o755,
+    });
+    process.env.PATH = bin;
+    const result = resolveGitRepository(repo) as { reason: string };
+    expect(result.reason).toEndWith("`git --version` failed: SIGKILL.");
+  });
+
   test("no git and no .git entry means git is unavailable", () => {
     process.env.PATH = dir("empty");
     expect(resolveGitRepository(dir())).toStrictEqual({
@@ -409,7 +431,7 @@ describe("resolveGitRepository without git", () => {
     mkdirSync(path.join(repo, ".git"));
     expect(resolveGitRepository(repo)).toStrictEqual({
       status: "git-refused",
-      reason: `Git is unavailable, but a .git entry exists at ${repo}/.git; refusing to guess.`,
+      reason: `Git could not be run, but ${repo}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH.`,
     });
     const looped = dir();
     symlinkSync(path.join(looped, "b"), path.join(looped, "a"));
@@ -417,7 +439,7 @@ describe("resolveGitRepository without git", () => {
     const start = path.join(looped, "a", "x");
     expect(resolveGitRepository(start)).toStrictEqual({
       status: "git-refused",
-      reason: `Git is unavailable, but a .git entry exists at ${start}/.git; refusing to guess.`,
+      reason: `Git could not be run, but ${start}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git not found on PATH). If Git was just installed, reopen the terminal or app so it picks up the new PATH.`,
     });
     const file = path.join(dir(), "file.txt");
     writeFileSync(file, "");
