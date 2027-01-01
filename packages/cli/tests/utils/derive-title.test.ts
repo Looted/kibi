@@ -8,8 +8,6 @@ import {
 } from "../../src/utils/derive-title.js";
 
 const title = (statement: string) => deriveTitle(statement).title;
-const long =
-  " and it keeps every other record of the workspace for later review";
 
 describe("deriveTitle", () => {
   test("takes the first sentence whole when it fits, without its stop", () => {
@@ -34,82 +32,70 @@ describe("deriveTitle", () => {
     );
   });
 
-  test("a long sentence ends at punctuation, never with an ellipsis", () => {
-    const got = deriveTitle(
-      `The export job must write one file for each tenant of the workspace, which the nightly run then uploads${long}.`,
-    );
-    expect(got).toEqual({
-      title:
-        "The export job must write one file for each tenant of the workspace",
-      shortened: true,
-    });
+  const workspace = "for each tenant of the whole workspace";
+
+  test("a long sentence ends before a break that leaves a whole rule", () => {
+    for (const rest of [
+      "; the nightly run then uploads it to the shared archive of the company.",
+      " — the nightly run then uploads it to the shared archive of the company.",
+      " – the nightly run then uploads it to the shared archive of the company.",
+      ", which the nightly run then uploads to the shared archive of the company.",
+      ", so the nightly run can upload it to the shared archive of the company.",
+      ", because the nightly run uploads it to the shared archive of the company.",
+    ])
+      expect(
+        deriveTitle(`The export job must write one file ${workspace}${rest}`),
+      ).toEqual({
+        title: `The export job must write one file ${workspace}`,
+        shortened: true,
+      });
   });
 
-  test("a list comma is not a place to end", () => {
-    const got = title(
-      "The report must name the file, the symbol, and the requirement of every blocked edit that the commit gate refuses because no receipt exists.",
-    );
-    expect(got).toBe(
-      "The report must name the file, the symbol, and the requirement of every blocked edit",
-    );
-  });
-
-  test("ends before a clause word, then before a modifying phrase", () => {
+  test("the longest such part that fits is taken", () => {
     expect(
       title(
-        "The scheduler must retry a failed delivery three times in total unless the receiver has refused the message permanently with a code.",
+        `Logs must be kept; exports must be signed, which auditors check; ${"z".repeat(90)}.`,
       ),
-    ).toBe("The scheduler must retry a failed delivery three times in total");
-    expect(
-      title(
-        "The scheduler must retry every failed outbound webhook delivery attempt for the whole configured retention period of thirty days.",
-      ),
-    ).toBe(
-      "The scheduler must retry every failed outbound webhook delivery attempt",
-    );
+    ).toBe("Logs must be kept; exports must be signed, which auditors check");
   });
 
-  test("takes a shorter cut at punctuation or a clause when no longer one exists", () => {
-    expect(title(`The export job must stop early, ${"z".repeat(120)}.`)).toBe(
-      "The export job must stop early",
-    );
-    expect(title(`The export job must stop early if ${"z".repeat(120)}.`)).toBe(
-      "The export job must stop early",
-    );
+  test("keeps the whole sentence rather than leave off what narrows it", () => {
+    const tail =
+      " the receiver has refused the message permanently with a code.";
+    for (const narrows of [
+      "; except when",
+      "; only while",
+      " — unless",
+      " — but not if",
+      " unless",
+      " when",
+      " if",
+      " that",
+      ",",
+      ":",
+    ]) {
+      const statement = `The scheduler must retry a failed delivery three times in total${narrows}${tail}`;
+      expect(deriveTitle(statement)).toEqual({
+        title: statement.slice(0, -1),
+        shortened: false,
+      });
+    }
   });
 
-  test("prefers a cut that keeps what is required over the subject alone", () => {
-    const got = title(
-      "The documentation page that new maintainers read first, must list every supported runtime in one table with its oldest supported version.",
-    );
-    expect(got).toContain("must list");
-  });
-
-  test("cuts at a word when there is no boundary, never inside one", () => {
-    const statement = `${"word ".repeat(30)}end`;
-    expect(title(statement)).toBe("word ".repeat(20).trimEnd());
+  test("keeps the whole sentence when no part before a break says what is required", () => {
+    for (const statement of [
+      "The documentation page that new maintainers read first; it must list every supported runtime with its oldest supported version.",
+      `Keys must rotate; ${"the schedule is fixed ".repeat(6)}.`,
+      `The loader must read the manifest of the workspace (the file; its branch ${"q ".repeat(40)}) once.`,
+      `${"word ".repeat(30)}end.`,
+    ])
+      expect(deriveTitle(statement).shortened).toBe(false);
     expect(title("x".repeat(150))).toBe("x".repeat(150));
-    expect(title(`${"x".repeat(150)} y`)).toBe("x".repeat(150));
   });
 
-  test("never ends on a word that leaves the phrase hanging", () => {
-    const stem = "s".repeat(84);
-    expect(title(`${stem} must go into the archive`)).toBe(`${stem} must go`);
-    // "one" hangs after a preposition only.
-    expect(title(`${"s".repeat(88)} kept in one archive`)).toBe(
-      `${"s".repeat(88)} kept`,
-    );
-    expect(title(`${"s".repeat(86)} is a new one and more words`)).toBe(
-      `${"s".repeat(86)} is a new one`,
-    );
-  });
-
-  test("never ends inside a bracket or a quote", () => {
-    const got = title(
-      `The loader must read the manifest of the workspace (the file, its branch, and ${"q ".repeat(40)}) once.`,
-    );
-    expect(got).toBe("The loader must read the manifest of the workspace");
-    expect(got.length).toBeLessThanOrEqual(MAX_TITLE);
+  test("never carries an ellipsis", () => {
+    expect(title("Keys must rotate…")).toBe("Keys must rotate");
+    expect(title("Keys must rotate…. Next.")).toBe("Keys must rotate");
   });
 });
 

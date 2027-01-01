@@ -117,15 +117,14 @@ describe("kb_record title and id", () => {
     expect(recordTitle("v1.2 is the floor")).toBe("v1.2 is the floor");
   });
 
-  test("a title over the limit is cut at a word, never with an ellipsis", () => {
+  test("a title over the limit is shortened before a break, never at a word", () => {
     const exact = "a".repeat(MAX_TITLE);
     expect(MAX_TITLE).toBe(100);
     expect(recordTitle(exact)).toBe(exact);
-    const cut = recordTitle(`${"word ".repeat(30)}end`);
-    expect(cut).toBe("word ".repeat(20).trimEnd());
-    expect(cut.length).toBeLessThanOrEqual(MAX_TITLE);
-    // One long word has no space to cut at, so it is never broken.
-    expect(recordTitle("x".repeat(150))).toBe("x".repeat(150));
+    const rule = "Every signing key must be rotated each year";
+    expect(recordTitle(`${rule}; ${"word ".repeat(30)}end.`)).toBe(rule);
+    const whole = `${"word ".repeat(30)}end`;
+    expect(recordTitle(`${whole}.`)).toBe(whole);
     expect(recordTitle(` ${"y".repeat(150)}`)).toBe("y".repeat(150));
   });
 

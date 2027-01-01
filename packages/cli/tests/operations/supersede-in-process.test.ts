@@ -402,7 +402,7 @@ describe("kb_supersede in process", () => {
   test("titles a long replacement with a whole phrase, or with the title sent", async () => {
     const { cwd, oldId } = await fixture();
     const statement =
-      "The invitation daily cap must be 50 per inviting user, counted over the calendar day of the workspace and reset when that day ends.";
+      "The invitation daily cap must be 50 per inviting user, which is counted over the calendar day of the workspace and reset when that day ends.";
     const preview = async (extra: Json = {}) => {
       const result = await operation(
         cwd,

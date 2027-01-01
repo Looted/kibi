@@ -97,7 +97,7 @@ describe("title warnings", () => {
   test("asks for a title when a default rule's was shortened, never for a firm one's", async () => {
     const statement = `Keys must rotate yearly, ${"and be kept safe ".repeat(8)}always.`;
     const title = "Keys must rotate yearly";
-    const long = `The key service must rotate every signing key of the workspace once a year, ${"z".repeat(60)}.`;
+    const long = `The key service must rotate every signing key of the workspace once a year, so ${"z".repeat(60)}.`;
     const short =
       "The key service must rotate every signing key of the workspace once a year";
     const got = await warn({

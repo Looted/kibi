@@ -467,7 +467,7 @@ describe("modelRequirementClaims and fact paths", () => {
 
 describe("a shortened observation", () => {
   test("keeps the whole statement in the fact's body", () => {
-    const statement = `The export job must keep every report ${"for the whole team ".repeat(8)}for a week.`;
+    const statement = `The export job must keep every report, which ${"the whole team reads ".repeat(6)}each week.`;
     const low = (text: string) => {
       const set = buildStrictWriteSet({
         claim: claim({ confidence: 0.1 }),
