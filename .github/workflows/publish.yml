@@ -182,6 +182,7 @@ jobs:
             packages/plugin-jev/*.tgz
             packages/plugin-ui/*.tgz
             packages/plugin-search-hints/*.tgz
+            packages/plugin-search-rerank/*.tgz
             packages/plugin-local-semantic/*.tgz
             packages/plugin-onboarding/*.tgz
             packages/plugin-sql/*.tgz
@@ -306,6 +307,7 @@ jobs:
           npm install ${{ github.workspace }}/packages/agent-core/getkibi-agent-core-*.tgz
           npm install ${{ github.workspace }}/packages/plugin-builtin/getkibi-plugin-builtin-*.tgz
           npm install ${{ github.workspace }}/packages/plugin-search-hints/getkibi-plugin-search-hints-*.tgz
+          npm install ${{ github.workspace }}/packages/plugin-search-rerank/getkibi-plugin-search-rerank-*.tgz
           npm install ${{ github.workspace }}/packages/swipl/getkibi-swipl-*.tgz
           npm install ${{ github.workspace }}/packages/runtime/getkibi-runtime-*.tgz
           npm install ${{ github.workspace }}/packages/cli/getkibi-cli-*.tgz
@@ -321,6 +323,7 @@ jobs:
           test ! -d ./node_modules/@getkibi/plugin-onboarding
           test ! -d ./node_modules/@getkibi/plugin-sql
           test -d ./node_modules/@getkibi/plugin-search-hints
+          test -d ./node_modules/@getkibi/plugin-search-rerank
           test ! -d ./node_modules/@typesafe-ai
           # /tmp/kibi-smoke-test is intentionally not a git repository;
           # standalone workspaces must declare their branch identity.

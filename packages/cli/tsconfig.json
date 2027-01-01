@@ -20,6 +20,9 @@
     },
     {
       "path": "../plugin-search-hints"
+    },
+    {
+      "path": "../plugin-search-rerank"
     }
   ],
   "include": ["src/**/*", "src/**/*.json"],

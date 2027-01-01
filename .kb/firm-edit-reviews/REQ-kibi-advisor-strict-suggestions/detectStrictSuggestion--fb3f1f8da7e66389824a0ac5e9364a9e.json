@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-advisor-strict-suggestions",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/strict-rules.ts",
+  "symbol": "detectStrictSuggestion",
+  "verdict": "keeps",
+  "note": "One expiry value suggests a strict property, obligation modal left out of the subject. It abstains on a second clause, and on a negation or weak modal outside `with no` or `that/which/who <modal> be -ed`, which includes some relative clauses that still state one value.",
+  "statementHash": "sha256:6ad5a6cc831ff4be405b27d6a493a1e6187e4dc69931d06cb1dfc72492192a96",
+  "codeHash": "sha256:a138db346da0d1fbc1e3392023ceae05a9bba3398226652d9652cabfaaf1adb9",
+  "importsHash": "sha256:98bebd536caa8eb9340483cdfd97cc7df246eec38431418c4fe84d34c05f911f",
+  "startLine": 307,
+  "endLine": 595,
+  "codeLines": 281,
+  "recordedAt": "2027-01-01T08:42:15.186Z"
+}

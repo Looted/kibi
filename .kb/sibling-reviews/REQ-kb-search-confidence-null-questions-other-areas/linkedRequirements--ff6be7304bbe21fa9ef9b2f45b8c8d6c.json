@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-confidence-null-questions-other-areas",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "not_applicable",
+  "note": "Matches implemented source files to named files and pairs no title with another requirement.",
+  "statementHash": "sha256:44c059e21faca041f55e0786471f690342a1471272cc7298c1777cc7fcfb5b31",
+  "codeHash": "sha256:22b0aef9705a0631621911bff878e6943083d33f9655ad20848d834706c7f5a0",
+  "recordedAt": "2027-01-01T09:24:12.467Z"
+}

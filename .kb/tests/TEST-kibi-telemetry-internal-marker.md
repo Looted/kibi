@@ -28,17 +28,17 @@ id: TEST-kibi-telemetry-internal-marker
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3ee8cfeeed22221cf4dfaefa
+    receipt_id: PR-ee84aaedc210c236cccf531e
     test_id: TEST-kibi-telemetry-internal-marker
     scope: end_to_end
     outcome: passed
-    code_snapshot: 2e9e0591634f321d76bde1ae3a4c4c6675f10f27ae211a060ce125d4ce75c79d
+    code_snapshot: 994748885f12d132d56b38af24650412c188616c269cb1b2ee3c508333353e7f
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T12:31:00.886Z'
-    finished_at: '2027-01-01T12:31:04.593Z'
-    artifact_digest: 24fc06689bfe5afbc9b5efbdfafa6ddebb75f8ac9ac9be580e33961089037850
+    started_at: '2027-01-01T13:47:30.973Z'
+    finished_at: '2027-01-01T14:02:32.534Z'
+    artifact_digest: 3c2ef17144a6ee043332b5785b454687d965897037583efafbca73def17949f0
     contract_hash: af7438ad1654808c9a464f04fdb27a01bc64897aa763b0e91ecd01dedcae6d5e
-    binding_hash: df14ac4e211d94d7b3920868000982dee24d202bba299fcea76a2f27b02922b6
+    binding_hash: e69e96d80489c492f72b9628a25e53e1126cbcb3228e342a64cd6f292153790c
     fingerprint: a7f9c97f5f8b40279cb558b20ab9b16ee0b6c22b3b0d14ca0a1526f539f9d8b3
     fingerprint_components:
       contract: af7438ad1654808c9a464f04fdb27a01bc64897aa763b0e91ecd01dedcae6d5e

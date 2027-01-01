@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-170ec77988b4
+  - type: verified_by
+    from: SCEN-search-rerank-onnx-runtime-first-use
+    to: TEST-search-rerank-runtime
+    created_at: 2026-12-30T18:19:13.180Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55a69eddd238
+  - type: assumes
+    from: SCEN-search-rerank-onnx-runtime-first-use
+    to: FACT-search-rerank-onnx-runtime-first-use-download
+    created_at: 2026-12-30T18:19:13.246Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd9db0f495c0

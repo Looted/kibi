@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-rerank-model-pin",
+  "sourceFile": "packages/plugin-search-rerank/src/store.ts",
+  "symbol": "breakStale",
+  "verdict": "holds",
+  "testId": "TEST-search-rerank-download",
+  "note": "It only manages the download lock; pinned versions, digests and the CI and off gates are unchanged.",
+  "statementHash": "sha256:ce3f1bc21a0410f1535aa5570cfb2ade135a1a5b188f700f7b6db95d8af55249",
+  "codeHash": "sha256:a574d743a05997c3cec1a9dcdf51fbddb1f3a888a06ff5fd0d56e49b6a553719",
+  "recordedAt": "2026-12-30T22:45:15.346Z"
+}

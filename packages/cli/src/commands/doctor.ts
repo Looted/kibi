@@ -30,6 +30,7 @@ import {
   gitMissingAdvisory,
   noGitAdvisory,
 } from "@getkibi/agent-core/version-control";
+import type { SearchRerankV1 } from "@getkibi/plugin-sdk";
 import {
   type BootstrapKibiEnvironmentResult,
   type EnvValueSource,
@@ -58,6 +59,7 @@ import {
   readProjectKibiConfig,
 } from "../plugins/project-config.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
+import { ensureCapabilityRegistry } from "../plugins/registry.js";
 import {
   type ResolvedSwipl,
   SwiplResolutionError,
@@ -218,6 +220,10 @@ export async function doctorCommand(
     {
       name: "Canonical storage",
       check: checkLegacyStorage,
+    },
+    {
+      name: "Search reranker",
+      check: () => checkSearchRerank(),
     },
     {
       name: "Git repository",
@@ -778,6 +784,37 @@ function checkCapabilityPlugins(): {
       message,
       remediation:
         "Fix package.json kibi.plugins, then restart long-running Kibi MCP or client processes.",
+    };
+  }
+}
+
+/**
+ * Whether kb_search reorders its cards with the reranking model, and why not.
+ * Never a failure: a search without it answers on its own ranking.
+ */
+export async function checkSearchRerank(
+  resolve: () => Promise<SearchRerankV1 | undefined> = async () =>
+    (
+      await ensureCapabilityRegistry(
+        bootstrapKibiEnvironment().workspaceRoot,
+      ).resolveSearchRerank()
+    ).replace?.capability,
+): Promise<DoctorCheckResult> {
+  try {
+    const reranker = await resolve();
+    if (reranker === undefined)
+      return { passed: true, message: "Declined; search keeps its own order" };
+    const status = await reranker.status();
+    return {
+      passed: true,
+      message: `${status.state}${status.detail === undefined ? "" : `: ${status.detail}`}`,
+      details: { state: status.state },
+    };
+  } catch (error) {
+    return {
+      passed: true,
+      warning: true,
+      message: error instanceof Error ? error.message : String(error),
     };
   }
 }

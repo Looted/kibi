@@ -699,3 +699,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-41aaa4615006
+  - type: covered_by
+    from: SYM-policy-leading
+    to: TEST-search-rerank-order
+    created_at: 2026-12-30T10:33:32.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6045cef6426c
+  - type: covered_by
+    from: SYM-policy-leading
+    to: TEST-search-rerank-gating
+    created_at: 2026-12-30T10:33:32.704Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9db7ee1cffc
+  - type: implements
+    from: SYM-policy-leading
+    to: REQ-bundled-search-reranker-model-score-only
+    created_at: 2026-12-30T18:11:08.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f83381812f95

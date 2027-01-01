@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "spreadFloor",
+  "verdict": "not_applicable",
+  "note": "Derives the narrowest null spread from the weights; it returns one number for the label.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:7b86addfbbbf3a32640950f858f3d2e2aa375f2225b03f325eefd37a59d2cc86",
+  "recordedAt": "2027-01-01T09:33:12.013Z"
+}

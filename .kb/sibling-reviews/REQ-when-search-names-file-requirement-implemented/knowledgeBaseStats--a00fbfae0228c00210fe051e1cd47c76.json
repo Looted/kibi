@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/bands.ts",
+  "symbol": "knowledgeBaseStats",
+  "verdict": "not_applicable",
+  "note": "Selects null statistics from probe scores; it only feeds the probability the raise compares with 0.5.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:00a85663ddf3645e5bc9aa98b45e722cb32038e4ea778d42f5cd5980a31157d8",
+  "recordedAt": "2026-12-31T13:47:33.685Z"
+}

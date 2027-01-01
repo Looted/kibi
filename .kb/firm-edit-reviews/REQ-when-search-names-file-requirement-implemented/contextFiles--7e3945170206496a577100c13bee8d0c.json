@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-when-search-names-file-requirement-implemented",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "contextFiles",
+  "verdict": "keeps",
+  "note": "Keeps every named file inside the workspace for the raise; a path outside it names no file of this repository and lowers nothing.",
+  "statementHash": "sha256:326d2634a8699f23068f71d2d7bfde8560a55a8f20401116232e00bc17a93b4b",
+  "codeHash": "sha256:2c96efe2725c31ef7ec1d8f4a0050377af3cf3078f0ab2dc384c853c64a4e027",
+  "startLine": 59,
+  "endLine": 68,
+  "recordedAt": "2026-12-31T13:48:48.968Z"
+}

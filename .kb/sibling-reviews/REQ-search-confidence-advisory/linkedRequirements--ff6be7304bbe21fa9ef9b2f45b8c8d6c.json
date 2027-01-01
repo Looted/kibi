@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-confidence-advisory",
+  "sourceFile": "packages/plugin-search-rerank/src/anchor.ts",
+  "symbol": "linkedRequirements",
+  "verdict": "not_applicable",
+  "note": "Returns the ids of requirements implemented in a named file, used only to raise a label.",
+  "statementHash": "sha256:416bd98e8d890f993ad55d920a728d837b44f78f9b69a28f804873754cb1d9f6",
+  "codeHash": "sha256:22b0aef9705a0631621911bff878e6943083d33f9655ad20848d834706c7f5a0",
+  "recordedAt": "2027-01-01T09:33:12.013Z"
+}

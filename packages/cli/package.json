@@ -276,6 +276,7 @@
     "@getkibi/plugin-builtin": "^1.0.1",
     "@getkibi/plugin-sdk": "^0.10.1",
     "@getkibi/plugin-search-hints": "^3.0.0",
+    "@getkibi/plugin-search-rerank": "^0.1.0",
     "@getkibi/swipl": "^1.2.0",
     "saxes": "^6.0.0",
     "ignore": "^5.3.0",

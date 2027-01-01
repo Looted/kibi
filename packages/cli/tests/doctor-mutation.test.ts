@@ -47,6 +47,7 @@ import type { HostPluginInstall } from "../src/plugins/host-plugin-install.js";
 import * as installCheck from "../src/plugins/plugin-install-check.js";
 import * as projectConfig from "../src/plugins/project-config.js";
 import * as languageNote from "../src/plugins/reference-language-suggestion.js";
+import * as pluginRegistry from "../src/plugins/registry.js";
 import * as swipl from "../src/prolog/swipl-resolver.js";
 import * as updateCheck from "../src/update-check.js";
 import * as telemetry from "../src/usage-telemetry.js";
@@ -245,6 +246,13 @@ function stubs() {
       {} as never,
     ),
     install: spyOn(installCheck, "pluginInstallProblems").mockReturnValue([]),
+    reranker: spyOn(pluginRegistry, "ensureCapabilityRegistry").mockReturnValue(
+      {
+        resolveSearchRerank: async () => ({
+          replace: { capability: { status: async () => ({ state: "ready" }) } },
+        }),
+      } as never,
+    ),
     language: spyOn(
       languageNote,
       "workspaceReferenceLanguageNote",
@@ -811,6 +819,7 @@ describe("doctor report", () => {
       ".kb/ manifest",
       "Kibi level",
       "Canonical storage",
+      "Search reranker",
       "Git repository",
       "Branch store",
       "Source quarantine",
@@ -957,6 +966,7 @@ describe("doctor report", () => {
       `✓ .kb/ manifest: schemaVersion ${LATEST_KB_SCHEMA_VERSION}`,
       "✓ Kibi level: test (default)",
       "✓ Canonical storage: Canonical .kb/ layout",
+      "✓ Search reranker: ready",
       "✓ Git repository: Found",
       "✓ Branch store: Compiled for main (g1)",
       "✓ Source quarantine: No source is quarantined",

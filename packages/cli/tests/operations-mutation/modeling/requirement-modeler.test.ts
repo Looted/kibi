@@ -368,6 +368,39 @@ describe("extractRequirementClaim from prose", () => {
     });
   });
 
+  test("routes >= 7 token unmatched polarity predicates to fallback", () => {
+    const text =
+      "Users must export every active report record before archiving.";
+    const result = extractRequirementClaim({
+      text,
+      source: "docs/data-retention.md",
+      confidence: 0.9,
+    });
+    expect(result.extractionMode).toBe("fallback");
+    expect(result.claim.confidence).toBe(0.69);
+    expect(result.extractionWarnings).toHaveLength(1);
+  });
+
+  test("keeps the polarity claim of a long expiry sentence", () => {
+    for (const [text, subjectKey, propertyKey] of [
+      [
+        "Session lifetime must expire after 30 minutes of idle time.",
+        "Session lifetime",
+        "expire after 30 minutes of idle time",
+      ],
+      [
+        "Sessions must automatically expire after 30 minutes of inactivity.",
+        "Sessions",
+        "automatically expire after 30 minutes of inactivity",
+      ],
+    ] as const) {
+      expect(
+        extractRequirementClaim({ text, source: "s.md" }).claim,
+        text,
+      ).toMatchObject({ subjectKey, propertyKey, operator: "polarity" });
+    }
+  });
+
   test("falls back to a review claim", () => {
     const result = extractRequirementClaim({
       text: "Plain note.",

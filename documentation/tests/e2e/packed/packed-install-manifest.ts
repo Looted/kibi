@@ -61,6 +61,7 @@ export function writePackedInstallManifest(
     "@getkibi/plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
     "@getkibi/plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
     "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
+    "@getkibi/plugin-search-rerank": `file:${tarballs["plugin-search-rerank"]}`,
     ...(options.includeCompleteInventory
       ? {
           "@getkibi/plugin-jev": `file:${tarballs["plugin-jev"]}`,
