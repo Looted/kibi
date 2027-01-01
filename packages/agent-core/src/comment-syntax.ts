@@ -265,11 +265,10 @@ const SHELL_PARAMETER = String.raw`\$\{(?:\\[^\n]|'[^'{}\n]*'|"[^"{}\\\x60$\n]*"
  * own, `depth` levels deep. Anything else in a `$( )` is refused.
  */
 function shellString(depth: number): string {
-  // rationale: at depth 0 the string takes no `$(`, and any stand-in for the
-  // missing alternative that begins no string reads the same.
   const command =
     depth === 0
-      ? // Stryker disable next-line StringLiteral
+      ? // rationale: at depth 0 no `$(` is taken, and any stand-in reads the same.
+        // Stryker disable next-line StringLiteral
         ""
       : String.raw`|\$\((?:[^()"'\x60#\\]|'[^']*'|\([^()"'\x60#\\]*\)|${shellString(depth - 1)})*\)`;
   return String.raw`"(?:\\[\s\S]|\$\{[^{}"'\x60]*\}${command}|(?!\$[({])[^"\\\x60])*"`;
