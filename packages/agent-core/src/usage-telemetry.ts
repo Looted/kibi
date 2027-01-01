@@ -554,10 +554,7 @@ function packedBuildCommit(file: string): string | null {
 export function readBuildCommit(
   moduleUrl: string | undefined = undefined,
 ): string | null {
-  const file =
-    moduleUrl === undefined
-      ? thisModuleFile()
-      : moduleFileFromUrl(() => moduleUrl);
+  const file = moduleFileFromUrl(() => moduleUrl ?? import.meta.url);
   if (file === undefined) return null;
   let commit = buildCommitCache.get(file);
   if (commit === undefined) {

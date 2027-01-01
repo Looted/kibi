@@ -14983,7 +14983,7 @@ function packedBuildCommit(file) {
   }
 }
 function readBuildCommit(moduleUrl = undefined) {
-  const file = moduleUrl === undefined ? thisModuleFile() : moduleFileFromUrl(() => moduleUrl);
+  const file = moduleFileFromUrl(() => moduleUrl ?? import.meta.url);
   if (file === undefined)
     return null;
   let commit = buildCommitCache.get(file);

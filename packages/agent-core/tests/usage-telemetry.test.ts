@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { appendHookUsage, finishHookTelemetry } from "../src/hook-usage-log";
 import {
@@ -690,8 +690,37 @@ describe("the commit Kibi was built from", () => {
       { name: "@getkibi/cli", kibiBuildCommit: "main" },
     ],
     ["a value that is no text", { name: "@getkibi/cli", kibiBuildCommit: 1 }],
+    [
+      "a number that reads as a commit",
+      { name: "@getkibi/cli", kibiBuildCommit: 1234567 },
+    ],
+    [
+      "a value with text before the commit",
+      { name: "@getkibi/cli", kibiBuildCommit: "xabc1234567" },
+    ],
+    [
+      "a value with text after the commit",
+      { name: "@getkibi/cli", kibiBuildCommit: "abc1234567y" },
+    ],
+    [
+      "a name that only contains the prefix",
+      { name: "not-kibi-x", kibiBuildCommit: commit },
+    ],
   ])("is null for %s", (_label, manifest) => {
     expect(readBuildCommit(packed(manifest))).toBeNull();
+  });
+
+  test("is read once for a module", () => {
+    const url = packed({ name: "@getkibi/cli", kibiBuildCommit: commit });
+    expect(readBuildCommit(url)).toBe(commit);
+    fs.writeFileSync(
+      path.join(path.dirname(fileURLToPath(url)), "..", "package.json"),
+      JSON.stringify({
+        name: "@getkibi/cli",
+        kibiBuildCommit: "b".repeat(40),
+      }),
+    );
+    expect(readBuildCommit(url)).toBe(commit);
   });
 
   test("is null without a manifest or a usable module URL", () => {

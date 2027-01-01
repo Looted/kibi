@@ -5,8 +5,8 @@
   "symbol": "readBuildCommit",
   "verdict": "holds",
   "testId": "TEST-kibi-anonymous-usage-telemetry",
-  "note": "Returns only a validated commit hash from a Kibi package manifest, or null.",
+  "note": "readBuildCommit still reads only the commit from the installed Kibi package manifest; the module URL fallback changed in form, not in what is read.",
   "statementHash": "sha256:957ce898e9c1a3d7eedcec2fb450fd1ec4cad26f10f2b61c0ee23e596b057850",
-  "codeHash": "sha256:5e0e530468bab180b066d5a6e1d4e4becb23525a86577abc4055a15915b21da0",
-  "recordedAt": "2026-12-31T23:42:07.247Z"
+  "codeHash": "sha256:de04a14fa25c3a8fceec15b5dbd596aeee3c30de567784757c64b0eeaa528a08",
+  "recordedAt": "2027-01-01T01:39:38.501Z"
 }
