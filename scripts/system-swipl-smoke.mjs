@@ -8,6 +8,11 @@
 // the packed kibi-mcp server over stdio and calls kb_status, kb_query and
 // kb_check. Commands run through the platform shell so npm, npx and git
 // resolve the way they do for a user (npm.cmd on Windows).
+//
+// On Windows it then runs the packed CLI in a Git repository from a process
+// whose PATH has no Git, as a terminal opened before Git was installed would:
+// once with the usual install folders, once when only the registry names the
+// install, and once when nothing does.
 import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -21,6 +26,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
 
 import { packedTarballs } from "./simulate-readme-quickstart.mjs";
 
@@ -185,6 +191,199 @@ function startMcp(command, args, { cwd, env, timeoutMs }) {
   };
 }
 
+/** Sets a variable whatever case Windows spelled its name in. */
+function setEnv(env, name, value) {
+  for (const key of Object.keys(env)) {
+    if (key.toUpperCase() === name.toUpperCase()) delete env[key];
+  }
+  if (value !== undefined) env[name] = value;
+}
+
+function getEnv(env, name) {
+  const key = Object.keys(env).find(
+    (entry) => entry.toUpperCase() === name.toUpperCase(),
+  );
+  return key === undefined ? undefined : env[key];
+}
+
+/** `env` with every PATH folder that holds a Git removed, and no GIT_*. */
+function withoutGit(env) {
+  const stripped = { ...env };
+  for (const key of Object.keys(stripped)) {
+    if (/^GIT_/i.test(key)) delete stripped[key];
+  }
+  setEnv(stripped, "KIBI_BRANCH", undefined);
+  const names = ["git", "git.exe", "git.com", "git.cmd", "git.bat"];
+  const kept = (getEnv(env, "PATH") ?? "")
+    .split(path.delimiter)
+    .filter((entry) => {
+      const dir = entry.replaceAll('"', "");
+      return (
+        dir !== "" && !names.some((name) => existsSync(path.join(dir, name)))
+      );
+    });
+  setEnv(stripped, "PATH", kept.join(path.delimiter));
+  return stripped;
+}
+
+/** Runs a program without a shell, which may not be on a stripped PATH. */
+function capture(file, args, { cwd, env }) {
+  const result = spawnSync(file, args, { cwd, env, encoding: "utf8" });
+  return {
+    status: result.status,
+    output: `${result.stdout ?? ""}${result.stderr ?? ""}${result.error?.message ?? ""}`,
+    stdout: result.stdout ?? "",
+  };
+}
+
+/**
+ * Windows only: Git is installed but not on the process's PATH, inside a Git
+ * repository. Returns the steps it completed.
+ */
+async function gitOffPath({ root, project, env, kibiBin }) {
+  const repo = path.join(root, "git-off-path");
+  const empty = path.join(root, "empty");
+  const branch = "feature/git-off-path";
+  mkdirSync(repo);
+  mkdirSync(empty);
+  const at = { cwd: repo, env };
+  const kibi = (args) =>
+    run(`kibi ${args}`, `node ${JSON.stringify(kibiBin)} ${args}`, at);
+  run("git init", `git init -q -b ${branch}`, at);
+  run(
+    "git commit",
+    'git -c user.name=smoke -c user.email=smoke@example.invalid commit -q --allow-empty -m "start"',
+    at,
+  );
+  try {
+    kibi("init");
+
+    const stripped = withoutGit(env);
+    const systemRoot = getEnv(env, "SystemRoot");
+    const system32 = path.join(systemRoot, "System32");
+    const where = capture(path.join(system32, "where.exe"), ["git"], {
+      cwd: repo,
+      env: stripped,
+    });
+    const registry = ["HKLM", "HKCU"]
+      .map((hive) => {
+        const key = `${hive}\\SOFTWARE\\GitForWindows`;
+        const query = capture(
+          path.join(system32, "reg.exe"),
+          ["query", key, "/v", "InstallPath"],
+          { env },
+        );
+        return `reg query ${key} (exit ${query.status}):\n${query.output.trim()}`;
+      })
+      .join("\n");
+    console.log(`\n$ where git    # stripped PATH, exit ${where.status}`);
+    show(where.output);
+    show(registry);
+
+    const { gitInstallLocations } = await import(
+      pathToFileURL(
+        path.join(
+          project,
+          "node_modules",
+          "@getkibi",
+          "agent-core",
+          "dist",
+          "git-executable.js",
+        ),
+      ).href
+    );
+    const diagnostics = (caseEnv) => {
+      const host = {
+        platform: process.platform,
+        env: new Proxy(caseEnv, {
+          get: (target, name) => getEnv(target, name),
+        }),
+        run: (file, args) => {
+          const result = capture(file, args, { env: caseEnv });
+          return result.status === 0 ? result.stdout : null;
+        },
+      };
+      const candidates = [...gitInstallLocations(host)].map(
+        (file) => `${existsSync(file) ? "found  " : "missing"} ${file}`,
+      );
+      return [
+        "candidate locations:",
+        ...candidates,
+        registry,
+        "stripped PATH:",
+        ...getEnv(caseEnv, "PATH").split(path.delimiter),
+      ].join("\n");
+    };
+    assert(
+      where.status === 1,
+      `\`where git\` still finds Git under the stripped PATH:\n${where.output}\n${diagnostics(stripped)}`,
+    );
+
+    const status = (label, caseEnv) => {
+      const result = capture(
+        process.execPath,
+        [kibiBin, "status", "--format", "json"],
+        { cwd: repo, env: caseEnv },
+      );
+      console.log(`\n$ kibi status    # ${label}, exit ${result.status}`);
+      show(result.output);
+      return result;
+    };
+    const expectBranch = (label, caseEnv) => {
+      const result = status(label, caseEnv);
+      let reported;
+      try {
+        reported = JSON.parse(result.stdout).branch;
+      } catch {
+        reported = undefined;
+      }
+      assert(
+        result.status === 0 &&
+          !result.output.includes("GIT_NOT_AVAILABLE") &&
+          reported === branch,
+        `kibi status (${label}) exited ${result.status} with branch ${reported}, expected ${branch}:\n${result.output}\n${diagnostics(caseEnv)}`,
+      );
+      console.log(`${label}: branch ${reported}`);
+    };
+
+    expectBranch("Git off PATH", stripped);
+
+    // The same lookup with the usual install folders pointing nowhere, so only
+    // the registry Git for Windows wrote can name the install.
+    const registryOnly = { ...stripped };
+    for (const name of [
+      "ProgramFiles",
+      "ProgramW6432",
+      "ProgramFiles(x86)",
+      "LOCALAPPDATA",
+      "USERPROFILE",
+    ]) {
+      setEnv(registryOnly, name, empty);
+    }
+    expectBranch("only the registry names Git", registryOnly);
+
+    // Without SystemRoot there is no reg.exe to ask either: the control that
+    // shows the runs above did not get Git from somewhere else.
+    const nowhere = { ...registryOnly };
+    setEnv(nowhere, "SystemRoot", empty);
+    const missing = status("no location names Git", nowhere);
+    assert(
+      missing.status !== 0 && missing.output.includes("GIT_NOT_AVAILABLE"),
+      `kibi status found a Git with every location hidden:\n${missing.output}\n${diagnostics(nowhere)}`,
+    );
+  } finally {
+    run("kibi engine stop", `node ${JSON.stringify(kibiBin)} engine stop`, {
+      ...at,
+      allowFailure: true,
+    });
+  }
+  return [
+    "Git off PATH: found in an install folder",
+    "Git off PATH: found through the registry",
+    "Git off PATH: reported when no location has it",
+  ];
+}
+
 /** Runs the whole smoke; returns the steps it completed. */
 async function smoke({ packagesDir, requireBundled = false }) {
   const env = { ...process.env };
@@ -321,6 +520,9 @@ async function smoke({ packagesDir, requireBundled = false }) {
       throw error;
     } finally {
       await mcp.close();
+    }
+    if (process.platform === "win32") {
+      completed.push(...(await gitOffPath({ root, project, env, kibiBin })));
     }
     return completed;
   } finally {
