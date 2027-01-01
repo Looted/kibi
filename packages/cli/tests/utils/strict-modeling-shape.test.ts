@@ -118,11 +118,20 @@ describe("stable ids", () => {
     const value = (v: SemanticClaim["value"]) =>
       buildStableRequirementIds(claim({ operator: "eq", value: v }))
         .normalizedValue;
-    expect(value("  Hello  World!! ")).toBe("hello_world");
+    expect(value("  Hello  World ")).toBe("hello_world");
+    // A value that loses a character carries a hash of exactly what was sent:
+    // the string, or the sorted, deduplicated members of a set.
+    const hash = (sent: string) =>
+      createHash("sha256").update(sent).digest("hex").slice(0, 12);
+    expect(value("  Hello  World!! ")).toBe(
+      `hello_world~${hash('"  Hello  World!! "')}`,
+    );
+    expect(value("^^")).toBe(`empty~${hash('"^^"')}`);
+    expect(value(["b+", "a", "b+"])).toBe(`a_b~${hash('["a","b+"]')}`);
     expect(value("a__b")).toBe("a_b");
     expect(value("v1.2-x")).toBe("v1.2-x");
     expect(value("_a_")).toBe("a");
-    expect(value("   ")).toBe("empty");
+    expect(value("   ")).toMatch(/^empty~/);
     expect(value(["b", "a", "b"])).toBe("a_b");
     expect(value(true)).toBe("true");
   });

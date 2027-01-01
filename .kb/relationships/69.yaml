@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-603d27c639a5
+  - type: implements
+    from: SYM-strict-modeling-normalize-stable-value
+    to: REQ-modeled-claim-values-differ-only-symbols
+    created_at: 2027-01-01T09:49:36.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2acdc304ca4b
+  - type: covered_by
+    from: SYM-strict-modeling-normalize-stable-value
+    to: TEST-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:52:17.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69b8bb136d86

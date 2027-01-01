@@ -365,25 +365,35 @@ export function normalizeSourceKey(value: string): string {
   return normalized;
 }
 
+/**
+ * The value's part of a claim's stable key. Lowercasing and turning spaces and
+ * underscores into one "_" is all an ordinary value needs. Any other character
+ * is lost in that step ("a+b" and "a*b" both read "a_b", "^^" reads empty), so
+ * such a value also carries a hash of exactly what was sent. "~" never comes
+ * out of the normalization, so a hashed token cannot equal an ordinary one.
+ */
 function normalizeStableValue(
   value: string | number | boolean | readonly string[],
 ): string {
-  if (Array.isArray(value))
-    return normalizeStableValue(
-      [...new Set(value as readonly string[])].sort().join("|"),
-    );
-  if (typeof value === "string") {
-    // "_" is kept by the class, so runs of it collapse in a separate step.
-    const normalized = value
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, "_")
-      .replace(/_+/g, "_")
-      .replace(/^_|_$/g, "");
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
 
-    return normalized || "empty";
-  }
+  const members =
+    typeof value === "string" ? [value] : [...new Set(value)].sort();
+  // "_" is kept by the class, so runs of it collapse in a separate step.
+  const normalized = members
+    .join("|")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
 
-  return String(value);
+  const lossless = members.every((member) => /^[A-Za-z0-9._ -]*$/.test(member));
+  if (lossless && normalized) return normalized;
+
+  const exact = JSON.stringify(typeof value === "string" ? value : members);
+  const digest = createHash("sha256").update(exact).digest("hex");
+  return `${normalized || "empty"}~${digest.substring(0, 12)}`;
 }
 
 function normalizeStatement(statement: string): string {

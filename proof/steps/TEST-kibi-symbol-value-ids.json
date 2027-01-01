@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-symbol-value-ids",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/utils/strict-modeling.test.ts",
+      "-t",
+      "differ only in symbols|loses nothing"
+    ]
+  ]
+}

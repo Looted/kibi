@@ -79462,3 +79462,28 @@ symbols:
         target: TEST-kibi-case-fact-title
       - type: implements
         target: REQ-case-fact-repair-plan-drafts-titled
+  - id: SYM-strict-modeling-normalize-stable-value
+    title: normalizeStableValue
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T09:49:33.400Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-symbol-value-ids
+      - type: implements
+        target: REQ-modeled-claim-values-differ-only-symbols
+  - id: SYM-test-kibi-symbol-value-ids
+    title: values that differ only in symbols get different ids
+    status: active
+    sourceFile: packages/cli/tests/utils/strict-modeling.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T09:52:05.755Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-symbol-value-ids

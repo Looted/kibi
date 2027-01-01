@@ -17,6 +17,7 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   type SemanticClaim,
   buildStableRequirementIds,
@@ -69,6 +70,52 @@ describe("strict-modeling", () => {
       "customer.data_retention",
     );
     expect(normalizePropertyKey("Retention Years")).toBe("retention_years");
+  });
+
+  test("values that differ only in symbols get different ids", () => {
+    const ids = (value: string | readonly string[]) =>
+      buildStableRequirementIds({ ...CUSTOMER_RETENTION_CLAIM, value });
+
+    const symbolValues: Array<string | string[]> = [
+      "^^",
+      "**",
+      "->",
+      "-",
+      "a+b",
+      "a*b",
+      ["^^"],
+      ["a|b"],
+      ["a", "b"],
+      "   ",
+      "",
+    ];
+    const minted = symbolValues.map((value) => ids(value).propertyFactId);
+    expect(new Set(minted).size).toBe(symbolValues.length);
+
+    expect(ids("^^").normalizedValue).toMatch(/^empty~[0-9a-f]{12}$/);
+    expect(ids("   ").normalizedValue).toMatch(/^empty~[0-9a-f]{12}$/);
+    expect(ids("a+b").normalizedValue).toMatch(/^a_b~[0-9a-f]{12}$/);
+    expect(ids(["b", "a+", "b"])).toEqual(ids(["a+", "b"]));
+
+    // The hash is of exactly what was sent: a string, or the set's members.
+    const hash = (sent: string) =>
+      createHash("sha256").update(sent).digest("hex").slice(0, 12);
+    expect(ids("a+b").normalizedValue).toBe(`a_b~${hash('"a+b"')}`);
+    expect(ids(["b+", "a", "b+"]).normalizedValue).toBe(
+      `a_b~${hash('["a","b+"]')}`,
+    );
+  });
+
+  test("a value that loses nothing keeps its token", () => {
+    const token = (value: string | number | boolean | readonly string[]) =>
+      buildStableRequirementIds({ ...CUSTOMER_RETENTION_CLAIM, value })
+        .normalizedValue;
+
+    expect(token(" Read Only__mode ")).toBe("read_only_mode");
+    expect(token("v1.2-rc")).toBe("v1.2-rc");
+    expect(token(["b", "a"])).toBe("a_b");
+    expect(token(7)).toBe("7");
+    expect(token(false)).toBe("false");
   });
 
   test("builds stable deterministic ids from a semantic claim", () => {
@@ -307,7 +354,7 @@ describe("strict-modeling leftover operators and guards", () => {
     );
     expect(
       buildStableRequirementIds(claim({ value: "  " })).normalizedValue,
-    ).toBe("empty");
+    ).toMatch(/^empty~/);
     expect(() =>
       buildStrictWriteSet({ claim: claim(), statement: "   " }),
     ).toThrow(/non-empty prose/);
