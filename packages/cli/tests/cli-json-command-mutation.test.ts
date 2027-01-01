@@ -262,7 +262,9 @@ describe("runJsonInvocation search trace", () => {
         operationName: operationName as JsonInvocation["operationName"],
       }),
     );
-    return calls.executed[0]?.[2] as { searchTrace?: unknown };
+    return (calls.executed[0] as unknown[] | undefined)?.[2] as {
+      searchTrace?: unknown;
+    };
   };
 
   test("a diagnostic search traces into the row it appends", async () => {
