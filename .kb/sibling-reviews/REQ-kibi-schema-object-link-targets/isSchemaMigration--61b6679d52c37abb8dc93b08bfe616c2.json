@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-targets",
+  "sourceFile": "packages/cli/src/plugins/schema-sources.ts",
+  "symbol": "isSchemaMigration",
+  "verdict": "holds",
+  "testId": "TEST-kibi-schema-object-link",
+  "note": "A file an entry runs is recognised, so its object names are looked up in the schema.",
+  "statementHash": "sha256:09185dd61f68bfc6041d0ba40707c6c2490f83136501a9c11652a85cbfb86d9f",
+  "codeHash": "sha256:9f2dec60636b1b67b083c0b9e208b0378e66ae6ab3b9887a06c84d5a4a70410f",
+  "recordedAt": "2026-12-31T15:37:48.558Z"
+}

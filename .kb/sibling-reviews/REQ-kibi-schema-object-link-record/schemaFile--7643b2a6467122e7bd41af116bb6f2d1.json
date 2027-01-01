@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-object-link-record",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "schemaFile",
+  "verdict": "not_applicable",
+  "note": "It only reads the schema of the named migration and refuses an unreadable one; it chooses no symbol record.",
+  "statementHash": "sha256:ed2425a29145cabaca905cc86529e3dfb7ff181e8c69795011217ecb3c12c147",
+  "codeHash": "sha256:60581ac10ba3a8cc4db4558853017058a01df0d37d02e3b1fb0da1526fe33d0f",
+  "recordedAt": "2026-12-31T17:58:02.783Z"
+}

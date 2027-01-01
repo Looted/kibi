@@ -7,6 +7,6 @@
   "testId": "TEST-upsert-derives-fact-keys",
   "note": "Where a handler offers a source file it names it relative to the workspace, and a path a planned link cannot wait for becomes a placeholder.",
   "statementHash": "sha256:b59423825a6b4d2aec3abc9715364ec932d7a0816b1260414be922a86963adcb",
-  "codeHash": "sha256:f22ad09e2d23e7cc5acc028471a4aa7123d08a810f157e1cce8c117cc3dc8551",
-  "recordedAt": "2026-12-31T09:39:06.991Z"
+  "codeHash": "sha256:b232dbaf5c6c85628be1eab9dd227b8687df30aca1226fa308411e85747ebd37",
+  "recordedAt": "2026-12-31T20:55:21.390Z"
 }

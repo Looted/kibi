@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-modeling-stays-upsert",
+  "sourceFile": "packages/cli/src/operations/mutation/schema-links.ts",
+  "symbol": "objectNames",
+  "verdict": "not_applicable",
+  "note": "It only orders a schema's object names for a list; it decides no record shape, capture, duplicate, modeling or reason handling.",
+  "statementHash": "sha256:01497b2fa192471252c97766fb0662cf31976fe21dae05e4cbf30ec2848e0216",
+  "codeHash": "sha256:c783802891b8dd86b4f50b39e5200042c8b2541802369e31fe1dab51a4e6972e",
+  "recordedAt": "2026-12-31T23:08:26.238Z"
+}
