@@ -706,6 +706,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ce38a16af73
+  - type: implements
+    from: SYM-decision-guard-awaits-person
+    to: REQ-contradiction-question-reaches-person
+    created_at: 2026-12-29T11:19:24.963Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-610c2edd59e4
+  - type: covered_by
+    from: SYM-decision-guard-awaits-person
+    to: TEST-contradiction-question-reaches-person
+    created_at: 2026-12-29T11:25:10.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-816bc8af8a41
   - type: executable_for
     from: SYM-test-kibi-staged-manifest-layout
     to: TEST-kibi-staged-manifest-layout
@@ -848,11 +862,11 @@ relationships:
     id: rel-ef9ee277797a
   - type: implements
     from: SYM-cli-firm-edit-requirement-statement
-    to: REQ-kibi-staged-firm-edit-gate-imports
-    created_at: 2026-12-31T22:08:37.025Z
+    to: REQ-kibi-staged-firm-edit-gate-v4
+    created_at: 2026-12-31T18:24:50.564Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-eb71d156ab38
+    id: rel-fc15c80ff5cd
   - type: covered_by
     from: SYM-implemented-by-same-declaration-file
     to: TEST-kibi-schema-object-link

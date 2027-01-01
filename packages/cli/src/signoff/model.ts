@@ -209,6 +209,21 @@ export type SignoffAssumption = Readonly<{
   reverse: string;
 }>;
 
+/** Code the agent recorded as contradicting a firm requirement. */
+export type SignoffContradiction = Readonly<{
+  requirement: string;
+  /** `symbol in file` of the contradicting code. */
+  code: string;
+  /** What in that code contradicts which part of the statement. */
+  note: string;
+  /** The commit behind that code, when Git says. */
+  behaviourCommit?: string;
+  /** What the agent asks the person, when it recorded a question. */
+  question?: string;
+  /** How the person settles it. */
+  confirm: string;
+}>;
+
 export type SignoffSummary = Readonly<{
   version: typeof SIGNOFF_VERSION;
   kind: "summary";
@@ -218,6 +233,11 @@ export type SignoffSummary = Readonly<{
   level: SignoffLevel;
   /** The open assumptions, listed before anything else; absent with none. */
   assumptions?: readonly SignoffAssumption[];
+  /**
+   * The open code contradictions no assumption covers, listed right after
+   * the assumptions; absent with none.
+   */
+  contradictions?: readonly SignoffContradiction[];
   /**
    * The must requirements an agent wrote that code implements and no person
    * approved within the grace period; absent with none.

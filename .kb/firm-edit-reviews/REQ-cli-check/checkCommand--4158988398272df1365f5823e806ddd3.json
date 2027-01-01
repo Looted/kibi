@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Adds one staged-path rule on added or retitled entities; it reports violations and exits non-zero like the other staged rules. Rule selection, the full-KB path and staged focus are unchanged.",
+  "note": "checkCommand still runs validation rules and staged checks; the merged body adds a staged title check that exits non-zero with a message per violation (zero only on dry run) and passes a contradicted-code note to the staged firm-edit review.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:2a2f9a9651b16f259fcc437b587c4def908056771ea852bd10a33b7498efb87f",
-  "startLine": 1084,
-  "endLine": 2507,
-  "codeLines": 1326,
-  "recordedAt": "2026-12-31T22:25:44.223Z"
+  "codeHash": "sha256:925c0551bd084affedbe737e9e2c6fc97ef97cdc774e99c6b7dda5c35615bb18",
+  "importsHash": "sha256:817edbfc55320f0be8238196aec047349b5b7e908c2cdf60403d3d5a81789a87",
+  "startLine": 1085,
+  "endLine": 2510,
+  "codeLines": 1330,
+  "recordedAt": "2027-01-01T10:38:53.042Z"
 }

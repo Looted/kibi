@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/agent-core/src/declaration-text.ts",
+  "symbol": "perlOrPrologByContent",
+  "verdict": "not_applicable",
+  "note": "perlOrPrologByContent: it writes no receipts and returns no commit gate verdict.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:5415892ac42b7e807aa2548a1f464e8c61f1ea0fc7c61db8dfdc4cf3f5e70266",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

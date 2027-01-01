@@ -3,7 +3,6 @@ import {
   codeLines,
   normalizeDeclarationText,
   plainCommentLanguage,
-  plainLineComment,
 } from "../src/declaration-text.js";
 import {
   firmEditCode,
@@ -11,6 +10,10 @@ import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "../src/firm-edit-review.js";
+
+/** Whether a line comment alone in a file is taken out as plain. */
+const plainLineComment = (comment: string) =>
+  codeLines(comment, "javascript")?.stripped[0] === null;
 
 describe("plainLineComment", () => {
   test("prose comments are plain", () => {
@@ -73,12 +76,12 @@ describe("plainLineComment", () => {
 });
 
 describe("plainCommentLanguage", () => {
-  test("covers the JS and TS extensions only", () => {
+  test("covers the JS and TS extensions", () => {
     for (const file of ["a.ts", "a.tsx", "a.mts", "a.cts", "src/A.TS"])
       expect(plainCommentLanguage(file)).toBe("typescript");
     for (const file of ["a.js", "a.jsx", "a.mjs", "a.cjs", "x/y.JS"])
       expect(plainCommentLanguage(file)).toBe("javascript");
-    for (const file of ["a.py", "a", ".ts", "a.d", "dir.ts/file", "a.json"])
+    for (const file of ["a.pro", "a", ".ts", "a.d", "dir.ts/file", "a.json"])
       expect(plainCommentLanguage(file)).toBeUndefined();
   });
 });
@@ -101,7 +104,7 @@ describe("codeLines", () => {
     expect(model?.stripped).toEqual([
       "const a = 1;",
       null,
-      "/* block */",
+      null,
       "/** doc */",
       "// @ts-expect-error",
       "const b = 2; // TODO: x",
@@ -288,7 +291,10 @@ describe("plainCommentOnlyEdit", () => {
       plainCommentOnlyEdit(own(base), own(base.replace("// a", "// a: b"))),
     ).toBe(false);
     expect(
-      plainCommentOnlyEdit(own(base), own(base.replace("  // a", "  /* a */"))),
+      plainCommentOnlyEdit(
+        own(base),
+        own(base.replace("  // a", "  /** a */")),
+      ),
     ).toBe(false);
     expect(plainCommentOnlyEdit(own(base), own(`${base}  `))).toBe(false);
     expect(
@@ -312,9 +318,9 @@ describe("plainCommentOnlyEdit", () => {
     expect(outer?.asWritten).toBe("class A {\n}");
   });
 
-  test("has no own code for another language, an unreadable file or a bad span", () => {
+  test("has no own code for a file read whole, an unreadable one or a bad span", () => {
     expect(
-      firmEditOwnCode("a", { startLine: 1, endLine: 1 }, [], "a.py"),
+      firmEditOwnCode("a", { startLine: 1, endLine: 1 }, [], "a.css"),
     ).toBeUndefined();
     expect(
       firmEditOwnCode("a'", { startLine: 1, endLine: 1 }, [], "a.ts"),

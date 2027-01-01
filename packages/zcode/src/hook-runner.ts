@@ -17,6 +17,7 @@ import {
   claimCaptureReminder,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -880,40 +881,40 @@ export async function runHook(
         // A recorded requirement also marks the KB as recorded, so this never
         // claims the signoff reminder in a Stop that shows the capture one.
         const signoff = claimStopDecisionNote(session, workspace.root);
-        if (
-          capture !== undefined ||
-          signoff !== undefined ||
+        const reminders = [
+          capture,
+          signoff,
           uncheckedSourcePaths.length > 0
-        ) {
+            ? impactCheckReminder(uncheckedSourcePaths)
+            : undefined,
+        ].filter((part): part is string => part !== undefined);
+        const freshnessPaths = state.dirtyPaths.filter(
+          (dirtyPath) => !isSourceImpactRelevantPath(dirtyPath),
+        );
+        const fresh = reminders.length === 0 && freshnessPaths.length > 0;
+        if (fresh) reminders.push(freshnessReminder(freshnessPaths));
+        // What only the person can decide is said first.
+        const waiting = claimWaitingNote(
+          session,
+          workspace.root,
+          reminders.length > 0,
+        );
+        if (waiting !== undefined || reminders.length > 0) {
           clearRemindedPaths(stateDir, uncheckedSourcePaths);
           trace.action =
             capture !== undefined
               ? "stop_capture_reminder"
-              : signoff !== undefined
+              : signoff !== undefined || waiting !== undefined
                 ? "stop_signoff_reminder"
-                : "stop_reminder";
+                : fresh
+                  ? "stop_freshness_reminder"
+                  : "stop_reminder";
           return contextResult(
             input.event,
-            [
-              capture,
-              signoff,
-              uncheckedSourcePaths.length > 0
-                ? impactCheckReminder(uncheckedSourcePaths)
-                : undefined,
-            ]
+            [waiting, ...reminders]
               .filter((part): part is string => part !== undefined)
               .join("\n"),
           );
-        }
-
-        const freshnessPaths = state.dirtyPaths.filter(
-          (dirtyPath) => !isSourceImpactRelevantPath(dirtyPath),
-        );
-
-        if (freshnessPaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_freshness_reminder";
-          return contextResult(input.event, freshnessReminder(freshnessPaths));
         }
 
         // Every dirty path left here is an impact-checked source path, so

@@ -45,6 +45,7 @@ import {
 } from "@getkibi/agent-core/code-drift";
 import {
   claimStopDecisionNote,
+  claimWaitingNote,
   markDecisionFlag,
 } from "@getkibi/agent-core/decision-guard";
 import {
@@ -316,7 +317,7 @@ describe("an assumption, start to finish", () => {
       stateDir: path.join(root, ".kb/recovery/state"),
       sessionId: "s",
     };
-    expect(claimStopDecisionNote(session, root)).toContain(QUESTION);
+    expect(claimWaitingNote(session, root)).toContain(QUESTION);
     const errors = spyOn(console, "error").mockImplementation(() => {});
     const cwd = process.cwd();
     process.chdir(root);
@@ -350,7 +351,7 @@ describe("an assumption, start to finish", () => {
       stateDir: path.join(root, ".kb/recovery/state"),
       sessionId: "t",
     };
-    expect(claimStopDecisionNote(session, root)).toContain(
+    expect(claimWaitingNote(session, root)).toContain(
       "recorded as contradicting",
     );
   }, 120_000);
@@ -705,21 +706,46 @@ describe("what an assumption is recorded against", () => {
       }),
     );
 
+  test("a recorded contradiction of code in no commit asks for the commit", async () => {
+    const symbols = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
+    write("src/new.ts", SERVE("attachment"));
+    write(
+      ".kb/symbols.yaml",
+      symbols.replace("sourceFile: src/serve.ts", "sourceFile: src/new.ts"),
+    );
+    writeContradiction("src/new.ts", "serveDocument");
+    const said = await review({ ...assumed, sourceFile: "src/new.ts" });
+    rmSync(path.join(root, "src/new.ts"));
+    rmSync(
+      path.join(
+        root,
+        codeContradictionPath(ID, "src/new.ts", "serveDocument") as string,
+      ),
+    );
+    write(".kb/symbols.yaml", symbols);
+    expect(said).toContain("is in no commit yet");
+    expect(said).not.toContain("no contradiction is recorded");
+  }, 120_000);
+
   const OTHER = "export function other(): number {\n  return 1;\n}\n";
 
   test("only an open contradiction of this code is reason for an assumption", async () => {
     changeAfterRecord();
-    writeContradiction("src/serve.ts", "other");
-    writeContradiction("src/other.ts", "serveDocument");
+    writeContradiction("src/serve.ts", "other", {
+      behaviourCommit: "abc1234",
+    });
+    writeContradiction("src/other.ts", "serveDocument", {
+      behaviourCommit: "abc1234",
+    });
     writeContradiction("src/serve.ts", "serveDocument", {
       confirmed: { quote: "It holds.", recordedAt: "2026-01-02" },
     });
     expect(await review(assumed)).toContain("Nothing sets");
   }, 120_000);
 
-  test("a contradiction assumption takes its commit from the contradicted lines", async () => {
+  test("a contradiction assumption takes the commit before the rule for its lines", async () => {
     write("src/serve.ts", `${SERVE("attachment; document")}${OTHER}`);
-    const changed = commit("fix: say the attachment is a document");
+    commit("fix: say the attachment is a document");
     write(
       "src/serve.ts",
       `${SERVE("attachment; document")}${OTHER.replace("1", '"document"')}`,
@@ -727,7 +753,7 @@ describe("what an assumption is recorded against", () => {
     commit("fix: return the document");
     writeContradiction("src/serve.ts", "serveDocument");
     expect(await review(assumed)).toContain("assumptions");
-    expect(openAssumptions(root)[0]?.behaviourCommit).toBe(changed);
+    expect(openAssumptions(root)[0]?.behaviourCommit).toBe(attachmentCommit);
   }, 120_000);
 
   test("an assumption already made keeps the commit's subject", async () => {

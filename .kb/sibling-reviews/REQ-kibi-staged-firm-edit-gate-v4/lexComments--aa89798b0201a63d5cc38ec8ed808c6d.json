@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "lexComments",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-comment-only",
+  "note": "It only locates comments, stepping over literals and refusing files it cannot vouch for; only a type export and a rationale comment changed since the last judgement.",
+  "statementHash": "sha256:d473541a35d6e553542efe64ac4edccd1233d6ce1d9e5c78806f243386e36ef0",
+  "codeHash": "sha256:67c0a263273cdcc68caf37ddd63921368dca2303b55e6c6fc8490eb15f462736",
+  "recordedAt": "2027-01-01T06:08:43.566Z"
+}

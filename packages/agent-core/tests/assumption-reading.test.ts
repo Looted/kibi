@@ -21,6 +21,7 @@ import {
 } from "../src/code-drift.js";
 import {
   claimStopDecisionNote,
+  claimWaitingNote,
   markDecisionFlag,
 } from "../src/decision-guard.js";
 import { firmEditStatementHash } from "../src/firm-edit-review.js";
@@ -156,7 +157,7 @@ describe("the stop while a choice is open", () => {
         recordedAt: "2026-01-01",
       }),
     );
-    expect(claimStopDecisionNote(session("a"), root)).toContain(
+    expect(claimWaitingNote(session("a"), root)).toContain(
       "recorded as contradicting it",
     );
     // An assumption about something else of the requirement does not answer it.
@@ -168,7 +169,7 @@ describe("the stop while a choice is open", () => {
       other.symbol,
     ) as string;
     write(otherFile, serializeAssumption(other));
-    const both = claimStopDecisionNote(session("other"), root);
+    const both = claimWaitingNote(session("other"), root);
     expect(both).toContain("Widen it?");
     expect(both).toContain(`${ID}: the code is recorded as contradicting it`);
     rmSync(path.join(root, otherFile));
@@ -181,10 +182,10 @@ describe("the stop while a choice is open", () => {
       ) as string,
       serializeAssumption(record),
     );
-    const answered = claimStopDecisionNote(session("b"), root);
+    const answered = claimWaitingNote(session("b"), root);
     expect(answered).toContain("Stay attachments?");
     expect(answered).not.toContain("recorded as contradicting");
-    expect(claimStopDecisionNote(session("b"), root)).toBeUndefined();
+    expect(claimWaitingNote(session("b"), root)).toBeUndefined();
   });
 
   test("a whole code contradiction assumption is read", () => {

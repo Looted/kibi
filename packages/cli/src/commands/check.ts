@@ -17,6 +17,7 @@
 */
 
 import * as path from "node:path";
+import { contradictedCodeNote } from "@getkibi/agent-core/code-drift";
 import { stagedGeneratedPaths } from "@getkibi/agent-core/generated-sources";
 import {
   type KibiLevel,
@@ -2056,6 +2057,8 @@ export async function checkCommand(
                 readTreeFile(snapshot.headTree)(receiptPath) ?? undefined,
               readContradictions: () =>
                 treeCodeContradictions(snapshot.readGit, snapshot.headTree),
+              contradictedCodeNote: (record) =>
+                contradictedCodeNote(process.cwd(), record),
               readAssumptions: () =>
                 treeAssumptions(snapshot.readGit, snapshot.headTree),
               hasUnstagedChanges: (file) => {

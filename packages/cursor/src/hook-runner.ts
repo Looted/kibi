@@ -18,6 +18,7 @@ import {
   claimCaptureReminder,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -959,13 +960,17 @@ export async function runHook(
         // never coincides with the capture request above.
         const signoff = claimStopDecisionNote(session, cwd);
         const reminder = stopFollowupMessage(state);
-        const followupMessage = [capture, signoff, reminder]
-          .filter((part): part is string => part !== undefined)
-          .join("\n");
+        const parts = [capture, signoff, reminder].filter(
+          (part): part is string => part !== undefined,
+        );
+        // What only the person can decide is said first.
+        const waiting = claimWaitingNote(session, cwd, parts.length > 0);
+        if (waiting !== undefined) parts.unshift(waiting);
+        const followupMessage = parts.join("\n");
         if (followupMessage) {
           trace.action = capture
             ? "stop_capture_reminder"
-            : signoff
+            : signoff || waiting
               ? "stop_signoff_reminder"
               : "stop_reminder";
           const unnamed = unnamedSourcePaths(state);

@@ -13,7 +13,9 @@ import { shellKibiChecks } from "@getkibi/agent-core/bash-command";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
 import {
   type DecisionSession,
+  awaitsPerson,
   claimGuardedChangeNotice,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -215,6 +217,8 @@ export interface YieldedExec {
 export interface Reminder {
   readonly text: string;
   readonly files: readonly string[];
+  /** The reminder holds a choice only the person can make. */
+  readonly waiting?: boolean;
 }
 
 export interface PendingCall {
@@ -742,10 +746,19 @@ export function remindBeforeFinalize(
   const reminders: string[] = [];
   for (const [root, { engine }] of session.projects) {
     const files = engine.stateStore.getUncheckedEdits();
-    const advisory = engine.onStop().advisory;
+    const unchecked = engine.onStop().advisory;
+    // What only the person can decide is said first.
+    const waiting = kbSchemaHookGate(root, "other").refused
+      ? undefined
+      : claimWaitingNote(decisionSession(engine), root, Boolean(unchecked));
+    const advisory = [waiting, unchecked].filter(Boolean).join("\n");
     if (!advisory) continue;
     const text = `In ${root} (pass ${KIBI_WORKSPACE_ARGUMENT}: ${JSON.stringify(root)}): ${advisory}`;
-    session.owed.set(root, { text, files });
+    session.owed.set(root, {
+      text,
+      files,
+      ...(waiting === undefined ? {} : { waiting: true }),
+    });
     reminders.push(text);
   }
   if (reminders.length === 0) return undefined;
@@ -764,10 +777,12 @@ export function remindAtNextPrompt(
 ): PromptResult | undefined {
   const session = state.sessions.get(sessionKeyOf(context));
   if (!session) return undefined;
-  const still = [...session.owed].filter(([root, { files }]) =>
-    projectFor(state, session, root)
-      .engine.stateStore.getUncheckedEdits()
-      .some((file) => files.includes(file)),
+  const still = [...session.owed].filter(
+    ([root, { files, waiting }]) =>
+      (waiting === true && awaitsPerson(root)) ||
+      projectFor(state, session, root)
+        .engine.stateStore.getUncheckedEdits()
+        .some((file) => files.includes(file)),
   );
   session.owed.clear();
   if (still.length === 0) return undefined;
