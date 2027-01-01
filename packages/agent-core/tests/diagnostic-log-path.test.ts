@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -164,6 +164,9 @@ describe("diagnostic log path", () => {
     const file = path.join(workspace, "made", "run.log");
     appendDiagnosticLine(file, "a\n", {});
     expect(fs.readFileSync(file, "utf8")).toBe("a\n");
+    // The folder being there already is no failure.
+    appendDiagnosticLine(file, "again\n", {});
+    expect(fs.readFileSync(file, "utf8")).toBe("a\nagain\n");
     // A directory where the file should be refuses the write.
     const directory = path.join(workspace, "made");
     expect(() => appendDiagnosticLine(directory, "b\n", {})).toThrow();
@@ -207,8 +210,71 @@ describe("a run another process already started", () => {
   });
 
   test("is not joined by a marker that names anything else", () => {
-    const { folder, file } = started("../../elsewhere.log");
-    expect(path.dirname(file)).toBe(folder);
+    for (const held of [
+      "../../elsewhere.log",
+      "x20260101T000000Z-app-0123abcd.log",
+      "20260101T000000Z-app-0123abcd.log.bak",
+    ]) {
+      const { folder, file } = started(held);
+      expect(path.dirname(file)).toBe(folder);
+      expect(path.basename(file)).toMatch(RUN_FILE);
+      expect(path.basename(file)).not.toBe(held);
+    }
+  });
+
+  test("is joined although its own draft is already gone", () => {
+    const held = "20260101T000000Z-app-0123abcd.log";
+    // The draft disappears before the link fails, as a temporary directory
+    // being cleared would make it.
+    const link = spyOn(fs, "linkSync").mockImplementation((draft) => {
+      fs.rmSync(draft);
+      throw new Error("EEXIST");
+    });
+    try {
+      const { folder, file } = started(held);
+      expect(file).toBe(path.join(folder, held));
+    } finally {
+      link.mockRestore();
+    }
+  });
+});
+
+describe("a new run", () => {
+  test("keeps forty characters of the checkout's name", () => {
+    const workspace = path.join(temporary(), "a".repeat(60));
+    fs.mkdirSync(workspace);
+    const file = resolveDiagnosticUsageLogPath(workspace, {
+      KIBI_DIAGNOSTIC_DIR: temporary(),
+    });
+    expect(path.basename(file)).toMatch(/Z-a{40}-[0-9a-f]{8}\.log$/);
+  });
+
+  test("publishes no marker over a draft that is already there", () => {
+    process.env.TMPDIR = temporary();
+    const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
+    const write = fs.writeFileSync;
+    const drafts: string[] = [];
+    const spy = spyOn(fs, "writeFileSync").mockImplementation(((
+      ...args: Parameters<typeof fs.writeFileSync>
+    ) => {
+      const [target] = args;
+      drafts.push(path.basename(String(target)));
+      write(target, "held by someone else");
+      write(...args);
+    }) as typeof fs.writeFileSync);
+    let file: string;
+    try {
+      file = resolveDiagnosticUsageLogPath(temporary(), {
+        KIBI_DIAGNOSTIC_DIR: temporary(),
+      });
+    } finally {
+      spy.mockRestore();
+    }
     expect(path.basename(file)).toMatch(RUN_FILE);
+    // The other writer's file is neither overwritten nor linked as the marker.
+    expect(fs.readdirSync(markers)).toEqual(drafts);
+    expect(fs.readFileSync(path.join(markers, drafts[0] ?? ""), "utf8")).toBe(
+      "held by someone else",
+    );
   });
 });

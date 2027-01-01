@@ -139,3 +139,25 @@ describe("diagnostic usage rows, exact", () => {
     expect(rows.map((row) => row.prolog_pid)).toStrictEqual([0, 0]);
   });
 });
+
+describe("search fields of a usage row", () => {
+  const written = async (toolName: string) => {
+    const { runtime: tools, rows } = runtime(1);
+    const input = {
+      ...base,
+      runtime: tools,
+      toolName,
+      startedAt,
+      searchTrace: { normalizedQuery: "asked words" },
+    };
+    await appendDiagnosticSuccessUsage({ ...input, result: {} });
+    return rows[0] as Record<string, unknown>;
+  };
+
+  test("are written for kb_search only", async () => {
+    expect((await written("kb_search")).search_inputs).toMatchObject({
+      normalized_query: "asked words",
+    });
+    expect(await written("kb_query")).not.toHaveProperty("search_inputs");
+  });
+});
