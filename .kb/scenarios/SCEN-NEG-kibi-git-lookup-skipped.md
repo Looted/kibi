@@ -12,4 +12,4 @@ origin:
 id: SCEN-NEG-kibi-git-lookup-skipped
 type: scenario
 ---
-Given an installed Git whose folder is not on PATH, where Kibi would call Git missing without looking in the install locations, when a Kibi command runs in a repository, then Kibi rejects that answer: it uses the installed Git, and refuses with GIT_NOT_AVAILABLE only when none is found.
+Given an installed Git whose folder is not on PATH, where Kibi would call Git missing without looking in the install locations, when a Kibi command runs in a repository, then Kibi rejects that answer: it uses the installed Git, and treats Git as missing only when none is found.

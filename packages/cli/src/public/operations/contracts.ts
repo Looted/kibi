@@ -497,6 +497,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     bootstrap: recordValue,
     sessionBrief: stringValue,
     versionControl: recordValue,
+    notChecked: recordArray,
     pluginOffers: recordArray,
   }),
   kb_find_gaps: objectData({
@@ -871,6 +872,11 @@ const BASE_DATA_SCHEMAS: Readonly<
         migrationPlanSummary: recordValue,
         omittedViolations: recordValue,
         violationGroups: recordArray,
+        notChecked: {
+          ...recordArray,
+          description:
+            "Present when no git executable can be found: the checks that were not run. Never report them as passed.",
+        },
         truncated: { const: true },
         truncation: recordValue,
         changed: {

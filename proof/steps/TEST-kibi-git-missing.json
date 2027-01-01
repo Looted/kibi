@@ -1,0 +1,1 @@
+{"test_id":"TEST-kibi-git-missing","steps":[["bun","test","--timeout","600000","./packages/agent-core/tests/git-index.test.ts","./packages/agent-core/tests/git-repository-files.test.ts","./packages/cli/tests/consumer/git-missing.test.ts"]]}

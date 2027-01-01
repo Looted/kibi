@@ -1,3 +1,9 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
@@ -15,12 +21,10 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
-import process from "node:process";
-import { fileURLToPath } from "node:url";
+import {
+  gitMissingIn,
+  locateRepository,
+} from "@getkibi/agent-core/git-repository-files";
 import {
   KB_DEPENDENCY_ARGUMENT,
   KB_DEPENDENCY_ENV,
@@ -232,6 +236,17 @@ function isWithin(parent: string, candidate: string): boolean {
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
+/** The same, read from the repository when no Git executable can be found. */
+function commonDirectoryFromFiles(directory: string): string | null {
+  if (!gitMissingIn(directory)) return null;
+  try {
+    return realpathOrSelf(locateRepository(directory).commonDir);
+  } catch {
+    // Not certain: the directory is not taken as this repository's.
+    return null;
+  }
+}
+
 /** The repository's shared git directory, so worktrees compare equal. */
 export function gitCommonDirectory(directory: string): string | null {
   const result = spawnSync("git", ["rev-parse", "--git-common-dir"], {
@@ -240,7 +255,7 @@ export function gitCommonDirectory(directory: string): string | null {
     timeout: 5000,
   });
   // A successful rev-parse always prints the directory.
-  if (result.status !== 0) return null;
+  if (result.status !== 0) return commonDirectoryFromFiles(directory);
   return realpathOrSelf(path.resolve(directory, result.stdout.trim()));
 }
 

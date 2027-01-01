@@ -187,3 +187,13 @@ export function ensureGitOnPath(
   }
   return null;
 }
+
+/**
+ * Whether a `git` executable can be found, adding an installed one that is
+ * not on PATH. With `git` on PATH this spawns nothing.
+ */
+export function gitAvailable(
+  host: GitLookupHost = { ...SYSTEM_HOST, ...overrides },
+): boolean {
+  return gitOnPath(host) || ensureGitOnPath(host) !== null;
+}

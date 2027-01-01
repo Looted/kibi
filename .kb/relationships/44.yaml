@@ -825,3 +825,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be63e28284ec
+  - type: assumes
+    from: SCEN-NEG-kibi-git-missing-refuses-unknown-branch
+    to: FACT-NEG-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:30:36.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52444817619c
+  - type: implements
+    from: SYM-check-executor-with-not-checked
+    to: REQ-kibi-unrun-git-check-reported-not-checked
+    created_at: 2027-01-01T13:33:06.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8442234b2b13
+  - type: covered_by
+    from: SYM-check-executor-with-not-checked
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:33:06.503Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57920c05f9e9

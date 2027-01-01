@@ -78,7 +78,12 @@ export function adoptNoGitStore(
   workspaceRoot: string,
   attachment: BranchAttachment,
 ): NoGitAdoption | null {
-  if (attachment.kind !== "exact" || attachment.noGit !== undefined)
+  // Without a Git executable the adoption waits for one.
+  if (
+    attachment.kind !== "exact" ||
+    attachment.noGit !== undefined ||
+    attachment.gitMissing !== undefined
+  )
     return null;
   const noGitStore = branchStorePath(workspaceRoot, NO_GIT_KB_BRANCH);
   if (!fs.existsSync(noGitStore)) return null;

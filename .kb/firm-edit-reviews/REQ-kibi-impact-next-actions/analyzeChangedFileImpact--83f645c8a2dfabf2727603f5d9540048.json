@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Adds a non-blocking dead-receipt diagnostic with a git rm suggestion; linked entities and the suggestions of blocking diagnostics are unchanged.",
+  "note": "Linked entities and suggestions are unchanged; a Git diff without Git is refused before listing",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:24488595e5633b5a44557d055b11aed0d6d73c58767e2487c3c304e9f31a2701",
-  "startLine": 67,
-  "endLine": 475,
-  "codeLines": 379,
-  "recordedAt": "2026-12-30T23:32:00.010Z"
+  "codeHash": "sha256:0d952da1fcc6b2800c985a070299665d1b85a15d1689b907646a0cd7c70c910f",
+  "importsHash": "sha256:f2f91a6430d1c52ae7911539cb66f2638efe539a1b59088ff26fbaa9c86b7271",
+  "startLine": 68,
+  "endLine": 479,
+  "codeLines": 381,
+  "recordedAt": "2027-01-01T13:46:26.499Z"
 }

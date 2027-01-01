@@ -2,6 +2,12 @@ import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import {
+  gitMissingIn,
+  locateRepository,
+  readHeadBranch,
+} from "@getkibi/agent-core/git-repository-files";
+
 import * as config from "./config.js";
 import { getGuidanceCache } from "./guidance-cache.js";
 import * as logger from "./logger.js";
@@ -94,7 +100,18 @@ export function resolveCurrentBranch(cwd: string): string {
     }).trim();
     return branch;
   } catch {
-    return "unknown";
+    return branchFromFiles(cwd) ?? "unknown";
+  }
+}
+
+/** The branch read from the repository when no Git executable can be found. */
+function branchFromFiles(cwd: string): string | null {
+  if (!gitMissingIn(cwd)) return null;
+  try {
+    return readHeadBranch(locateRepository(cwd));
+  } catch {
+    // Not certain: the branch stays unknown.
+    return null;
   }
 }
 

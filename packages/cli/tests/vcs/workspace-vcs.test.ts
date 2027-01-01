@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { gitMissingRefusal } from "@getkibi/agent-core/version-control";
 import { INSTALL_GIT_HINT, codedErrorOf } from "../../src/cli-errors.js";
 import {
   assertGitWorkspace,
@@ -133,7 +134,7 @@ describe("the Git boundary", () => {
       codedErrorOf(gitAbsenceRefusal(root, "branch_gc", "kibi gc")),
     ).toStrictEqual({
       code: "GIT_NOT_AVAILABLE",
-      message: `Git could not be run, but ${root}/.git makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) \`git --version\` failed: ENOENT (git is not on PATH or in the usual install folders). ${INSTALL_GIT_HINT}`,
+      message: `${gitMissingRefusal(`${root}/.git is not a Git directory: it has no objects folder`)} ${INSTALL_GIT_HINT}`,
       retryable: false,
     });
   });

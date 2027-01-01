@@ -20,6 +20,7 @@ import {
 } from "../../traceability/snapshot-knowledge.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import { extractSymbolsFromStagedFileAsync } from "../../traceability/symbol-extract.js";
+import { assertGitExecutable } from "../../vcs/git-boundary.js";
 import { isTraceabilityRelationshipType } from "../symbol-granularity.js";
 import { createDeadReceiptDiagnostics } from "./dead-receipts.js";
 import {
@@ -68,6 +69,9 @@ export async function analyzeChangedFileImpact(
   options: ChangedFileImpactOptions,
 ): Promise<ChangedFileImpactResult> {
   const workspaceRoot = path.resolve(options.workspaceRoot);
+  // A diff nobody can read is not an empty one.
+  if (options.staged || options.includeWorkingTreeDiff)
+    assertGitExecutable(workspaceRoot, "The impact of a Git change");
   const snapshot = options.staged
     ? captureStagedSnapshot(workspaceRoot)
     : undefined;

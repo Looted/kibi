@@ -25,6 +25,7 @@ import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
+import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
 import { BranchResolutionFailure } from "../cli-errors.js";
 import { classifyActivation } from "../operations/bootstrap/activation.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
@@ -291,7 +292,11 @@ export async function initCommand(
   // workspace write. A directory outside any repository is initialized on
   // the no-Git store, with the advisory to use Git.
   const resolution = resolveGitRepository(process.cwd());
-  if (resolution.status === "git-refused") {
+  // A repository whose Git executable cannot be found is initialized from its
+  // own files; the branch resolver below refuses when they are not certain.
+  const gitMissing =
+    resolution.status === "git-refused" && resolution.gitMissing === true;
+  if (resolution.status === "git-refused" && !gitMissing) {
     noteCliErrorCategory("GIT_REPOSITORY_UNREADABLE");
     console.error(`Error: ${resolution.reason}`);
     console.error(
@@ -311,7 +316,10 @@ export async function initCommand(
   const { context: repoContext = null } = resolution as {
     context?: GitRepositoryContext;
   };
-  const projectRoot = repoContext?.worktreeRoot ?? process.cwd();
+  const marker = gitMissing ? findRepositoryMarker(process.cwd()) : null;
+  const projectRoot =
+    repoContext?.worktreeRoot ??
+    (marker === null ? process.cwd() : path.dirname(marker));
   const kbDir = path.join(projectRoot, ".kb");
   const kbExists = existsSync(kbDir);
 
@@ -431,7 +439,9 @@ export async function initCommand(
         : null;
       if (!repoContext) {
         console.log(
-          "- Git hooks: not installed; this directory has no Git repository",
+          gitMissing
+            ? "- Git hooks: NOT CHECKED and not installed; Git is missing. Run `kibi hooks install` once it is available."
+            : "- Git hooks: not installed; this directory has no Git repository",
         );
       } else if (manager) {
         reportHookManager(manager, repoContext.worktreeRoot);
@@ -471,7 +481,8 @@ export async function initCommand(
     if (kbExists) {
       console.log("  Existing Kibi source knowledge was preserved.");
     }
-    if (result.noGit !== undefined) console.log(`! ${result.noGit.notice}`);
+    const vcsNotice = result.noGit?.notice ?? result.gitMissing?.notice;
+    if (vcsNotice !== undefined) console.log(`! ${vcsNotice}`);
     console.log(
       legacyConfig
         ? "  Next: run 'kibi migrate --yes' to move the legacy knowledge into .kb/."

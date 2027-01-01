@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1963c132582c
+  - type: implements
+    from: SYM-version-control-not-checked-names
+    to: REQ-kibi-unrun-git-check-reported-not-checked
+    created_at: 2027-01-01T13:34:39.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff66553c1baa
+  - type: covered_by
+    from: SYM-version-control-not-checked-names
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:34:39.620Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a008ad99f8dd

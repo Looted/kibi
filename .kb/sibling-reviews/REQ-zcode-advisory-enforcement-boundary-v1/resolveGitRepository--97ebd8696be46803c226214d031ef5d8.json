@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/utils/git-repository-context.ts",
   "symbol": "resolveGitRepository",
   "verdict": "not_applicable",
-  "note": "The CLI repository resolver is no ZCode adapter asset or hook output; that boundary is untouched.",
+  "note": "Repository detection is not a zcode adapter hook and writes nothing",
   "statementHash": "sha256:623340d8a961e9cc08b394ee476fc87b91482c124433739017129ab02c8953a4",
-  "codeHash": "sha256:7cd71ba8db7b5308ade0e261028c660da7508fd76349e58e7f614acb0b0c4565",
-  "recordedAt": "2027-01-01T12:10:42.733Z"
+  "codeHash": "sha256:69487b15a0a80e661cc1828d81a7f27da8256f8bea279f4d993e86f88e662939",
+  "recordedAt": "2027-01-01T13:43:51.186Z"
 }

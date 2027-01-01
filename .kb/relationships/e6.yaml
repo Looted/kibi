@@ -685,3 +685,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4f498c08ceab
+  - type: constrains
+    from: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    to: FACT-SUBJ-kibi-git-missing-index-reading
+    created_at: 2027-01-01T13:32:00.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7de7aceabd1c
+  - type: requires_property
+    from: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    to: FACT-kibi-git-missing-refuses-unknown-index
+    created_at: 2027-01-01T13:32:00.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b34db699dc8
+  - type: specified_by
+    from: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    to: SCEN-kibi-git-missing-refuses-unknown-index
+    created_at: 2027-01-01T13:32:00.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bbc6410ee66
+  - type: specified_by
+    from: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    to: SCEN-NEG-kibi-git-missing-refuses-unknown-index
+    created_at: 2027-01-01T13:32:00.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f9f8c0c63e2
+  - type: verified_by
+    from: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:32:00.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d46b6f2bdcd7

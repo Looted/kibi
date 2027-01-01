@@ -29,7 +29,6 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import fg from "fast-glob";
-import { parseYaml as parseYaml } from "../utils/yaml-frontmatter.js";
 import {
   pendingReceiptPath,
   writePendingSourceReceipt,
@@ -54,6 +53,8 @@ import {
   LEGACY_DEFAULT_ENTITY_PATHS,
 } from "../utils/kb-paths.js";
 import { LATEST_KB_SCHEMA_VERSION } from "../utils/schema-version.js";
+import { parseYaml } from "../utils/yaml-frontmatter.js";
+import { trackedWithoutGit } from "../vcs/workspace-vcs.js";
 import { updateGitIgnore } from "./init-helpers.js";
 
 /**
@@ -600,7 +601,10 @@ function gitTrackedFiles(cwd: string): Set<string> | null {
     maxBuffer: 64 * 1024 * 1024,
     timeout: 30_000,
   });
-  if (result.status !== 0) return null;
+  if (result.status !== 0) {
+    const indexed = trackedWithoutGit(cwd);
+    return indexed === null ? null : new Set(indexed);
+  }
   // Git prints forward slashes on every platform; the empty name after the
   // final separator matches no move.
   return new Set(result.stdout.toString().split("\0"));

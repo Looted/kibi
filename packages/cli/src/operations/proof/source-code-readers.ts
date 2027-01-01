@@ -41,6 +41,7 @@ import {
   type UnresolvedReference,
   unresolvedReason,
 } from "../../public/proof-sources.js";
+import { trackedWithoutGit } from "../../vcs/workspace-vcs.js";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 import {
   REFERENCE_PLUGIN_PACKAGE,
@@ -1262,8 +1263,11 @@ export function csharpProjectUsings(workspaceRoot: string): string[] {
       maxBuffer: 64 * 1024 * 1024,
     }).split("\0");
   } catch {
-    // Outside a repository nothing is tracked.
-    return [];
+    // Outside a repository nothing is tracked; without a Git executable the
+    // index still says what is.
+    const indexed = trackedWithoutGit(workspaceRoot);
+    if (indexed === null) return [];
+    tracked = [...indexed].filter((file) => /\.(cs|csproj|props)$/.test(file));
   }
   const usings = new Set<string>();
   for (const file of tracked) {

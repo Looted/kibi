@@ -150,7 +150,10 @@ function withAttachmentNotices<
 >(envelope: T, context: OperationContext, operation: string, data: unknown): T {
   const notices = [
     detachedReadOnlyDiagnostic(context.branchAttachment),
-    alwaysAdvisesNoGit(operation)
+    // Without a Git executable every result warns: one CLI call is one
+    // process, and the checks it skipped must not read as passed.
+    alwaysAdvisesNoGit(operation) ||
+    context.branchAttachment?.gitMissing !== undefined
       ? (noGitRepositoryDiagnostic(context.branchAttachment) ??
         noGitDiagnosticOfResult(data))
       : undefined,

@@ -881,3 +881,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52a3d5c4aa24
+  - type: implements
+    from: SYM-workspace-vcs-read-without-git
+    to: REQ-kibi-git-missing-records-to-branch-store
+    created_at: 2027-01-01T13:32:33.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c82b97c18b2
+  - type: covered_by
+    from: SYM-workspace-vcs-read-without-git
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:32:33.148Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a87398715c00

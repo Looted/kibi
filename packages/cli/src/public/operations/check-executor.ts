@@ -1,9 +1,14 @@
+import { gitMissingIn } from "@getkibi/agent-core/git-repository-files";
 import {
   type KibiLevel,
   type ResolvedKibiLevel,
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
+import {
+  GIT_MISSING_NOT_CHECKED,
+  notCheckedLine,
+} from "@getkibi/agent-core/version-control";
 import { InputError, OperationError } from "../../cli-errors.js";
 import { runAggregatedChecks } from "../../commands/aggregated-checks.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
@@ -12,6 +17,7 @@ import {
   inspectBranchStore,
   uncompiledBranchStoreReason,
 } from "../../utils/branch-store.js";
+import { assertGitExecutable } from "../../vcs/git-boundary.js";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
@@ -350,10 +356,47 @@ export function analysisCacheDir(
   return undefined;
 }
 
+/**
+ * Add what a run could not check, so a clean result never reads as a pass of
+ * the checks that need a Git executable.
+ */
+export function withNotChecked(
+  result: OperationResult<CheckPayload>,
+  workspaceRoot: string,
+): OperationResult<CheckPayload> {
+  if (!gitMissingIn(workspaceRoot)) return result;
+  return {
+    ...result,
+    content: [
+      ...(result.content ?? []),
+      {
+        type: "text",
+        text: notCheckedLine(),
+      },
+    ],
+    structuredContent: {
+      ...(result.structuredContent as CheckPayload),
+      notChecked: GIT_MISSING_NOT_CHECKED,
+    },
+  };
+}
+
 export async function executeCheck(
   args: CheckInput,
   hostContext: OperationContext,
   options: CheckExecutionOptions = {},
+): Promise<OperationResult<CheckPayload>> {
+  const result = await runCheck(args, hostContext, options);
+  return withNotChecked(
+    result,
+    args.workspaceRoot ?? hostContext.workspaceRoot,
+  );
+}
+
+async function runCheck(
+  args: CheckInput,
+  hostContext: OperationContext,
+  options: CheckExecutionOptions,
 ): Promise<OperationResult<CheckPayload>> {
   // The check reads the working tree's snapshot in several steps (the proof
   // snapshot, the status plan); they share one read of the files.
@@ -365,6 +408,9 @@ export async function executeCheck(
         "VALIDATION_FAILED",
         "base names the commit range the changed check judges; send it with changed:true.",
       );
+    // The changed check is the commit gate, which reads Git.
+    if (args.changed === true)
+      assertGitExecutable(workspaceRoot, "kb_check changed:true");
     if (args.changed === true)
       return (await executeChangedCheck(
         workspaceRoot,
@@ -909,8 +955,10 @@ export async function executeCheck(
     // judged) keep their code and are not retryable: they are not a failed
     // run of the check, so an agent must not run it again as it is.
     if (
-      (args.changed === true || args.base !== undefined) &&
-      (error instanceof InputError || error instanceof OperationError)
+      ((args.changed === true || args.base !== undefined) &&
+        (error instanceof InputError || error instanceof OperationError)) ||
+      // A feature refused for the missing Git keeps its code too.
+      (error instanceof OperationError && error.code === "GIT_NOT_AVAILABLE")
     )
       throw error;
     const message = error instanceof Error ? error.message : String(error);

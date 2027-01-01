@@ -144,3 +144,89 @@ export function noGitAdvisory(
 export function noGitAdoptionNotice(branch: string, files: number): string {
   return `Git repository found: the knowledge recorded without Git now belongs to branch '${branch}' (${files} ${files === 1 ? "file" : "files"}). Run \`kibi init\` to install the Git hooks and refresh the agent instructions, then commit .kb/.`;
 }
+
+/**
+ * Every check that reads Git objects or history, which Kibi cannot do from a
+ * repository's files alone. While no Git executable can be found each one is
+ * reported by name as not checked, never as passed.
+ */
+export const GIT_MISSING_NOT_CHECKED = [
+  {
+    check: "commit_gate",
+    description:
+      "the staged commit check (kibi check --staged), firm-requirement edit receipts and the changed-files check",
+  },
+  {
+    check: "impact_review",
+    description: "impact of staged or working-tree changes, and sign-off",
+  },
+  {
+    check: "code_drift",
+    description:
+      "requirements whose linked code changed after they were recorded",
+  },
+  {
+    check: "unapproved_requirements",
+    description:
+      "requirements an agent added or weakened on this branch that a person has not approved",
+  },
+  {
+    check: "level_guard",
+    description:
+      "a lowered Kibi level or evidence floor compared with the last commit",
+  },
+  {
+    check: "proof_freshness",
+    description:
+      "whether proof receipts still match the code (the proof snapshot)",
+  },
+  {
+    check: "receipt_history",
+    description: "committed proof receipts that were since rewritten",
+  },
+  {
+    check: "new_requirement_inventory",
+    description:
+      "the proposition inventory demanded of requirements that are new since the last commit",
+  },
+  {
+    check: "renames_and_history",
+    description:
+      "symbol links of renamed files, and the commit order of superseded records",
+  },
+  {
+    check: "git_hooks",
+    description: "whether Kibi's Git hooks are installed",
+  },
+] as const;
+
+/** The names of the skipped checks, for a one-line statement. */
+export function notCheckedNames(): string {
+  return GIT_MISSING_NOT_CHECKED.map((entry) => entry.check).join(", ");
+}
+
+/** The line a text answer prints beside its verdict. */
+export function notCheckedLine(): string {
+  return `NOT CHECKED, because Git is missing (never passed): ${notCheckedNames()}.`;
+}
+
+/**
+ * The warning for a repository whose Git executable cannot be found, written
+ * for the agent: what Kibi did, how to fix it and what stays unchecked.
+ */
+export function gitMissingAdvisory(branch: string): string {
+  return [
+    `Git is missing: no git executable is on PATH or in the usual install folders. Kibi read branch '${branch}' from the repository's own files and keeps recording to it.`,
+    "Fix it now. If Git is installed somewhere else, add its folder to PATH and restart this session. If it is not installed, ask the person once whether to install it and, if they agree, install it yourself (Windows: `winget install --id Git.Git -e`; macOS: `brew install git` or `xcode-select --install`; Linux: the distribution's package manager). Kibi finds a Git installed in a usual folder without a restart.",
+    `Until then these checks are NOT CHECKED, so never report them as passed or clean: ${notCheckedNames()}.`,
+  ].join(" ");
+}
+
+/**
+ * The refusal of a write where Git cannot be found and the repository's files
+ * do not settle the branch or the tracked files: what is unclear. The caller
+ * adds the fix.
+ */
+export function gitMissingRefusal(reason: string): string {
+  return `Git is missing (no git executable is on PATH or in the usual install folders), and Kibi cannot work from the repository's files here: ${reason}. It refuses rather than record knowledge on the wrong branch.`;
+}

@@ -275,7 +275,39 @@ After `git init`, the first Kibi call carries the knowledge over: every `.kb` so
 
 ## Git cannot read the repository (`GIT_REPOSITORY_UNREADABLE`, `GIT_NOT_AVAILABLE`, `BRANCH_UNRESOLVED`)
 
-A `.git` entry that Git refuses (for example `safe.directory` ownership, or a broken `.git` file) is not treated as "no repository": Kibi fails with `GIT_REPOSITORY_UNREADABLE`, because working without Git there would split the knowledge from the branch it belongs to. Run `git status` to see why Git refuses it and fix that. `GIT_NOT_AVAILABLE` means a `.git` entry makes the folder part of a Git repository, but Git could not be run (for example it is not installed or not on `PATH`). Inside a repository Kibi needs Git to tell which branch the knowledge belongs to; it runs without Git only in a folder that is not a Git repository. Before it says so, Kibi looks for Git in the usual install folders outside `PATH` (on Windows also in the Git for Windows registry entry; on Windows, macOS and Linux never in the current directory or the workspace) and uses the one that answers `git --version`, so a Git installed after the terminal or app started needs nothing from you. When none is found, the refusal gives the next steps: if Git is installed somewhere else, add its folder to `PATH`; otherwise install it (Windows `winget install --id Git.Git -e --source winget`, macOS `xcode-select --install` or `brew install git`, Linux the distribution's package manager), then retry. `DETACHED_HEAD` is the [detached HEAD refusal](#write-refused-on-a-detached-head), and `BRANCH_UNRESOLVED` covers every other case (an unborn or ambiguous branch) and carries the resolver's own diagnostic. All of these are `retryable: false`.
+A `.git` entry that Git refuses (for example `safe.directory` ownership, or a broken `.git` file) is not treated as "no repository": Kibi fails with `GIT_REPOSITORY_UNREADABLE`, because working without Git there would split the knowledge from the branch it belongs to. Run `git status` to see why Git refuses it and fix that. Before Kibi treats Git as missing, it looks for it in the usual install folders outside `PATH` (on Windows also in the Git for Windows registry entry; never in the current directory or the workspace) and uses the one that answers `git --version`, so a Git installed after the terminal or app started needs nothing from you. `GIT_NOT_AVAILABLE` means Git could not be run and Kibi cannot work without it here: either a `git` was found but does not answer `git --version`, or none was found and [the repository's own files do not settle the branch](#a-repository-without-git-git_not_found), or the feature itself reads Git. `DETACHED_HEAD` is the [detached HEAD refusal](#write-refused-on-a-detached-head), and `BRANCH_UNRESOLVED` covers every other case (an unborn or ambiguous branch) and carries the resolver's own diagnostic. All of these are `retryable: false`.
+
+## A repository without Git (`git_not_found`)
+
+In a Git repository on a machine where no Git executable can be found, Kibi carries on. It reads the branch name from `.git` (a directory, or the `gitdir:` file of a worktree or submodule) and the tracked files from the Git index, and keeps recording to that branch's store. It never creates a second store for the repository.
+
+It warns with `git_not_found`: on `kibi sync`, `kibi status`, `kibi check`, `kibi init` and `kibi doctor`, at host session start, on every CLI JSON result, and on the first MCP result of a session (and every `kb_status` and `kb_check`). The warning is written for the agent: put Git's folder on `PATH`, or ask the person once whether to install Git and then install it.
+
+Nothing that needs Git's history or objects runs. `kb_status` and `kb_check` list each of these under `notChecked`, and none of them has passed:
+
+| `notChecked` | What was not checked |
+|---|---|
+| `commit_gate` | `kibi check --staged`, firm-requirement edit receipts, the changed-files check |
+| `impact_review` | impact of staged or working-tree changes, sign-off |
+| `code_drift` | requirements whose linked code changed after they were recorded |
+| `unapproved_requirements` | requirements added or weakened on the branch without a person's approval |
+| `level_guard` | a lowered Kibi level or evidence floor since the last commit |
+| `proof_freshness` | whether proof receipts still match the code |
+| `receipt_history` | committed proof receipts that were since rewritten |
+| `new_requirement_inventory` | the proposition inventory demanded of new requirements |
+| `renames_and_history` | symbol links of renamed files, commit order of superseded records |
+| `git_hooks` | whether Kibi's hooks are installed |
+
+Features that read Git refuse with `GIT_NOT_AVAILABLE` (`retryable: false`): `kibi check --staged` and `--changed`, `kibi check-generated --staged`, `kibi check-diff`, `kibi hooks install`, `kibi branch ensure` and `migrate`, `kibi gc`, `kibi signoff`, impact review and `kb_review_firm_edit`.
+
+Kibi refuses everything with `GIT_NOT_AVAILABLE`, naming the reason, when the repository's files do not settle the branch or the tracked files for certain:
+
+- a detached HEAD, or a rebase in progress;
+- a bare repository;
+- the reftable ref format (`extensions.refStorage`);
+- `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` or `GIT_INDEX_FILE` set;
+- an unreadable or malformed `.git`, `HEAD` or `gitdir` file, or a `core.worktree` that points elsewhere;
+- an index Kibi cannot read: an unknown version, a split or sparse index, or a damaged file.
 
 ## Plan application journal (`kb_apply_plan`)
 

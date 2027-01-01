@@ -20,13 +20,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
-import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import {
   isUntrackedByGit,
   writePendingSourceReceipt,
 } from "../../operations/mutation/source-authoring.js";
 import { UNTRACKED_REASON_CODE } from "../../utils/content-freshness.js";
 import { KB_PATHS, isSymbolsManifestPath } from "../../utils/kb-paths.js";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
+import { untrackedWithoutGit } from "../../vcs/source-inventory.js";
 
 interface UntrackedTargetsDeps {
   execFileSync: (
@@ -83,7 +84,9 @@ export function findUntrackedDocumentMatches(
     // The empty tail after the last NUL fails the extension check below.
     untracked = output.split("\0");
   } catch {
-    return matches;
+    const unindexed = untrackedWithoutGit(workspaceRoot);
+    if (unindexed === null) return matches;
+    untracked = unindexed;
   }
   const remaining = new Set(missingIds);
   for (const relative of untracked) {
@@ -147,7 +150,12 @@ export function untrackedAuthoredSourceReasons(
       { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: "pipe" },
     );
   } catch {
-    return [];
+    const lanes = Object.values(KB_PATHS.lanes);
+    const unindexed = untrackedWithoutGit(workspaceRoot);
+    if (unindexed === null) return [];
+    output = unindexed
+      .filter((file) => lanes.some((lane) => file.startsWith(`${lane}/`)))
+      .join("\0");
   }
   return output
     .split("\0")

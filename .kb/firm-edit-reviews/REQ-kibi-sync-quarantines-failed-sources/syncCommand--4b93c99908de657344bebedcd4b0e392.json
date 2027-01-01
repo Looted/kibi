@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Only the error code thrown when the branch cannot be resolved changed, before any source is read; quarantine and publication are untouched.",
+  "note": "Quarantine and compilation are unchanged; only a warning on stderr is added",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:737b1bca1a76bd9c578208a5aec7086cf7563dc0e7cc1e7cdff1ee74846d9d8d",
+  "codeHash": "sha256:8112fe4ecb53de06830e6a4684e2b901ed4cdbe70fec545d745d2544e8cfb54b",
+  "importsHash": "sha256:6b919fe47bfcbb14c3cc3b391db22dce2752dd81bf25d6ac7db9257929c8cc6b",
   "startLine": 661,
-  "endLine": 2054,
-  "codeLines": 1286,
-  "recordedAt": "2026-12-31T23:27:12.803Z"
+  "endLine": 2057,
+  "codeLines": 1288,
+  "recordedAt": "2027-01-01T13:46:26.499Z"
 }
