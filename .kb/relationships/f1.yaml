@@ -629,6 +629,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0a3023c73922
+  - type: covered_by
+    from: SYM-firm-edit-review-unfilled-fields
+    to: TEST-firm-edit-verdicts-named
+    created_at: 2026-12-31T23:32:52.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f49708991b0
+  - type: implements
+    from: SYM-firm-edit-review-unfilled-fields
+    to: REQ-where-kibi-asks-firm-edit-review
+    created_at: 2027-01-01T01:40:59.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d70c9300d3b
   - type: requires_predicate
     from: REQ-kibi-anonymous-usage-telemetry
     to: FACT-PRED-telemetry-summary-fields-only-build-commit

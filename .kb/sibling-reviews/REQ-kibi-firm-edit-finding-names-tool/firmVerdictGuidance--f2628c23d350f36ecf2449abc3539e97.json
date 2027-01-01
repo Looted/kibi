@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-finding-names-tool",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "firmVerdictGuidance",
+  "verdict": "not_applicable",
+  "note": "firmVerdictGuidance only advises on or words firm-edit reviews; it does not decide the tool and input an unreviewed finding names.",
+  "statementHash": "sha256:3a1ec4f12a7d471e214bf7ce84160ad8fcd3be7fd9bbd3bbe59f620280527a93",
+  "codeHash": "sha256:6f9ae79c7ec6904173ebe3cb6bcc820701e54e12142c02191fddbf952721ce24",
+  "recordedAt": "2027-01-01T13:22:49.462Z"
+}

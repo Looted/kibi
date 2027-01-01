@@ -511,6 +511,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-c49d80c6878a
   - type: implements
+    from: SYM-firm-edit-gate-review-verdicts
+    to: REQ-where-kibi-asks-firm-edit-review
+    created_at: 2026-12-31T10:35:52.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a69deea9fa91
+  - type: covered_by
+    from: SYM-firm-edit-gate-review-verdicts
+    to: TEST-firm-edit-verdicts-named
+    created_at: 2026-12-31T10:35:52.430Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b28c27c578d
+  - type: implements
     from: SYM-store-download-model
     to: REQ-search-rerank-model-pin
     created_at: 2026-12-30T10:34:20.368Z

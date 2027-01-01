@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "nothingToConfirm",
   "verdict": "not_applicable",
-  "note": "nothingToConfirm only formats a refusal diagnostic when kb_review_firm_edit receives holds without an open contradiction; it does not write knowledge files or handle credential values.",
+  "note": "nothingToConfirm only words the refusal of a holds review with nothing to confirm, masking names and the note it quotes; it writes no knowledge and refuses no write.",
   "statementHash": "sha256:26b27e5b650df82f2f13543fb6f01e57b52ee36591a7ad7ac593a5893c4ee27d",
-  "codeHash": "sha256:101d0439b9f2106e2720317b283b6056c0390ea37dfe50e61ae41e250036e596",
-  "recordedAt": "2026-12-29T10:00:25.443Z"
+  "codeHash": "sha256:551abeaf265c99a325ba1ac2e237830b70455c924e6eedd37f24ecee1f7574f2",
+  "recordedAt": "2027-01-01T01:04:16.662Z"
 }

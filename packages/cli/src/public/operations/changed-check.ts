@@ -66,6 +66,11 @@ export type ChangedCheckContent = Readonly<{
    * statementVersion left blank for the agent. Never cut to the budget.
    */
   firmEditReviewPlan?: unknown;
+  /**
+   * For each symbol of a firm-edit finding, the verdicts kb_review_firm_edit
+   * accepts now and why. Never cut to the budget, like the plan.
+   */
+  firmEditReviewVerdicts?: unknown;
   operationalError?: string;
   /** Set when the result was cut to its size budget. */
   truncated?: true;
@@ -309,6 +314,9 @@ export function changedCheckContent(run: ChangedGateRun): ChangedCheckContent {
     ...(gate.firmEditReviewPlan !== undefined
       ? { firmEditReviewPlan: gate.firmEditReviewPlan }
       : {}),
+    ...(gate.firmEditReviewVerdicts !== undefined
+      ? { firmEditReviewVerdicts: gate.firmEditReviewVerdicts }
+      : {}),
     ...(typeof gate.operationalError === "string"
       ? { operationalError: gate.operationalError }
       : {}),
@@ -381,6 +389,60 @@ const CHANGED_PAGE_HINT =
 const CHANGED_LAST_PAGE_HINT =
   "The commit gate's findings were cut to the size budget: blocking entries come first and truncation.lists names how many entries each list left out (staged.diagnostics, which repeats diagnostics, is left out). Narrow with sourceFiles to see the rest.";
 
+type SymbolRow = Readonly<{
+  requirementId?: unknown;
+  sourceFile?: unknown;
+  symbol?: unknown;
+}>;
+
+const symbolKey = (row: SymbolRow): string =>
+  JSON.stringify([row.requirementId, row.sourceFile, row.symbol]);
+
+/**
+ * The verdict rows of a result that is being cut: without their reasons, and,
+ * when they would still take a large part of the budget, grouped by the
+ * verdicts they name. A group points at its reviews by their position in the
+ * plan, which is never cut, and spells out the symbols the plan leaves out.
+ * No symbol loses its verdicts.
+ */
+function cutVerdicts(
+  verdicts: unknown,
+  plan: unknown,
+  budget: number,
+): { firmEditReviewVerdicts?: unknown } {
+  if (!Array.isArray(verdicts)) return {};
+  const rows = verdicts.map(
+    ({ why: _why, ...row }: Record<string, unknown>) => row,
+  );
+  if (sizeOf(rows) <= budget / 6) return { firmEditReviewVerdicts: rows };
+  const planned = (plan as { reviews?: readonly SymbolRow[] } | undefined)
+    ?.reviews;
+  const positions = new Map(
+    planned?.map((review, index) => [symbolKey(review), index]),
+  );
+  const groups = new Map<
+    string,
+    { allowedVerdicts: unknown; plan: number[]; others: unknown[] }
+  >();
+  for (const { allowedVerdicts, ...row } of rows) {
+    const key = JSON.stringify(allowedVerdicts);
+    const group = groups.get(key) ?? { allowedVerdicts, plan: [], others: [] };
+    groups.set(key, group);
+    const position = positions.get(symbolKey(row));
+    if (position === undefined) group.others.push(row);
+    else group.plan.push(position);
+  }
+  return {
+    firmEditReviewVerdicts: [...groups.values()].map(
+      ({ allowedVerdicts, plan: at, others }) => ({
+        allowedVerdicts,
+        ...(at.length > 0 ? { plan: at } : {}),
+        ...(others.length > 0 ? { others } : {}),
+      }),
+    ),
+  };
+}
+
 /**
  * The commit gate's result cut to the size budget. The gate lists every
  * finding, so a working tree with many changes returns more than a host can
@@ -449,10 +511,12 @@ export function fitChangedCheckToBudget(
               : {}),
           },
         };
-  // firmEditReviewPlan rides in `content` and is counted in the base below:
-  // the lists give way to it, it is never cut.
+  // firmEditReviewPlan and the verdicts of its reviews ride in the base
+  // below: the lists give way to them, neither loses a symbol.
+  const { firmEditReviewVerdicts: verdicts, ...uncut } = content;
   const base: ChangedCheckContent = {
-    ...content,
+    ...uncut,
+    ...cutVerdicts(verdicts, uncut.firmEditReviewPlan, budget),
     violations: [],
     diagnostics: [],
     qualityDiagnostics: [],

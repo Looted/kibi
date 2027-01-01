@@ -71,12 +71,13 @@ import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import { createDeadReceiptDiagnostics } from "../public/impact/dead-receipts.js";
 import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import {
-  createFirmEditGateDiagnostics,
   firmEditReviewPlan,
+  firmEditReviewVerdicts,
   treeAssumptions,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
+import { firmEditDiagnosticsWithVerdicts } from "../public/impact/firm-edit-verdicts.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import {
   mergeInheritsKnowledge,
@@ -649,6 +650,10 @@ export function printStagedResult(input: {
         staged: input.coverage,
         // JSON leaves the key out when no firm edit is unreviewed.
         firmEditReviewPlan: firmEditReviewPlan([
+          ...coverageDiagnostics,
+          ...qualityDiagnostics,
+        ] as readonly object[]),
+        firmEditReviewVerdicts: firmEditReviewVerdicts([
           ...coverageDiagnostics,
           ...qualityDiagnostics,
         ] as readonly object[]),
@@ -1960,7 +1965,8 @@ export async function checkCommand(
             symbolsManifestPath,
           ),
           ...createStagedEntityIdStyleDiagnostics(markdownFiles),
-          ...createFirmEditGateDiagnostics(
+          ...(await firmEditDiagnosticsWithVerdicts(
+            process.cwd(),
             await stagedFirmEditGateOptions({
               sourceFiles,
               // A deleted file, one renamed to a path that is not source, and
@@ -2060,7 +2066,7 @@ export async function checkCommand(
                 }
               },
             }),
-          ),
+          )),
         );
 
         stagedKibiDiagnostics.push(

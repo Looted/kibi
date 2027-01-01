@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "firmVerdictGuidance",
+  "verdict": "not_applicable",
+  "note": "firmVerdictGuidance only advises on or words firm-edit reviews; it does not decide what a receipt records and when it stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:6f9ae79c7ec6904173ebe3cb6bcc820701e54e12142c02191fddbf952721ce24",
+  "recordedAt": "2027-01-01T13:22:49.462Z"
+}

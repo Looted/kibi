@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-carries-commit-gate-verdict",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "sendInstead",
+  "verdict": "not_applicable",
+  "note": "sendInstead only writes one review, with the dryRun and staged of its call, as a kb_review_firm_edit call with secrets redacted; it does not decide the commit gate verdict in a written review result.",
+  "statementHash": "sha256:09cb612e965e7c5c96fbd35b0d39185e39425a69619de2731c9ac516bd17e094",
+  "codeHash": "sha256:7ad50e64595bc729a81bdc7699a3b7a99cec74df76546b0f2063d2dd9b12c2ef",
+  "recordedAt": "2027-01-01T01:14:12.158Z"
+}

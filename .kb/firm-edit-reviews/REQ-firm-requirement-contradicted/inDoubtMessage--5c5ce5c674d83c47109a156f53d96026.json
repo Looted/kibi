@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before. Severity, blocking and the refusal of keeps are unchanged; the finding and the refusal only add the recorded question.",
+  "note": "It still refuses keeps of a requirement in doubt, names each recorded contradiction and says only the person can say which holds; the change words what is open to the agent: an assumption, one after the contradicted code is committed, or nothing until the answer.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:55e323cbaa32c55d59bd2c2bc19244d3abffd7921daa661d92acadf0545dd78b",
+  "codeHash": "sha256:e96bb2bece656bf09f7a7b442731a85bc13af080fdad582ac1bc9948357d22ca",
   "importsHash": "sha256:2826be6572ba6fdd8e84b2e38e25bd7ed78482cbf8cea74b45d64682c3fee628",
-  "startLine": 1460,
-  "endLine": 1477,
-  "recordedAt": "2027-01-01T04:09:04.151Z"
+  "startLine": 1892,
+  "endLine": 1920,
+  "recordedAt": "2027-01-01T13:12:19.069Z"
 }

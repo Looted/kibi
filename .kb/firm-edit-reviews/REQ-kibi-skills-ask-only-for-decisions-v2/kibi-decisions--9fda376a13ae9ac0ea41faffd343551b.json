@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "The skill still puts each decision to the person at the end; it now says to record the question on the contradicted review.",
+  "note": "The merged skill still tells the agent to ask only for a decision, that a stated rule is approved by the person's words, and to put each decision at the end while carrying on with the recommended option as an assumption.",
   "statementHash": "sha256:f42d4dba3f401bf5c9f181d158cfd263447ee16e9bdab726544ef5db2eedea77",
-  "codeHash": "sha256:9fe5fbf919e9d098972f540941663ac0bae0d72e847ecdd1542b81881eb56b3e",
+  "codeHash": "sha256:0e69c45d1dc443729db4f57a22aca44d86f144e5ba19fe2821c9c16cbce35030",
   "startLine": 1,
-  "endLine": 394,
-  "stripFrom": 394,
-  "recordedAt": "2026-12-29T11:29:58.600Z"
+  "endLine": 402,
+  "stripFrom": 402,
+  "recordedAt": "2027-01-01T07:02:59.711Z"
 }

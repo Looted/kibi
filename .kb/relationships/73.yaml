@@ -678,6 +678,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48d053a91de9
+  - type: verified_by
+    from: SCEN-firm-edit-verdicts-named
+    to: TEST-firm-edit-verdicts-named
+    created_at: 2026-12-31T10:21:26.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-923fe1751e8d
   - type: covered_by
     from: SYM-search-rerank-confidence-low-band
     to: TEST-search-rerank-gating

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-signoff-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only puts each corrected review back among the call's reviews and wraps them as the retry; kibi signoff lists receipts elsewhere.",
+  "statementHash": "sha256:fd7052500c3dcd2af09fac892fbbcd894e682252b06449c3589c5c9b40a889e9",
+  "codeHash": "sha256:fb0d09b09c60df4ce2c1b2eac29de24c5afc1f7d7585325be7da1ba0fbfcc4f8",
+  "recordedAt": "2027-01-01T13:30:38.607Z"
+}

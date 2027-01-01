@@ -629,6 +629,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b063af8c3b1c
+  - type: implements
+    from: SYM-firm-edit-review-firm-verdict-guidance
+    to: REQ-where-kibi-asks-firm-edit-review
+    created_at: 2026-12-31T10:20:25.273Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09a03af764f8
+  - type: covered_by
+    from: SYM-firm-edit-review-firm-verdict-guidance
+    to: TEST-firm-edit-verdicts-named
+    created_at: 2026-12-31T10:30:59.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc7797a7a2c7
   - type: assumes
     from: SCEN-NEG-kibi-schema-object-link
     to: FACT-NEG-kibi-schema-object-link

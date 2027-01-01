@@ -1545,8 +1545,11 @@
           },
           "firmEditReviewPlan": {
             "type": "object",
-            "additionalProperties": true,
-            "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion."
+            "additionalProperties": true
+          },
+          "firmEditReviewVerdicts": {
+            "type": "array",
+            "items": {}
           },
           "operationalError": {
             "type": "string"

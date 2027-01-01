@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-review-firm-edit-find-requirement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedVerdicts",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "It finds the requirement by its id through the same document lookup the review uses.",
+  "statementHash": "sha256:ba57d1bcbd3224c2aad99e1e3af998349026fa05cb0da38fbdb65f934ce2e14b",
+  "codeHash": "sha256:cef1fad2d3f6f5ca8cabac0c749f173a734136db4ef58ee5657fb1bfa2bfb774",
+  "recordedAt": "2027-01-01T13:19:40.352Z"
+}

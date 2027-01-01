@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "firmVerdictGuidance",
+  "verdict": "not_applicable",
+  "note": "firmVerdictGuidance only advises on or words firm-edit reviews; it does not decide which line comments count as plain.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
+  "codeHash": "sha256:6f9ae79c7ec6904173ebe3cb6bcc820701e54e12142c02191fddbf952721ce24",
+  "recordedAt": "2027-01-01T14:00:27.222Z"
+}

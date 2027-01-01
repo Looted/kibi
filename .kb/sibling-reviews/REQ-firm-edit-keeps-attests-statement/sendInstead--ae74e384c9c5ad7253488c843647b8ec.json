@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "sendInstead",
+  "verdict": "not_applicable",
+  "note": "sendInstead only writes one review, with the dryRun and staged of its call, as a kb_review_firm_edit call with secrets redacted; it does not decide what a keeps review must carry and what notes show.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:7ad50e64595bc729a81bdc7699a3b7a99cec74df76546b0f2063d2dd9b12c2ef",
+  "recordedAt": "2027-01-01T01:14:12.158Z"
+}

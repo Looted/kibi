@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "not_applicable",
+  "note": "reviewsRetry only collects, names or words the verdicts and reviews of a firm-edit review; it does not decide which staged or import changes the commit gate blocks.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:fb0d09b09c60df4ce2c1b2eac29de24c5afc1f7d7585325be7da1ba0fbfcc4f8",
+  "recordedAt": "2027-01-01T13:30:38.607Z"
+}

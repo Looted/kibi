@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "unfilledFields",
+  "verdict": "not_applicable",
+  "note": "unfilledFields only says which fields of a review still hold a placeholder Kibi offered; it does not decide how a recorded contradiction is accepted and blocks.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:c6204bf200b9c88cd93913a3e95d5b1e81941f896ef71db11abacba13bfb02e0",
+  "recordedAt": "2027-01-01T01:43:43.547Z"
+}

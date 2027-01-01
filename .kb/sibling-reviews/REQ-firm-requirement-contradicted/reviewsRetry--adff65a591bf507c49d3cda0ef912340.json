@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "The entries it sends come from correctedReviews, which leaves out a keeps of a requirement the same retry records as contradicted.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:fb0d09b09c60df4ce2c1b2eac29de24c5afc1f7d7585325be7da1ba0fbfcc4f8",
+  "recordedAt": "2027-01-01T13:30:38.607Z"
+}

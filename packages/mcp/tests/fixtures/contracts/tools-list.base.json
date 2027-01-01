@@ -4244,9 +4244,12 @@
                   },
                   "firmEditReviewPlan": {
                     "additionalProperties": {},
-                    "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
                     "properties": {},
                     "type": "object"
+                  },
+                  "firmEditReviewVerdicts": {
+                    "items": {},
+                    "type": "array"
                   },
                   "impactAdvice": {
                     "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",

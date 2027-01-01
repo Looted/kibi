@@ -184,3 +184,51 @@ describe("firmEditReviewPlan in the changed check", () => {
     expect(cut()).not.toContain("firm_edit_unreviewed");
   });
 });
+
+describe("the verdict rows of a changed check", () => {
+  const row = (symbol: string) => ({
+    symbol,
+    allowedVerdicts: ["keeps", "changes"],
+    why: "w".repeat(200),
+  });
+  const content = (count: number) =>
+    changedCheckContent({
+      exitCode: 1,
+      stdout: JSON.stringify({
+        structuredContent: {
+          violations: [],
+          diagnostics: [],
+          firmEditReviewVerdicts: Array.from({ length: count }, (_, index) =>
+            row(`s${index}`),
+          ),
+        },
+      }),
+      stderr: "",
+    });
+
+  test("are passed on whole while the result fits, then lose their reasons", () => {
+    expect(content(1).firmEditReviewVerdicts).toEqual([row("s0")]);
+    expect(
+      fitChangedCheckToBudget(content(3), 1, 4_000).firmEditReviewVerdicts,
+    ).toEqual(
+      ["s0", "s1", "s2"].map((symbol) => ({
+        symbol,
+        allowedVerdicts: ["keeps", "changes"],
+      })),
+    );
+    // Too many to list row by row: grouped, and every symbol still named.
+    expect(
+      fitChangedCheckToBudget(content(60), 1, 4_000).firmEditReviewVerdicts,
+    ).toEqual([
+      {
+        allowedVerdicts: ["keeps", "changes"],
+        others: Array.from({ length: 60 }, (_, index) => ({
+          symbol: `s${index}`,
+        })),
+      },
+    ]);
+    expect(
+      fitChangedCheckToBudget(content(0), 1, 4_000).firmEditReviewVerdicts,
+    ).toEqual([]);
+  });
+});

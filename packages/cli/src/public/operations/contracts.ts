@@ -886,11 +886,8 @@ const BASE_DATA_SCHEMAS: Readonly<
         messages: stringArray,
         staged: recordValue,
         ownerFindings: valueArray,
-        firmEditReviewPlan: {
-          ...recordValue,
-          description:
-            "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
-        },
+        firmEditReviewPlan: recordValue,
+        firmEditReviewVerdicts: valueArray,
         operationalError: stringValue,
         symbolDebt: {
           ...objectData(

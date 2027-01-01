@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "sendInstead",
+  "verdict": "not_applicable",
+  "note": "sendInstead only collects, names or words the verdicts and reviews of a firm-edit review; it does not decide which staged changes the commit gate blocks.",
+  "statementHash": "sha256:d473541a35d6e553542efe64ac4edccd1233d6ce1d9e5c78806f243386e36ef0",
+  "codeHash": "sha256:7ad50e64595bc729a81bdc7699a3b7a99cec74df76546b0f2063d2dd9b12c2ef",
+  "recordedAt": "2027-01-01T15:09:13.231Z"
+}

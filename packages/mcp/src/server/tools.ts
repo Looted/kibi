@@ -652,13 +652,26 @@ export function addTool<TProlog>(
               name,
               inputRecovery,
             );
+      // A refusal is worded again with what the workspace says about it.
+      const informed = inputRecovery?.informed;
       const handlerPromise =
         inputError === undefined
           ? executeOperation(observed.runtime, operationSpec, businessArgs, {
               signal: controller.signal,
               ...(onProgress ? { onProgress } : {}),
             })
-          : Promise.reject(inputError);
+          : informed === undefined
+            ? Promise.reject(inputError)
+            : informed(businessArgs, resolveWorkspaceRoot()).then((recovery) =>
+                Promise.reject(
+                  canonicalInputError(
+                    businessArgs,
+                    businessInputSchema as object,
+                    name,
+                    recovery,
+                  ),
+                ),
+              );
       trackedRequests.set(requestId, handlerPromise);
       let resetAttempted = false;
       let resetSucceeded = false;

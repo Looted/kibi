@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmEditReviewVerdicts",
+  "verdict": "not_applicable",
+  "note": "firmEditReviewVerdicts only advises on or words firm-edit reviews; it does not decide what a keeps review must carry and what notes show.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:1a224d7c8bb90b1609b2650ef646b92f4daadef2d7b8c932bc3aef304aa331b6",
+  "recordedAt": "2026-12-31T18:33:16.568Z"
+}

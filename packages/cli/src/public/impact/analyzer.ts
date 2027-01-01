@@ -26,15 +26,12 @@ import {
   createSemanticReviewDiagnostics,
   createSymbolGranularityDiagnostics,
 } from "./diagnostics.js";
-import {
-  createFirmEditGateDiagnostics,
-  treeAssumptions,
-  treeCodeContradictions,
-} from "./firm-edit-gate.js";
+import { treeAssumptions, treeCodeContradictions } from "./firm-edit-gate.js";
 import {
   currentSuccessor,
   stagedFirmEditGateOptions,
 } from "./firm-edit-staged.js";
+import { firmEditDiagnosticsWithVerdicts } from "./firm-edit-verdicts.js";
 import {
   createImpactManifestLookup,
   readImpactManifestResults,
@@ -306,7 +303,8 @@ export async function analyzeChangedFileImpact(
                   ),
               )
             : []),
-          ...createFirmEditGateDiagnostics(
+          ...(await firmEditDiagnosticsWithVerdicts(
+            workspaceRoot,
             snapshot
               ? await stagedFirmEditGateOptions({
                   // A snapshot has its inventory, sources and knowledge.
@@ -437,7 +435,7 @@ export async function analyzeChangedFileImpact(
                   contradictedCodeNote: (record) =>
                     contradictedCodeNote(workspaceRoot, record),
                 },
-          ),
+          )),
           ...createSymbolGranularityDiagnostics({
             manifestResults: activeManifestResults,
             symbolsByFile,

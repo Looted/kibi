@@ -13,12 +13,16 @@ import {
   codeContradictionPath,
   parseCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
-import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
+import {
+  firmEditStatementHash,
+  firmEditStatementVersion,
+} from "@getkibi/agent-core/firm-edit-review";
 import { KbRejection } from "../../../src/cli-errors.js";
 import {
   type FirmEditReviewEntry,
   type ReviewFirmEditDeps,
   executeReviewFirmEdit,
+  firmVerdictGuidance,
 } from "../../../src/public/operations/firm-edit-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
 
@@ -358,7 +362,11 @@ describe("holds when the lines and the file last changed in different commits", 
     expect(message).toContain(
       `conflictQuestion does not name ${found.spanSha}`,
     );
-    expect(message).not.toContain(found.fileSha);
+    // Kibi's own words cite the symbol's commit; only the line naming the
+    // caller's left-out question repeats the file's.
+    expect(message?.split("\nKibi does not take these")[0]).not.toContain(
+      found.fileSha,
+    );
     expect(confirmedOf(found.root)?.quote).toBeUndefined();
   });
 
@@ -602,7 +610,11 @@ describe("holds when the edit moved the symbol's lines", () => {
       }),
     );
     expect(message).toContain("conflictQuestion does not name");
-    expect(message).not.toContain(found.fileSha);
+    // Kibi's own words cite the symbol's commit; only the line naming the
+    // caller's left-out question repeats the file's.
+    expect(message?.split("\nKibi does not take these")[0]).not.toContain(
+      found.fileSha,
+    );
   });
 
   /** HEAD's text with the function renamed, so HEAD has no such declaration. */
@@ -755,6 +767,407 @@ describe("holds when the edit moved the symbol's lines", () => {
     // A span outside the file is no span: the file's history stands.
     expect(await run2({ line: 3, endLine: 50 })).toContain(
       `last changed in ${fileSha} `,
+    );
+  });
+});
+
+describe("the question a retry asks for", () => {
+  const ASKED =
+    "<the exact question you asked the person, naming the commit the refusal shows>";
+  const rejected = async (root: string, review: FirmEditReviewEntry) =>
+    (await executeReviewFirmEdit(
+      { reviews: [review] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+
+  test("is the one the person was asked, in the refused holds", async () => {
+    const { root } = workspace("history");
+    await recordContradiction(root);
+    const refused = await rejected(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+    );
+    expect(refused.retry?.input).toMatchObject({
+      reviews: [{ verdict: "holds", conflictQuestion: ASKED }],
+    });
+  });
+
+  test("is in the holds call suggested before a contradiction is recorded", async () => {
+    const { root } = workspace("history");
+    const refused = await rejected(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+    );
+    expect(refused.message).toContain(
+      `"requestQuote":"Ninety days stands.","conflictQuestion":"${ASKED}"`,
+    );
+  });
+
+  test("is the caller's own only where it names the commit", async () => {
+    const { root, sha } = workspace("history");
+    const suggested = async (conflictQuestion: string) =>
+      (
+        await rejected(
+          root,
+          holds({ requestQuote: "Ninety days stands.", conflictQuestion }),
+        )
+      ).message;
+    const vague = await suggested("Which stands?");
+    expect(vague).toContain(
+      `"note":"The person says ninety days stands.","requestQuote":"Ninety days stands.","conflictQuestion":"${ASKED}"}]}`,
+    );
+    expect(vague).toContain(
+      ` The holds call's conflictQuestion is the question you asked the person, and it has to name ${sha}, the commit that gave the code its behaviour.`,
+    );
+    expect(vague).not.toContain("dryRun");
+    const naming = `Does ${sha} stand?`;
+    expect(await suggested(naming)).toContain(
+      `"conflictQuestion":"${naming}"}]}`,
+    );
+  });
+
+  test("says a previewed contradiction has to be sent for real first", async () => {
+    const { root } = workspace("history");
+    const refused = (await executeReviewFirmEdit(
+      {
+        dryRun: true,
+        reviews: [holds({ requestQuote: "Ninety days stands." })],
+      },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(refused.message).toContain(
+      'If your edit changes REQ-key-expiry, send "changes".',
+    );
+    expect(refused.message).not.toContain('send verdict "keeps"');
+    expect(refused.message).toContain(
+      "The first call is only a preview: send it without dryRun before the holds call, which confirms a recorded contradiction.",
+    );
+  });
+});
+
+describe("the guidance for holds", () => {
+  const guidance = (root: string, withDeps: ReviewFirmEditDeps = deps) =>
+    firmVerdictGuidance(
+      root,
+      {
+        requirementId: "REQ-key-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+      },
+      false,
+      withDeps,
+    );
+
+  test("says the question has to name the commit where the code predates the rule", async () => {
+    const { root, sha } = workspace("history");
+    await recordContradiction(root);
+    expect((await guidance(root))?.why).toEndWith(
+      ` holds needs the person's words in requestQuote and, in conflictQuestion, the question you asked them, naming ${sha}.`,
+    );
+  });
+
+  test("asks only for the person's words where no commit predates it", async () => {
+    const { root } = workspace("none");
+    await recordContradiction(root);
+    expect((await guidance(root))?.why).toEndWith(
+      " holds needs the person's words in requestQuote.",
+    );
+  });
+
+  test("lists no verdict for a file that is not UTF-8 text", async () => {
+    const { root } = workspace("none");
+    for (const byte of [Buffer.from([0]), Buffer.from([0xff])]) {
+      writeFileSync(path.join(root, "src/keys.ts"), byte);
+      expect(await guidance(root)).toEqual({
+        requirementId: "REQ-key-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+        allowedVerdicts: [],
+        why: "src/keys.ts is binary or not UTF-8 text, so Kibi cannot read the firm code in it; restore it as UTF-8 source before recording a review.",
+      });
+    }
+  });
+});
+
+describe("an assumption retry on code that predates the requirement", () => {
+  const SIDE =
+    "<keep_code if you left the behaviour as it was, make_change if you made the requested change>";
+  const QUESTION =
+    "<the question the person has to answer, naming the commit the refusal shows>";
+
+  test("asks for the side and the question only where they are missing", async () => {
+    const { root } = workspace("history");
+    const assumed = (extra: Partial<FirmEditReviewEntry>) => ({
+      ...holds(extra),
+      verdict: "assumption" as const,
+    });
+    const retried = async (review: FirmEditReviewEntry) =>
+      (
+        (await executeReviewFirmEdit(
+          { reviews: [review] },
+          context(root),
+          deps,
+        ).catch((failure: unknown) => failure)) as KbRejection
+      ).retry?.input;
+    const bare = assumed({ conflictQuestion: "  " });
+    expect(await retried(bare)).toEqual({
+      reviews: [{ ...bare, side: SIDE, conflictQuestion: QUESTION }],
+    });
+    const asked = assumed({ conflictQuestion: "  Which one?  " });
+    expect(await retried(asked)).toEqual({
+      reviews: [{ ...asked, side: SIDE, conflictQuestion: "Which one?" }],
+    });
+    const sided = assumed({ side: "make_change" });
+    expect(await retried(sided)).toEqual({
+      reviews: [{ ...sided, conflictQuestion: QUESTION }],
+    });
+  });
+});
+
+describe("keeps on code that predates the requirement", () => {
+  test("is sent again as an assumption", async () => {
+    const { root } = workspace("history");
+    write(root, "src/keys.ts", SOURCE.replace("> 90", "> 91"));
+    const keeps: FirmEditReviewEntry = {
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol: "expireKey",
+      verdict: "keeps",
+      note: "Still expires.",
+      statementVersion: VERSION,
+    };
+    const refused = (await executeReviewFirmEdit(
+      { reviews: [keeps] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(refused.retry?.input).toMatchObject({
+      reviews: [{ verdict: "assumption", note: "Still expires." }],
+    });
+  });
+
+  test("is accepted where only other code took those lines before", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-moved-lines-"));
+    roots.push(root);
+    git(root, "init", "-q");
+    const old = "export function old(days: number) {\n  return days > 1;\n}\n";
+    write(root, "src/keys.ts", old);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "feat: old");
+    write(
+      root,
+      ".kb/requirements/REQ-key-expiry.md",
+      `---\nid: REQ-key-expiry\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+    );
+    // HEAD: expireKey arrives with the requirement, below the older code.
+    write(root, "src/keys.ts", `${old}${SOURCE}`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "feat(keys): expire keys, recorded");
+    // The edit leaves the older lines where they are; the symbol is read there
+    // now, while HEAD declares it on the newer lines below.
+    write(
+      root,
+      "src/keys.ts",
+      `${old}${SOURCE.replace("now: number", "today: number")}`,
+    );
+    const guidance = await firmVerdictGuidance(
+      root,
+      {
+        requirementId: "REQ-key-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+      },
+      false,
+      {
+        ...deps,
+        readHead: (workspaceRoot, file) =>
+          git(workspaceRoot, "show", `HEAD:${file}`),
+        symbolsOf: async (_root, sourceFile, content) => {
+          const startLine = content.includes("today: number") ? 1 : 4;
+          return [
+            {
+              id: "SYM-expireKey",
+              name: "expireKey",
+              kind: "function",
+              role: "behavioral",
+              location: {
+                file: sourceFile,
+                startLine,
+                endLine: startLine + 2,
+              },
+              hunkRanges: [],
+              reqLinks: ["REQ-key-expiry"],
+            },
+          ];
+        },
+      },
+    );
+    expect(guidance?.allowedVerdicts[0]).toBe("keeps");
+  });
+});
+
+describe("a holds review that does not answer the conflict", () => {
+  const ASKED =
+    "<the exact question you asked the person, naming the commit the refusal shows>";
+  const QUOTE = "<the person's own words that the requirement holds as stated>";
+
+  test("is sent again asking only for what is missing", async () => {
+    const { root, sha } = workspace("history");
+    await recordContradiction(root);
+    const retried = async (extra: Partial<FirmEditReviewEntry>) => {
+      const review = holds(extra);
+      const refused = (await executeReviewFirmEdit(
+        { reviews: [review] },
+        context(root),
+        deps,
+      ).catch((failure: unknown) => failure)) as KbRejection;
+      return { review, input: refused.retry?.input };
+    };
+    const naming = `Does ${sha} stand?`;
+    for (const [sent, fixed] of [
+      [
+        { conflictQuestion: "Which stands?", requestQuote: "Ninety days." },
+        { conflictQuestion: ASKED },
+      ],
+      [{ conflictQuestion: naming }, { requestQuote: QUOTE }],
+      [
+        { conflictQuestion: naming, requestQuote: "stand" },
+        { requestQuote: QUOTE },
+      ],
+      [
+        { conflictQuestion: "Which stands?", requestQuote: "stands" },
+        { conflictQuestion: ASKED },
+      ],
+      [
+        { conflictQuestion: "Which stands?" },
+        { conflictQuestion: ASKED, requestQuote: QUOTE },
+      ],
+    ] as const) {
+      const { review, input } = await retried(sent);
+      expect(input).toEqual({ reviews: [{ ...review, ...fixed }] });
+    }
+  });
+});
+
+describe("keeps while the rule is in doubt and the code predates it", () => {
+  test("is sent again as an assumption", async () => {
+    const { root } = workspace("history");
+    await recordContradiction(root);
+    const refused = (await executeReviewFirmEdit(
+      {
+        reviews: [{ ...contradicted(), verdict: "keeps" }],
+      },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(refused.message).toStartWith("REQ-key-expiry is in doubt");
+    expect(refused.retry?.input).toMatchObject({
+      reviews: [{ verdict: "assumption" }],
+    });
+  });
+});
+
+describe("what the guidance says of a requirement and its code", () => {
+  const guidance = (root: string) =>
+    firmVerdictGuidance(
+      root,
+      {
+        requirementId: "REQ-key-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+      },
+      false,
+      deps,
+    );
+  const record = (root: string, folder: string, extra: object) =>
+    write(
+      root,
+      `.kb/${folder}/${(extra as { requirementId?: string }).requirementId ?? "REQ-key-expiry"}/other.json`,
+      JSON.stringify({
+        version: 1,
+        requirementId: "REQ-key-expiry",
+        sourceFile: "src/keys.ts",
+        symbol: "expireKey",
+        statementHash: firmEditStatementHash(STATEMENT),
+        recordedAt: "2026-11-16T10:00:00.000Z",
+        ...extra,
+      }),
+    );
+  const contradiction = { note: "n", codeHash: "h", startLine: 1, endLine: 1 };
+  const assumption = {
+    kind: "code_contradiction",
+    question: "q",
+    recommendation: "r",
+    rollback: [],
+    side: "keep_code",
+    behaviourCommit: "abc1234",
+  };
+
+  test("offers no holds for records about other code", async () => {
+    for (const [folder, base, other] of [
+      ["code-contradictions", contradiction, { symbol: "other" }],
+      ["code-contradictions", contradiction, { sourceFile: "src/other.ts" }],
+      ["assumptions", assumption, { symbol: "other" }],
+      ["assumptions", assumption, { sourceFile: "src/other.ts" }],
+      ["assumptions", assumption, { requirementId: "REQ-other" }],
+    ] as const) {
+      const { root } = workspace("none");
+      // The other requirement exists, so its record counts as open.
+      write(
+        root,
+        ".kb/requirements/REQ-other.md",
+        `---\nid: REQ-other\ntitle: Other\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+      );
+      record(root, folder, { ...base, ...other });
+      expect((await guidance(root))?.allowedVerdicts).not.toContain("holds");
+    }
+    for (const [folder, base] of [
+      ["code-contradictions", contradiction],
+      ["assumptions", assumption],
+    ] as const) {
+      const { root } = workspace("none");
+      if (folder === "assumptions") record(root, folder, base);
+      // A holds confirms the record at the path Kibi writes it to.
+      else
+        write(
+          root,
+          codeContradictionPath(
+            "REQ-key-expiry",
+            "src/keys.ts",
+            "expireKey",
+          ) as string,
+          JSON.stringify({
+            version: 1,
+            requirementId: "REQ-key-expiry",
+            sourceFile: "src/keys.ts",
+            symbol: "expireKey",
+            statementHash: firmEditStatementHash(STATEMENT),
+            recordedAt: "2026-11-16T10:00:00.000Z",
+            ...base,
+          }),
+        );
+      expect((await guidance(root))?.allowedVerdicts).toContain("holds");
+    }
+  });
+
+  test("says why keeps and assumption are refused", async () => {
+    const { root } = workspace("none");
+    expect((await guidance(root))?.why).toBe(
+      "assumption is refused: nothing sets REQ-key-expiry against this code (it did not get its behaviour before the requirement was recorded and no contradiction is recorded for it).",
+    );
+    await recordContradiction(root);
+    expect((await guidance(root))?.why).toStartWith(
+      "keeps is refused: the code is recorded as contradicting REQ-key-expiry, so only the person can say which holds.",
+    );
+  });
+
+  test("names both commits a question may", async () => {
+    const { root, sha, lastSha } = workspace("formatted");
+    await recordContradiction(root);
+    expect((await guidance(root))?.why).toContain(
+      `naming ${sha} or ${lastSha}.`,
     );
   });
 });

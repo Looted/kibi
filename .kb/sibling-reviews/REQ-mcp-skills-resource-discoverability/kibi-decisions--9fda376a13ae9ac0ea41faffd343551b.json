@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "not_applicable",
-  "note": "The change adds one sentence to the contradiction guidance; it does not change which skills exist, their size budget, staging guidance or discovery.",
+  "note": "The merge only adds contradiction and verdict guidance to the skill; it does not change which skills exist, their size budget, staging guidance or discovery.",
   "statementHash": "sha256:3cc5a375f890fd7c494768b7ff9fba86af173b32b6cd7ca14e7fc37f61d3eb64",
-  "codeHash": "sha256:9fe5fbf919e9d098972f540941663ac0bae0d72e847ecdd1542b81881eb56b3e",
-  "recordedAt": "2026-12-29T11:29:43.635Z"
+  "codeHash": "sha256:0e69c45d1dc443729db4f57a22aca44d86f144e5ba19fe2821c9c16cbce35030",
+  "recordedAt": "2027-01-01T07:12:12.582Z"
 }

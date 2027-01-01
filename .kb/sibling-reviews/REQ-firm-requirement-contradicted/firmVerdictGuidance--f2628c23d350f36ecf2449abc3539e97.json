@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "firmVerdictGuidance",
+  "verdict": "holds",
+  "testId": "TEST-firm-edit-verdicts-named",
+  "note": "Guidance leaves keeps out while an open contradiction is recorded and lists contradicted, as the review does.",
+  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
+  "codeHash": "sha256:6f9ae79c7ec6904173ebe3cb6bcc820701e54e12142c02191fddbf952721ce24",
+  "recordedAt": "2027-01-01T13:22:49.462Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-holds-needs-answer-after-conflict",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedVerdicts",
+  "verdict": "not_applicable",
+  "note": "acceptedVerdicts only reads which verdicts to list for a review that names no known verdict; it does not decide when a holds verdict is refused without the answer.",
+  "statementHash": "sha256:7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1",
+  "codeHash": "sha256:cef1fad2d3f6f5ca8cabac0c749f173a734136db4ef58ee5657fb1bfa2bfb774",
+  "recordedAt": "2027-01-01T13:19:40.352Z"
+}

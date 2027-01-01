@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still runs the validation rules, can be limited to rules or staged changes, and fails with a non-zero exit and violation logs.",
+  "note": "check still runs the same validation rules, the staged mode and rule restriction, and fails with a non-zero exit and violation logs; the change only adds the accepted verdicts to each firm-edit finding and the staged result.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:1804d62c70f5a07bcc5d7c2bfe8b9217ac4f93286ff3205237c012ce07154ba7",
-  "importsHash": "sha256:6e114a99afb21efefc80328f50cf7e0454cfb127b3172b4924dd590ca68b0973",
-  "startLine": 1084,
-  "endLine": 2491,
-  "codeLines": 1312,
-  "recordedAt": "2027-01-01T04:07:51.414Z"
+  "codeHash": "sha256:cddc6457a6b091c7ae6569c21412ca16facaa21a81df79bf781d88b4bfcd3d22",
+  "importsHash": "sha256:f1bc78ed3df0300aa0592fad11322287cc58e84d097f44dc67ea9573aeb7bf6c",
+  "startLine": 1089,
+  "endLine": 2497,
+  "codeLines": 1315,
+  "recordedAt": "2027-01-01T15:07:50.567Z"
 }

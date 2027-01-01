@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmEditReviewVerdicts",
+  "verdict": "not_applicable",
+  "note": "firmEditReviewVerdicts only collects, names or words the verdicts and reviews of a firm-edit review; it does not decide which staged or import changes the commit gate blocks.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:1a224d7c8bb90b1609b2650ef646b92f4daadef2d7b8c932bc3aef304aa331b6",
+  "recordedAt": "2027-01-01T04:55:01.667Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedVerdicts",
+  "verdict": "not_applicable",
+  "note": "acceptedVerdicts only reads which verdicts to list for a review that names no known verdict; it does not decide what a keeps review must carry and what notes show.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:cef1fad2d3f6f5ca8cabac0c749f173a734136db4ef58ee5657fb1bfa2bfb774",
+  "recordedAt": "2027-01-01T13:19:40.352Z"
+}

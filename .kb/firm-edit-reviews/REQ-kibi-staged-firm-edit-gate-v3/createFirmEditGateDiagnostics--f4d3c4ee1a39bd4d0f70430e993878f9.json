@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "keeps",
-  "note": "The merge combines two reviewed changes: clause ownership decides which removed lines edit a symbol, and unreviewed or changes verdicts still pass only on an open assumption.",
+  "note": "The gate blocks the same edits on the same review states and still needs a matching keeps receipt; the change only words the finding with the verdicts Kibi takes and shapes the input it offers.",
   "statementHash": "sha256:763c2975f082c3247b290083b50335314943c8866269c197fd18e7670039ceb0",
-  "codeHash": "sha256:8a96c48034a65a504c19b444a92926af1b69e37f84efa3059cb9bcbd4f4f9c69",
-  "startLine": 525,
-  "endLine": 729,
-  "codeLines": 200,
-  "recordedAt": "2026-12-27T08:40:43.111Z"
+  "codeHash": "sha256:68296b5c01b185ca1f6c4c77e868ed556f5403f6085f2c83c7f29ebe4e1b4ada",
+  "startLine": 561,
+  "endLine": 799,
+  "codeLines": 233,
+  "recordedAt": "2027-01-01T01:29:55.184Z"
 }

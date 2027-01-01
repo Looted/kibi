@@ -379,7 +379,22 @@ export type FirmEditGateOptions = {
    * pull request.
    */
   readonly readAssumptions?: () => readonly Assumption[];
+  /**
+   * The verdicts kb_review_firm_edit accepts now for a symbol (see
+   * `firmVerdictGuidance`), which a finding names; undefined when unknown.
+   */
+  readonly verdictFor?: (
+    requirementId: string,
+    sourceFile: string,
+    symbol: string,
+  ) => FirmEditVerdictAdvice | undefined;
 };
+
+/** Which verdicts the review takes now for a symbol, and why. */
+export type FirmEditVerdictAdvice = Readonly<{
+  allowedVerdicts: readonly string[];
+  why: string;
+}>;
 
 /**
  * The records under a directory of a Git tree, parsed. A tree without the
@@ -763,16 +778,43 @@ export function createFirmEditGateDiagnostics(
           `${symbol.name} in ${symbol.sourceFile} (${symbol.codeHash() === FIRM_EDIT_REMOVED_CODE_HASH ? "removed, " : ""}${importsReason(symbol, review)})`,
       )
       .join("; ");
-    const reviews = open.map(({ symbol }) => ({
-      requirementId: id,
-      sourceFile: symbol.sourceFile,
-      symbol: symbol.name,
-      verdict: "keeps",
-      note: "",
-      statementVersion: "",
+    const advised = open.map(({ symbol }) => ({
+      symbol,
+      advice: options.verdictFor?.(id, symbol.sourceFile, symbol.name),
     }));
+    const reviews: Record<string, string>[] = advised.map(
+      ({ symbol, advice }) => ({
+        requirementId: id,
+        sourceFile: symbol.sourceFile,
+        symbol: symbol.name,
+        ...blankReview(advice),
+      }),
+    );
+    const keepsRefused = advised.filter(
+      ({ advice }) => advice?.allowedVerdicts.includes("keeps") === false,
+    );
+    const accepted = advised
+      .flatMap(({ symbol, advice }) =>
+        advice === undefined
+          ? []
+          : [
+              ` Verdicts Kibi accepts now for ${symbol.name} in ${symbol.sourceFile}: ${advice.allowedVerdicts.join(", ") || "none"}. ${advice.why}`,
+            ],
+      )
+      .join("");
+    // A blank verdict fails the input's schema, and with it the whole call.
+    const sendable = reviews.filter((review) => review.verdict !== "");
+    const leftOut = reviews
+      .filter((review) => review.verdict === "")
+      .map((review) => `${review.symbol} in ${review.sourceFile}`);
     const reviewInput =
-      unstaged.length > 0 ? { reviews, staged: true } : { reviews };
+      unstaged.length > 0
+        ? { reviews: sendable, staged: true }
+        : { reviews: sendable };
+    const leftOutNote =
+      leftOut.length === 0
+        ? ""
+        : ` The input leaves out ${leftOut.join(", ")}: the verdicts below offer neither keeps nor an assumption there, and say why.`;
     const unstagedNote =
       unstaged.length > 0
         ? ` ${unstaged.join(", ")} also ${unstaged.length === 1 ? "has" : "have"} unstaged edits, so the input records the staged code ("staged": true).`
@@ -792,9 +834,15 @@ export function createFirmEditGateDiagnostics(
       message: breaks
         ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. ${shown}`
         : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. ${shown}`,
-      suggestion: breaks
-        ? `Do not stop to wait. If you recommend the change, record it as an assumption: send kb_review_firm_edit (without MCP: kibi review-firm-edit --input -) each review with verdict "changes", side "make_change", conflictQuestion (your question to the person) and your recommendation as note, then stage what it writes: the commit goes through and the person decides before the pull request. Otherwise undo the edit. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) instead.`
-        : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes"; if you recommend keeping the change, add side "make_change" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, record the side you recommend with verdict "assumption", and put the question to the person at the end.`,
+      suggestion: `${
+        !breaks && keepsRefused.length > 0
+          ? sendable.length === 0
+            ? `There is no input to send back: for ${leftOut.join(", ")} the verdicts below offer neither keeps nor an assumption, and say why.`
+            : `Kibi will not take keeps for every one of these symbols, so do not send it where the verdicts below leave it out. Judge the code against the whole statement of ${id}, fill the blank fields of this input (a keeps review also needs the statement version ${version} and says the code does everything the statement says; an assumption needs side keep_code or make_change, conflictQuestion for the person and your recommendation as note; changes and contradicted need a note) and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage what it writes: ${JSON.stringify(reviewInput)}.${unstagedNote}${leftOutNote}`
+          : breaks
+            ? `Do not stop to wait. If you recommend the change, record it as an assumption: send kb_review_firm_edit (without MCP: kibi review-firm-edit --input -) each review with verdict "changes", side "make_change", conflictQuestion (your question to the person) and your recommendation as note, then stage what it writes: the commit goes through and the person decides before the pull request. Otherwise undo the edit. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) instead.`
+            : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes"; if you recommend keeping the change, add side "make_change" and conflictQuestion naming that part, which records it as an assumption for the person to settle before the pull request. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, record the side you recommend with verdict "assumption", and put the question to the person at the end.`
+      }${accepted}`,
       evidence: {
         requirement: id,
         statement: flat,
@@ -803,8 +851,9 @@ export function createFirmEditGateDiagnostics(
           sourceFile: symbol.sourceFile,
           symbol: symbol.name,
           state: review.state,
+          ...options.verdictFor?.(id, symbol.sourceFile, symbol.name),
         })),
-        reviewInput,
+        ...(sendable.length === 0 ? {} : { reviewInput }),
       },
     });
   }
@@ -921,6 +970,23 @@ function commentOnlyNote(
   ];
 }
 
+/** The blank fields of a review to fill, led by a verdict Kibi takes. */
+function blankReview(
+  advice: FirmEditVerdictAdvice | undefined,
+): Record<string, string> {
+  if (advice === undefined || advice.allowedVerdicts.includes("keeps"))
+    return { verdict: "keeps", note: "", statementVersion: "" };
+  if (advice.allowedVerdicts.includes("assumption"))
+    return {
+      verdict: "assumption",
+      side: "",
+      conflictQuestion: "",
+      note: "",
+    };
+  // Left out of the input, so it has no other blank to fill.
+  return { verdict: "" };
+}
+
 /**
  * The non-blocking note that names the file-level records the gate did not ask
  * a review for because their file changed only in imports nothing uses.
@@ -982,9 +1048,11 @@ export type FirmEditReviewPlanEntry = Readonly<{
   requirementId: string;
   sourceFile: string;
   symbol: string;
-  verdict: "keeps";
-  note: "";
-  statementVersion: "";
+  verdict: string;
+  note: string;
+  statementVersion?: string;
+  side?: string;
+  conflictQuestion?: string;
 }>;
 
 /** The kb_review_firm_edit input that settles every unreviewed firm edit at once. */
@@ -1021,7 +1089,8 @@ export function firmEditReviewPlan(
       if (
         typeof review.requirementId !== "string" ||
         typeof review.sourceFile !== "string" ||
-        typeof review.symbol !== "string"
+        typeof review.symbol !== "string" ||
+        review.verdict === ""
       )
         continue;
       reviews.set(
@@ -1030,9 +1099,18 @@ export function firmEditReviewPlan(
           requirementId: review.requirementId,
           sourceFile: review.sourceFile,
           symbol: review.symbol,
-          verdict: "keeps",
-          note: "",
-          statementVersion: "",
+          ...(review.verdict === "assumption"
+            ? {
+                verdict: "assumption",
+                side: "",
+                conflictQuestion: "",
+                note: "",
+              }
+            : {
+                verdict: "keeps",
+                note: "",
+                statementVersion: "",
+              }),
         },
       );
     }
@@ -1042,4 +1120,38 @@ export function firmEditReviewPlan(
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([, review]) => review);
   return staged ? { reviews: sorted, staged: true } : { reviews: sorted };
+}
+
+/** The verdicts the firm-edit findings name, one row for each symbol. */
+export function firmEditReviewVerdicts(
+  diagnostics: readonly object[],
+): Record<string, unknown>[] | undefined {
+  const rows = diagnostics.flatMap((diagnostic) => {
+    const { id, evidence = {} } = diagnostic as {
+      id?: unknown;
+      evidence?: {
+        requirement?: unknown;
+        reviews?: readonly Record<string, unknown>[];
+      };
+    };
+    if (id !== "firm_edit_unreviewed" && id !== "firm_edit_breaks_rule")
+      return [];
+    const { requirement, reviews } = evidence;
+    if (reviews === undefined) return [];
+    return reviews.flatMap(
+      ({ state: _state, allowedVerdicts, why, sourceFile, symbol }) =>
+        allowedVerdicts === undefined
+          ? []
+          : [
+              {
+                requirementId: requirement,
+                sourceFile,
+                symbol,
+                allowedVerdicts,
+                why,
+              },
+            ],
+    );
+  });
+  return rows.length === 0 ? undefined : rows;
 }

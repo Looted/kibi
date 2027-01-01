@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmEditReviewVerdicts",
+  "verdict": "not_applicable",
+  "note": "firmEditReviewVerdicts only advises on or words firm-edit reviews; it does not decide what a receipt records and when it stops matching.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:1a224d7c8bb90b1609b2650ef646b92f4daadef2d7b8c932bc3aef304aa331b6",
+  "recordedAt": "2026-12-31T18:33:16.568Z"
+}

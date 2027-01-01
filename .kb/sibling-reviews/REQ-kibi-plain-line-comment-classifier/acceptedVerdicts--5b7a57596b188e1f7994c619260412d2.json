@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "acceptedVerdicts",
+  "verdict": "not_applicable",
+  "note": "acceptedVerdicts only reads which verdicts to list for a review that names no known verdict; it does not decide which line comments count as plain.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
+  "codeHash": "sha256:cef1fad2d3f6f5ca8cabac0c749f173a734136db4ef58ee5657fb1bfa2bfb774",
+  "recordedAt": "2027-01-01T13:58:10.938Z"
+}

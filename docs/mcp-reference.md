@@ -1200,7 +1200,18 @@ to send. Listed in every tool profile. CLI: `kibi review-firm-edit --input -`.
 `statementVersion` is the version shown beside the statement; a longer prefix
 of the current statement's hash, up to the full hash, is accepted too. A
 `holds` review with no open contradiction is refused with the `contradicted`
-call to send first. Where no symbol of the file implements the requirement,
+call to send first and the `holds` call to send after it. A review refused over
+its verdict or a missing `conflictQuestion` carries the review to send instead,
+with a `<placeholder>` for each value only the caller can supply. Every verdict
+it offers, and every verdict `kb_check` or the commit gate names, is one Kibi
+would take in that call: each is put to the check a sent review gets. Where Kibi
+has none to send, the refusal leaves the review out and says what to do first:
+code recorded as `contradicted` that is in no commit yet must be committed
+before an `assumption` can name it, and nothing is sent until then. It is the
+retry input, or,
+when the retry of the whole call would be over 2000 characters, one call listed
+beside each refused review. A field that still holds one of Kibi's placeholders
+is refused and records nothing. Where no symbol of the file implements the requirement,
 the commit gate asks for no review of it.
 
 Each entry writes a receipt under `.kb/firm-edit-reviews/<REQ-id>/`, bound to
@@ -1318,7 +1329,7 @@ Run KB validation rules after mutations. Agents can also opt into read-only chan
 - `includeMigrationPlan` (optional): With `sourceFiles`, return the full `migrationPlan` instead of `migrationPlanSummary`.
 - `offset` (optional, default `0`): With `rules` or `changed: true`, the first finding to list; a rule selection or a changed check lists its findings in pages within the [result size budget](#result-size-budget).
 - `staged` (optional): Inspect staged source changes when building impact diagnostics.
-- `changed` (optional): When `true`, give the commit gate's verdict on every current change before anything is staged: the call runs `kibi check --changed` (the `kibi check --staged` gate over the index plus the working tree, judged on a scratch copy of the index so the real index is never written) and returns `changed: true`, `commitAllowed`, `violations`, `diagnostics`, `qualityDiagnostics`, `messages` and, when the gate printed them, `staged`, `ownerFindings`, `firmEditReviewPlan` and `operationalError`. `firmEditReviewPlan` is one `kb_review_firm_edit` input (`reviews`, and `staged: true` when a file has unstaged edits) for every `firm_edit_unreviewed` finding: each review has `verdict: "keeps"` and a blank `note` and `statementVersion` for you to fill after reading the code against the statement; a requirement whose review recorded `changes` (`firm_edit_breaks_rule`) is never in it, and it is never cut to the size budget. With `sourceFiles`, only those files and `.kb` are added on top of the index. It runs as a child process, so the server's own environment never changes.
+- `changed` (optional): When `true`, give the commit gate's verdict on every current change before anything is staged: the call runs `kibi check --changed` (the `kibi check --staged` gate over the index plus the working tree, judged on a scratch copy of the index so the real index is never written) and returns `changed: true`, `commitAllowed`, `violations`, `diagnostics`, `qualityDiagnostics`, `messages` and, when the gate printed them, `staged`, `ownerFindings`, `firmEditReviewPlan`, `firmEditReviewVerdicts` and `operationalError`. `firmEditReviewVerdicts` lists, for each symbol of a firm-edit finding, the `allowedVerdicts` `kb_review_firm_edit` accepts now and `why`; a result cut to the size budget drops `why`, and when the list is still large it groups the symbols by their `allowedVerdicts`: each entry then has `allowedVerdicts`, `plan` (the positions, counted from 0, of its symbols in `firmEditReviewPlan.reviews`) and `others` (the `requirementId`, `sourceFile` and `symbol` of each one not in the plan). No symbol is left out. `firmEditReviewPlan` is one `kb_review_firm_edit` input (`reviews`, and `staged: true` when a file has unstaged edits) for every `firm_edit_unreviewed` finding: each review has `verdict: "keeps"` and a blank `note` and `statementVersion` for you to fill after reading the code against the statement (where Kibi would not accept `keeps` it has `verdict: "assumption"` with a blank `side`, `conflictQuestion` and `note`); a requirement whose review recorded `changes` (`firm_edit_breaks_rule`) is never in it, and it is never cut to the size budget. With `sourceFiles`, only those files and `.kb` are added on top of the index. It runs as a child process, so the server's own environment never changes.
 - `base` (optional, with `changed: true`): a git ref such as `origin/main`. The gate judges the commits `merge-base(base, HEAD)..HEAD` as one commit onto the merge-base, exactly as `kibi check --staged` would judge that diff, in a scratch repository (the working tree and index are not read), so a pull request is judged where a skipped or missing pre-commit hook cannot bypass it. A ref that names no commit, or no history shared with HEAD, is refused as `VALIDATION_FAILED`; so is `base` with `sourceFiles`, or without `changed`. Accepted but not listed in the tool schema, which is size-budgeted.
 - `includeWorkingTreeDiff` (optional): Include unstaged working-tree content/diffs for the supplied `sourceFiles`.
 - `includeImpactDiagnostics` (optional): Include changed-file diagnostics such as `symbol_granularity_violation`, `symbol_semantic_review_needed`, `source_file_unowned` and `requirement_statement_unverified` in structured output.
