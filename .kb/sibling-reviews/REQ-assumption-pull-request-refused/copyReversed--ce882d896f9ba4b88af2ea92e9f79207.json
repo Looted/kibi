@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "copyReversed only tells whether a kept copy's changes are all gone; it refuses no pull request; the hooks ask what is open.",
   "statementHash": "sha256:299b7ef5615ffbb17ead49ca910decdcb5176c6580a3b0ca38da8f745af5ac5b",
-  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
-  "recordedAt": "2027-01-01T03:04:52.539Z"
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
 }

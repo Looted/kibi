@@ -6,9 +6,10 @@
   "verdict": "keeps",
   "note": "Reports the named work reversed only when none of the kept copy's changes remain; where that cannot be told, it does not.",
   "statementHash": "sha256:a2fa57d9feef44ad51d5a6820782d3afa382db7c140bbdf99df7fc175fc1fc3f",
-  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
-  "startLine": 767,
-  "endLine": 826,
-  "codeLines": 58,
-  "recordedAt": "2027-01-01T02:57:42.088Z"
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "importsHash": "sha256:efefd069fdd260c62db2ba3beef383fc53e9fa3f28dd91d83cea59f56f03f432",
+  "startLine": 795,
+  "endLine": 858,
+  "codeLines": 62,
+  "recordedAt": "2027-01-01T11:42:17.205Z"
 }

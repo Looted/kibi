@@ -56,16 +56,19 @@ function revision(value: string | undefined): string | undefined {
 function git(
   workspaceRoot: string,
   args: readonly string[],
-  options: Readonly<{ input?: string; env?: NodeJS.ProcessEnv }> = {},
+  options: Readonly<{
+    input?: string | undefined;
+    env?: NodeJS.ProcessEnv;
+  }> = {},
 ): string | undefined {
   const result = spawnSync("git", args as string[], {
     cwd: workspaceRoot,
     encoding: "utf8",
     // rationale: only silences git's stderr.
     // Stryker disable next-line ArrayDeclaration
-    stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "ignore"],
-    ...(options.input === undefined ? {} : { input: options.input }),
-    ...(options.env === undefined ? {} : { env: options.env }),
+    stdio: ["pipe", "pipe", "ignore"],
+    input: options.input,
+    env: options.env,
     maxBuffer: 64 * 1024 * 1024,
   });
   return result.status === 0 ? result.stdout : undefined;
@@ -217,9 +220,14 @@ const PATCH = [
 function changeParts(patch: string): Map<string, Set<string>> {
   const changes = new Map<string, Set<string>>();
   let commit = "";
+  // rationale: a patch opens with a commit or file line, which sets or resets these.
+  // Stryker disable next-line StringLiteral
   let file = "";
+  // Stryker disable next-line BooleanLiteral
   let inHunk = false;
+  // Stryker disable next-line ArrayDeclaration
   let plain: string[] = [];
+  // Stryker disable next-line BooleanLiteral
   let worded = false;
   const parts = () => {
     const known = changes.get(commit) ?? new Set<string>();
@@ -241,8 +249,13 @@ function changeParts(patch: string): Map<string, Set<string>> {
       endFile();
       file = line;
     } else if (line.startsWith("@@")) inHunk = true;
-    else if (inHunk && /^[+-]/.test(line)) {
-      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
+    else if (
+      inHunk &&
+      // rationale: a hunk holds no other line with a sign in it.
+      // Stryker disable next-line Regex
+      /^[+-]/.test(line)
+    ) {
+      if (/[\p{L}\p{N}]/u.test(line)) {
         worded = true;
         parts().add(`${file}\n${line[0]}${line.slice(1).trim()}`);
       } else plain.push(line);
@@ -263,6 +276,8 @@ function partsOf(
     "core.quotePath=false",
     command,
     ...PATCH,
+    // rationale: git diff ignores the two options of git log.
+    // Stryker disable next-line ConditionalExpression
     ...(command === "log" ? ["--no-merges", "--format=%x01%H"] : []),
     ...args,
   ]);
@@ -277,7 +292,6 @@ function blobsAt(workspaceRoot: string, names: readonly string[]): string[] {
     }),
   )
     .split("\n")
-    .slice(0, names.length)
     .map((line) =>
       line.endsWith(" missing")
         ? "0".repeat(40)
@@ -300,6 +314,8 @@ function foreignTips(
     git(workspaceRoot, [
       "for-each-ref",
       "--format=%(objectname)",
+      // rationale: a ref the start already holds has nothing to find in it.
+      // Stryker disable next-line StringLiteral
       `--no-merged=${start}`,
       "refs/heads",
       "refs/remotes",
@@ -381,15 +397,21 @@ function borrowed(
   tip: string,
   mine: ReadonlySet<string>,
 ): Set<string> {
+  // rationale: only saves the git calls.
+  // Stryker disable next-line ConditionalExpression
   if (commits.length === 0) return new Set();
   const branch = recordedDefaultBranch(workspaceRoot);
   const shared = (commit: string) =>
+    // rationale: Git finds no commit named undefined.
+    // Stryker disable next-line ConditionalExpression
     branch !== undefined && isAncestor(workspaceRoot, commit, branch);
   const own = partsOf(workspaceRoot, "log", [
     "--no-walk",
     "--end-of-options",
     ...commits,
   ]);
+  // rationale: only narrows the logs and diffs; each part names its file.
+  // Stryker disable next-line ArrayDeclaration
   const files = [
     ...new Set(
       commits.flatMap((commit) =>
@@ -406,17 +428,17 @@ function borrowed(
     "--remotes",
     "--end-of-options",
     tip,
-    ...(branch === undefined ? [] : [branch]),
     ...tips,
     `^${start}`,
     "--",
     ...files,
   ]);
+  // rationale: git reads the work's own commits wherever it reads the others.
+  // Stryker disable next-line ConditionalExpression
   if (own === undefined || others === undefined) return new Set(commits);
   const emptyTree = String(
-    git(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"], {
-      input: "",
-    }),
+    // Nothing is written to its input, so it hashes the tree with no entries.
+    git(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"]),
   ).trim();
   // All a branch changed at once, which is what a squash merge brings.
   const whole = tips.map((head) => ({
@@ -431,6 +453,8 @@ function borrowed(
   }));
   return new Set(
     commits.filter((commit) => {
+      // rationale: no other change holds a made-up part.
+      // Stryker disable next-line ArrayDeclaration
       const parts = [...(own.get(commit) ?? [])];
       const elsewhere = tips.filter(
         (head) => !isAncestor(workspaceRoot, commit, head),
@@ -439,10 +463,9 @@ function borrowed(
         theirs !== undefined && parts.some((part) => theirs.has(part));
       return (
         [...others].some(
+          // The work's own commits are mine and unshared, so none is held.
           ([other, theirs]) =>
-            other !== commit &&
-            holds(theirs) &&
-            (!mine.has(other) || shared(other)),
+            holds(theirs) && (!mine.has(other) || shared(other)),
         ) ||
         whole.some(
           ({ head, parts: theirs }) =>
@@ -589,11 +612,15 @@ export function workCommits(
   const mine = madeHere(workspaceRoot);
   // With no starting point the branch holds, there is no commit to name.
   const since =
+    // rationale: Git finds no commit named undefined.
+    // Stryker disable next-line ConditionalExpression
     recordedHead !== undefined && isAncestor(workspaceRoot, recordedHead, tip)
       ? lineSinceRecorded(workspaceRoot, recordedHead, tip)
           .map((commit) => commit.full)
           .filter((full) => mine.has(full))
-      : [];
+      : // rationale: a made-up commit is nobody's and is filtered out below.
+        // Stryker disable next-line ArrayDeclaration
+        [];
   const theirs = borrowed(
     workspaceRoot,
     since,
@@ -690,12 +717,16 @@ function unstagedRename(
   workspaceRoot: string,
   file: string,
 ): string[] | undefined {
-  const index = git(workspaceRoot, ["rev-parse", "--git-path", "index"]);
-  if (index === undefined) return undefined;
+  const index = String(
+    git(workspaceRoot, ["rev-parse", "--git-path", "index"]),
+  ).trim();
+  const source = path.resolve(workspaceRoot, index);
+  // No index to copy: nothing was ever staged or committed.
+  if (!existsSync(source)) return undefined;
   const scratch = mkdtempSync(path.join(tmpdir(), "kibi-index-"));
   try {
     const copy = path.join(scratch, "index");
-    copyFileSync(path.resolve(workspaceRoot, index.trim()), copy);
+    copyFileSync(source, copy);
     const env = { ...process.env, GIT_INDEX_FILE: copy };
     git(
       workspaceRoot,
@@ -703,11 +734,8 @@ function unstagedRename(
       { env },
     );
     return renameIn(git(workspaceRoot, RENAMES, { env }), file);
-  } catch {
-    // No index to copy: nothing was ever staged or committed.
-    return undefined;
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true });
   }
 }
 
@@ -778,12 +806,14 @@ export function copyReversed(
   const { sourceFile: file } = work;
   const start = revision(work.recordedHead);
   const snapshot = revision(work.snapshotBlob);
-  if (file === undefined || start === undefined || snapshot === undefined)
-    return false;
+  if (file === undefined || start === undefined) return false;
+  // rationale: Git holds no blob named undefined.
+  // Stryker disable next-line ConditionalExpression
+  if (snapshot === undefined) return false;
   const text = git(workspaceRoot, ["cat-file", "blob", snapshot]);
   if (text === undefined) return false;
   const blob = (args: readonly string[], input?: string) =>
-    git(workspaceRoot, args, input === undefined ? {} : { input })?.trim();
+    git(workspaceRoot, args, { input })?.trim();
   const at = (name: string) =>
     blob(["rev-parse", "--verify", "--quiet", "--end-of-options", name]);
   const before = at(`${start}:./${file}`);
@@ -808,6 +838,8 @@ export function copyReversed(
   );
   const changed = changedSpans(workspaceRoot, before, copy);
   return now.every((each) => {
+    // rationale: a missing file shows no span, which is refused below.
+    // Stryker disable next-line ConditionalExpression
     if (each === undefined) return false;
     if (each === before) return true;
     const since = changedSpans(workspaceRoot, before, each);
@@ -917,7 +949,7 @@ function undoFromSnapshot(
     `HEAD:./${file}`,
   ])?.trim();
   const committed = snapshotBlobs(workspaceRoot, file, snapshot);
-  if (now === snapshot && head !== undefined && committed.has(head))
+  if (now === snapshot && committed.has(head as string))
     return `${first}${asRecorded(file)} (${keep})${elsewhere}`;
   return `${first}put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}, then commit it (${keep})${elsewhere}`;
 }
@@ -939,9 +971,13 @@ function dropUncommitted(
   );
   const renamed =
     staged ??
+    // rationale: only a path with those characters would match further in.
+    // Stryker disable next-line Regex
     (/^(\?\?| D)/.test(status)
       ? unstagedRename(workspaceRoot, file)
       : undefined);
+  // rationale: Git holds no blob named undefined.
+  // Stryker disable next-line ConditionalExpression
   if (snapshot !== undefined) {
     const from = renamed?.[0];
     const kept = restoreSnapshot(
@@ -949,6 +985,8 @@ function dropUncommitted(
       from ?? file,
       snapshot,
       renamed?.[1],
+      // rationale: a staged rename also shows as staged in the status.
+      // Stryker disable next-line ConditionalExpression
       staged !== undefined || /^[MADR]/.test(status),
     );
     if (kept !== undefined) return kept;

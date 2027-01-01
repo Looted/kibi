@@ -8676,9 +8676,9 @@ function git2(workspaceRoot, args, options = {}) {
   const result = spawnSync2("git", args, {
     cwd: workspaceRoot,
     encoding: "utf8",
-    stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "ignore"],
-    ...options.input === undefined ? {} : { input: options.input },
-    ...options.env === undefined ? {} : { env: options.env },
+    stdio: ["pipe", "pipe", "ignore"],
+    input: options.input,
+    env: options.env,
     maxBuffer: 64 * 1024 * 1024
   });
   return result.status === 0 ? result.stdout : undefined;
@@ -8790,7 +8790,7 @@ function changeParts(patch) {
     } else if (line.startsWith("@@"))
       inHunk = true;
     else if (inHunk && /^[+-]/.test(line)) {
-      if (/[\p{L}\p{N}]/u.test(line.slice(1))) {
+      if (/[\p{L}\p{N}]/u.test(line)) {
         worded = true;
         parts().add(`${file}
 ${line[0]}${line.slice(1).trim()}`);
@@ -8818,7 +8818,7 @@ function blobsAt(workspaceRoot, names) {
 `)}
 `
   })).split(`
-`).slice(0, names.length).map((line) => line.endsWith(" missing") ? "0".repeat(40) : line.split(" ")[0]);
+`).map((line) => line.endsWith(" missing") ? "0".repeat(40) : line.split(" ")[0]);
 }
 function foreignTips(workspaceRoot, start, mine, shared) {
   const listed = String(git2(workspaceRoot, [
@@ -8880,7 +8880,6 @@ function borrowed(workspaceRoot, commits, start, tip, mine) {
     "--remotes",
     "--end-of-options",
     tip,
-    ...branch === undefined ? [] : [branch],
     ...tips,
     `^${start}`,
     "--",
@@ -8888,9 +8887,7 @@ function borrowed(workspaceRoot, commits, start, tip, mine) {
   ]);
   if (own === undefined || others === undefined)
     return new Set(commits);
-  const emptyTree = String(git2(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"], {
-    input: ""
-  })).trim();
+  const emptyTree = String(git2(workspaceRoot, ["hash-object", "-t", "tree", "--stdin"])).trim();
   const whole = tips.map((head) => ({
     head,
     parts: partsOf(workspaceRoot, "diff", [
@@ -8905,7 +8902,7 @@ function borrowed(workspaceRoot, commits, start, tip, mine) {
     const parts = [...own.get(commit) ?? []];
     const elsewhere = tips.filter((head) => !isAncestor(workspaceRoot, commit, head));
     const holds = (theirs) => theirs !== undefined && parts.some((part) => theirs.has(part));
-    return [...others].some(([other, theirs]) => other !== commit && holds(theirs) && (!mine.has(other) || shared(other))) || whole.some(({ head, parts: theirs }) => elsewhere.includes(head) && holds(theirs)) || heldByTip(workspaceRoot, commit, elsewhere);
+    return [...others].some(([other, theirs]) => holds(theirs) && (!mine.has(other) || shared(other))) || whole.some(({ head, parts: theirs }) => elsewhere.includes(head) && holds(theirs)) || heldByTip(workspaceRoot, commit, elsewhere);
   }));
 }
 function touchingWork(workspaceRoot, work, recordFile, tip) {
@@ -8987,20 +8984,19 @@ var RENAMES = [
   "HEAD"
 ];
 function unstagedRename(workspaceRoot, file) {
-  const index = git2(workspaceRoot, ["rev-parse", "--git-path", "index"]);
-  if (index === undefined)
+  const index = String(git2(workspaceRoot, ["rev-parse", "--git-path", "index"])).trim();
+  const source = path4.resolve(workspaceRoot, index);
+  if (!existsSync(source))
     return;
   const scratch = mkdtempSync(path4.join(tmpdir(), "kibi-index-"));
   try {
     const copy = path4.join(scratch, "index");
-    copyFileSync(path4.resolve(workspaceRoot, index.trim()), copy);
+    copyFileSync(source, copy);
     const env = { ...process.env, GIT_INDEX_FILE: copy };
     git2(workspaceRoot, ["add", "--intent-to-add", "--ignore-removal", "--", "."], { env });
     return renameIn(git2(workspaceRoot, RENAMES, { env }), file);
-  } catch {
-    return;
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true });
   }
 }
 function snapshotBlobs(workspaceRoot, file, snapshot) {
@@ -9038,12 +9034,14 @@ function copyReversed(workspaceRoot, work, tip = "HEAD") {
   const { sourceFile: file } = work;
   const start = revision(work.recordedHead);
   const snapshot = revision(work.snapshotBlob);
-  if (file === undefined || start === undefined || snapshot === undefined)
+  if (file === undefined || start === undefined)
+    return false;
+  if (snapshot === undefined)
     return false;
   const text = git2(workspaceRoot, ["cat-file", "blob", snapshot]);
   if (text === undefined)
     return false;
-  const blob = (args, input) => git2(workspaceRoot, args, input === undefined ? {} : { input })?.trim();
+  const blob = (args, input) => git2(workspaceRoot, args, { input })?.trim();
   const at = (name) => blob(["rev-parse", "--verify", "--quiet", "--end-of-options", name]);
   const before = at(`${start}:./${file}`);
   const now = [
@@ -9121,7 +9119,7 @@ function undoFromSnapshot(workspaceRoot, file, snapshot, commits) {
     `HEAD:./${file}`
   ])?.trim();
   const committed = snapshotBlobs(workspaceRoot, file, snapshot);
-  if (now === snapshot && head !== undefined && committed.has(head))
+  if (now === snapshot && committed.has(head))
     return `${first}${asRecorded(file)} (${keep})${elsewhere}`;
   return `${first}put ${file} back as it was when the assumption was recorded with git cat-file blob ${snapshot} > ${shellWord(file)}, then commit it (${keep})${elsewhere}`;
 }
@@ -12996,7 +12994,7 @@ function parseAssumption(text) {
     return;
   for (const key of ["recordedHead", "behaviourCommit", "snapshotBlob"]) {
     const id = record[key];
-    if (id !== undefined && !(isText3(id) && COMMIT_ID.test(id)))
+    if (!(isText3(id) && COMMIT_ID.test(id)))
       delete record[key];
   }
   return record;
@@ -13103,7 +13101,7 @@ function withRollback(workspaceRoot, record, tip = "HEAD") {
   const { named, found, unclear } = workCommits(workspaceRoot, {
     ...record,
     rollback: [...record.rollback, ...added],
-    recordedHead: record.recordedHead ?? (added.length === 0 ? undefined : `${added.at(-1)}^`)
+    recordedHead: record.recordedHead ?? added.at(-1)?.concat("^")
   }, file, tip);
   const rollback = [...new Set([...named, ...found])];
   return {

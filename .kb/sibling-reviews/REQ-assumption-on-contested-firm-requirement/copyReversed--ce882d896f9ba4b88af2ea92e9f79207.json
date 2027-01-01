@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "It keeps a record open until none of the copy's changes remain, so work no commit held is not counted as reversed.",
   "statementHash": "sha256:a9e25c2f269ecb12c6da89f87d132aa11930366e6df74b0c1c69740856b6644a",
-  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
-  "recordedAt": "2027-01-01T03:04:52.539Z"
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
 }

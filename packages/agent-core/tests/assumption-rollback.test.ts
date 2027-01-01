@@ -9,6 +9,7 @@ import {
   renameSync,
   rmSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -146,6 +147,12 @@ describe("the rollback an agent sends", () => {
       );
       expect(refusal).toContain("Send it again without rollback");
     }
+  });
+
+  test("reads a commit behind the code only from an id", () => {
+    const head = git("rev-parse", "HEAD");
+    const work = commit("feat: follow redirects");
+    expect(rollbackRefusal(root, [work], "HEAD", head)).toBeUndefined();
   });
 
   test("names commits of the current branch that the default branch lacks", () => {
@@ -309,6 +316,25 @@ describe("the commits that carry an assumption's work", () => {
     git("checkout", "-q", "main");
     commit("feat: follow");
     expect(found(elsewhere)).toEqual([]);
+  });
+
+  test("take a starting point from nothing but an id", () => {
+    commit("feat: follow");
+    expect(found("main~1")).toEqual([]);
+  });
+
+  test("names none from a starting point the line does not hold", () => {
+    git("checkout", "-q", "-b", "other");
+    const elsewhere = commit("feat: elsewhere", "src/other.ts");
+    git("checkout", "-q", "main");
+    const work = commit("feat: follow");
+    expect(
+      workCommits(
+        root,
+        { rollback: [work], recordedHead: elsewhere, sourceFile: FILE },
+        RECORD,
+      ),
+    ).toEqual({ named: [], found: [], unclear: true });
   });
 
   test("stand when the record file cannot be asked about", () => {
@@ -850,6 +876,32 @@ describe("a rename the index does not hold", () => {
     );
   });
 
+  test("leaves no copy of the index behind", () => {
+    const scratch = mkdtempSync(path.join(tmpdir(), "kibi-scratch-"));
+    const was = process.env.TMPDIR;
+    process.env.TMPDIR = scratch;
+    try {
+      renameSync(path.join(root, FILE), path.join(root, "src/c2.ts"));
+      expect(undoWork(root, FILE, [])).toContain("undo the rename");
+      expect(readdirSync(scratch)).toEqual([]);
+    } finally {
+      if (was === undefined) Reflect.deleteProperty(process.env, "TMPDIR");
+      else process.env.TMPDIR = was;
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+
+  test("is not guessed from a file git tracks although it ignores it", () => {
+    write(".gitignore", "kept.log\n");
+    write("kept.log", "a\nb\nc\n");
+    git("add", "-f", ".gitignore", "kept.log");
+    git("commit", "-q", "-m", "chore: keep a log");
+    write("src/new.ts", "a\nb\nc\n");
+    expect(undoWork(root, "src/new.ts", [])).toBe(
+      "delete src/new.ts, which no commit holds yet",
+    );
+  });
+
   test("is not guessed in a repository with no index yet", () => {
     const fresh = mkdtempSync(path.join(tmpdir(), "kibi-fresh-"));
     try {
@@ -917,6 +969,16 @@ describe("undoing code no commit holds", () => {
         `git cat-file blob ${blob} > ${FILE}, and delete src/c2.ts, its new name, then unstage it with git restore --staged -- ${FILE} src/c2.ts`,
       );
     expect(existsSync(path.join(root, "src/c2.ts"))).toBe(true);
+  });
+
+  test("puts back the old name although it was written again", () => {
+    const blob = snap();
+    const text = readFileSync(path.join(root, FILE), "utf8");
+    git("mv", FILE, "src/c2.ts");
+    write(FILE, text);
+    expect(undoWork(root, "src/c2.ts", [], false, blob)).toContain(
+      `git cat-file blob ${blob} > ${FILE}, and delete src/c2.ts, its new name`,
+    );
   });
 
   test("falls back to HEAD without the blob, and reverts commits as before", () => {
@@ -1096,6 +1158,228 @@ describe("another branch's change with the work's own on top", () => {
     refused();
   });
 
+  /** A branch another checkout made here: the reflog names none of it. */
+  const foreign = (ref: string, make: () => void, orphan = false) => {
+    git("checkout", "-q", ...(orphan ? ["--orphan"] : ["-b"]), "pr");
+    if (orphan) git("rm", "-q", "-r", "--cached", ".");
+    make();
+    git("update-ref", ref, "HEAD");
+    git("checkout", "-q", "-f", "main");
+    if (ref !== "refs/heads/pr") git("branch", "-q", "-D", "pr");
+    git("reflog", "expire", "--expire=now", "--all");
+  };
+  const save = (message: string, files: Record<string, string>) => {
+    for (const [file, text] of Object.entries(files)) {
+      write(file, text);
+      git("add", file);
+    }
+    git("commit", "-q", "-m", message);
+    return git("rev-parse", "--short", "HEAD");
+  };
+  const append = (text: string, file = FILE) =>
+    save("feat: mine", {
+      [file]: `${readFileSync(path.join(root, file), "utf8")}${text}`,
+    });
+  const named = (rollback: string[], over: object = {}) =>
+    workCommits(root, { ...rolled(), rollback, ...over }, RECORD).named;
+  /** A merge on their branch alone changes the file. */
+  const settledInAMerge = (orphan: boolean) =>
+    foreign(
+      "refs/remotes/origin/pr",
+      () => {
+        save("docs: theirs", { "theirs.md": "theirs\n" });
+        git("checkout", "-q", "--orphan", "side");
+        git("rm", "-q", "-r", "-f", ".");
+        save("docs: side", { "side.md": "side\n" });
+        git("checkout", "-q", "pr");
+        git(
+          "merge",
+          "-q",
+          "--no-ff",
+          "--no-commit",
+          "--allow-unrelated-histories",
+          "side",
+        );
+        save("merge side", {
+          [FILE]: BODY.replace("two", "two, settled in the merge"),
+        });
+        git("branch", "-q", "-D", "side");
+      },
+      orphan,
+    );
+  const takeAndEdit = () =>
+    save("feat: mine", {
+      [FILE]: BODY.replace("two", "two, settled in the merge").replace(
+        "five",
+        "five of mine",
+      ),
+    });
+
+  for (const [history, orphan] of [
+    ["the same history", false],
+    ["no history in common", true],
+  ] as const)
+    test(`is not named after what only a merge changed, edited, from ${history}`, () => {
+      settledInAMerge(orphan);
+      takeAndEdit();
+      refused();
+    });
+
+  test("is still told when their branch's whole change cannot be read", () => {
+    settledInAMerge(false);
+    const blob = git("rev-parse", `origin/pr:${FILE}`);
+    rmSync(path.join(root, ".git/objects", blob.slice(0, 2), blob.slice(2)));
+    const mine = append("mine\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("is named when it repeats a line their branch only holds", () => {
+    theirs("refs/heads/develop", [FILE, BODY.replace("one", "one theirs")]);
+    const mine = append("three\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("is named when it puts a file back as both branches had it", () => {
+    theirs("refs/heads/develop", ["README.md", "their notes\n"]);
+    const first = save("feat: mine", { [FILE]: BODY.replace("two", "mine") });
+    const back = save("feat: back again", { [FILE]: BODY });
+    expect(found(start)).toEqual([back, first]);
+  });
+
+  test("is not named when any file it writes is as their branch made it", () => {
+    start = save("feat: pictures", { "x.bin": "x\0", "y.bin": "y\0" });
+    theirs("refs/heads/a-other", ["README.md", "their notes\n"]);
+    theirs("refs/heads/b-mate", ["y.bin", "y\0theirs"]);
+    const first = save("feat: mine", { "x.bin": "x\0mine" });
+    save("feat: both", { "x.bin": "x\0", "y.bin": "y\0theirs" });
+    expect(
+      workCommits(root, { ...rolled(), sourceFile: "x.bin" }, RECORD).found,
+    ).toEqual([first]);
+  });
+
+  test("is named beside an unrelated history that holds none of it", () => {
+    foreign(
+      "refs/heads/pr",
+      () => save("docs: apart", { "apart.md": "apart\n" }),
+      true,
+    );
+    const mine = append("mine\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  for (const [history, orphan] of [
+    ["their branch deleted too", false],
+    ["an unrelated history lacks", true],
+  ] as const)
+    test(`is not named for deleting an empty file ${history}`, () => {
+      start = save("feat: empty", { "empty.txt": "" });
+      foreign(
+        "refs/heads/pr",
+        () => {
+          if (orphan) save("docs: apart", { "apart.md": "apart\n" });
+          else {
+            git("rm", "-q", "empty.txt");
+            git("commit", "-q", "-m", "feat: drop it");
+          }
+        },
+        orphan,
+      );
+      git("rm", "-q", "empty.txt");
+      git("commit", "-q", "-m", "feat: drop it too");
+      const mine = git("rev-parse", "--short", "HEAD");
+      expect(named([mine])).toEqual([]);
+    });
+
+  test("tells two lines without a word from one that holds both", () => {
+    theirs("refs/heads/develop", [FILE, `${BODY}}\n{\n`]);
+    const mine = append("}+{\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("compares lines without a word only as one change of the file", () => {
+    theirs("refs/heads/develop", [FILE, `${BODY}}\n`]);
+    const mine = append("}\n{\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("passes over lines without a word beside lines with one", () => {
+    theirs("refs/heads/develop", [FILE, `${BODY}their words\n}\n`]);
+    const mine = append("mine words\n}\n");
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("is not named after their line at another indentation", () => {
+    theirs("refs/heads/develop", [FILE, `${BODY}    guard the call\n`]);
+    append("guard the call\n");
+    refused();
+  });
+
+  test("keeps each commit's lines without a word as its own", () => {
+    theirs(
+      "refs/heads/develop",
+      [FILE, `${BODY}}\n`],
+      [FILE, `${BODY.replace("one", "one theirs")}}\n`],
+    );
+    const words = save("feat: words", {
+      [FILE]: BODY.replace("three", "three mine"),
+    });
+    const braces = append("}\n");
+    expect(named([words, braces])).toEqual([words]);
+  });
+
+  test("tells the files of a commit apart", () => {
+    const notes = readFileSync(path.join(root, "README.md"), "utf8");
+    foreign("refs/heads/pr", () =>
+      save("feat: theirs", {
+        "README.md": `${notes}same words\n`,
+        [FILE]: `${BODY}theirs alone\n`,
+      }),
+    );
+    const mine = save("feat: mine", {
+      "README.md": `${notes}mine alone\n`,
+      [FILE]: `${BODY}same words\n`,
+    });
+    expect(found(start)).toEqual([mine]);
+  });
+
+  test("reads the commits of the line asked about, checked out or not", () => {
+    theirs("refs/heads/develop", [FILE, BODY.replace("two", "two is safe")]);
+    git("checkout", "-q", "-b", "work");
+    save("feat: mine", {
+      [FILE]: BODY.replace("two", "two is safe").replace("five", "5 of mine"),
+    });
+    git("checkout", "-q", "main");
+    expect(workCommits(root, rolled(), RECORD, "work")).toEqual({
+      named: [],
+      found: [],
+      unclear: true,
+    });
+  });
+
+  const defaultBranchAt = (at: string) => {
+    git("update-ref", "refs/remotes/origin/main", at);
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  };
+
+  test("is not named when the default branch already has its change", () => {
+    git("checkout", "-q", "-b", "side");
+    own("two", "two mine");
+    defaultBranchAt("HEAD");
+    git("checkout", "-q", "main");
+    write(FILE, BODY.replace("two", "two mine").replace("five", "5 of mine"));
+    git("add", "-A");
+    git("commit", "-q", "-m", "feat: mine again");
+    refused();
+  });
+
+  test("is named when only its own commits repeat a line", () => {
+    defaultBranchAt(start);
+    const first = append("again words\n");
+    const second = save("feat: drop", { [FILE]: BODY });
+    const third = append("again words\n");
+    expect(found(start)).toEqual([third, second, first]);
+  });
+
   test("is not named after taking what only a merge commit changed", () => {
     git("checkout", "-q", "-b", "side");
     commit("docs: side", "side.md");
@@ -1163,6 +1447,92 @@ describe("undoing commits made after a snapshot", () => {
     // Commits that leave the file alone are reverted as ever.
     expect(undoWork(root, FILE, [alone], false, blob)).toContain(
       `git revert ${alone}`,
+    );
+  });
+
+  const restored = (blob: string, work: string) =>
+    `put ${FILE} back as it was when the assumption was recorded with ${restore(blob)}, then commit it (do not git revert ${work}: that would also remove what ${FILE} held before)`;
+
+  test("puts the file back when only HEAD or only the tree holds it", () => {
+    const blob = snap();
+    const recorded = commit("feat: as recorded", FILE, HELD);
+    write(FILE, "edited since\n");
+    expect(undoWork(root, FILE, [recorded], false, blob)).toBe(
+      restored(blob, recorded),
+    );
+    const work = commit("feat: work", FILE, `${HELD}more\n`);
+    write(FILE, HELD);
+    expect(undoWork(root, FILE, [work], false, blob)).toBe(
+      restored(blob, work),
+    );
+  });
+
+  test("puts back a file the tree or HEAD no longer has", () => {
+    const blob = snap();
+    const work = commit("feat: work", FILE, `${HELD}more\n`);
+    rmSync(path.join(root, FILE));
+    expect(undoWork(root, FILE, [work], false, blob)).toBe(
+      restored(blob, work),
+    );
+    git("commit", "-q", "-am", "feat: drop it");
+    expect(undoWork(root, FILE, [work], false, blob)).toBe(
+      restored(blob, work),
+    );
+  });
+
+  test("knows its copy in the form a commit stores", () => {
+    write(".gitattributes", "*.ts text\n");
+    write(FILE, "a\r\nthe person's edit\r\n");
+    const blob = snap();
+    git("add", "-A");
+    git("commit", "-q", "-m", "feat: as recorded");
+    const work = git("rev-parse", "--short", "HEAD");
+    expect(undoWork(root, FILE, [work], false, blob)).toStartWith(
+      `${FILE} is as it was when the assumption was recorded`,
+    );
+  });
+
+  test("knows its copy as it is when no commit form can be made", () => {
+    const past = new Date("2020-01-01T00:00:00Z");
+    utimesSync(path.join(root, FILE), past, past);
+    const blob = snap();
+    git("add", FILE);
+    git("commit", "-q", "-m", "feat: as recorded");
+    const work = git("rev-parse", "--short", "HEAD");
+    git("config", "filter.broken.clean", "false");
+    git("config", "filter.broken.required", "true");
+    write(".git/info/attributes", "*.ts filter=broken\n");
+    expect(undoWork(root, FILE, [work], false, blob)).toStartWith(
+      `${FILE} is as it was when the assumption was recorded`,
+    );
+  });
+
+  test("lists every commit and file it has to name", () => {
+    const blob = snap();
+    const save = (file: string) => {
+      write(file, `${file}\n`);
+      git("add", file);
+    };
+    const done = () => {
+      git("commit", "-q", "-m", "feat: more");
+      return git("rev-parse", "--short", "HEAD");
+    };
+    save("one.md");
+    const first = done();
+    save("two.md");
+    const second = done();
+    save("a.md");
+    write(FILE, `${HELD}1\n`);
+    git("add", FILE);
+    const third = done();
+    save("b.md");
+    write(FILE, `${HELD}2\n`);
+    git("add", FILE);
+    const fourth = done();
+    expect(
+      undoWork(root, FILE, [first, second, third, fourth], false, blob),
+    ).toBe(
+      `git revert ${second} ${first}, then put ${FILE} back as it was when the assumption was recorded with ${restore(blob)}, then commit it (do not git revert ${fourth} ${third}: that would also remove what ${FILE} held before); ${fourth} ${third} also changed b.md, a.md: take that out by hand`,
     );
   });
 
@@ -1239,6 +1609,85 @@ describe("whether a kept copy's changes are all gone", () => {
       expect(gone(blob)).toBe(false);
     });
 
+  const lines = (count: number, over: Record<number, string> = {}) =>
+    Array.from(
+      { length: count },
+      (_, index) => `${over[index + 1] ?? `line ${index + 1}`}\n`,
+    ).join("");
+  /** A start of `count` lines, and a copy that changed the ones in `over`. */
+  const long = (count: number, over: Record<number, string>) => {
+    start = commit("feat: long", FILE, lines(count));
+    return keep(lines(count, over));
+  };
+
+  test("is so beside changes before, after and of lines like the start's", () => {
+    const blob = long(8, { 3: "work" });
+    write(FILE, lines(8, { 1: "other" }));
+    expect(gone(blob)).toBe(true);
+    write(FILE, `${lines(8)}line 1\n`);
+    expect(gone(blob)).toBe(true);
+  });
+
+  test("is not so while one of the changed places is still changed", () => {
+    const blob = long(8, { 2: "work two", 6: "work six" });
+    write(FILE, lines(8, { 6: "edited six" }));
+    expect(gone(blob)).toBe(false);
+    write(FILE, lines(8, { 1: "other", 6: "edited six" }));
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("is not so while one added line is still anywhere", () => {
+    const blob = keep("a\nfirst work\nb\nc\nd\nsecond work\n");
+    write(FILE, `${BASE}first work\n`);
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("covers every line of a change, and no more of the next", () => {
+    const blob = long(8, { 3: "w3", 4: "w4", 5: "w5", 6: "w6" });
+    write(FILE, lines(8, { 6: "edited" }));
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("reads line numbers and counts of more than one digit", () => {
+    const work = Object.fromEntries(
+      Array.from({ length: 12 }, (_, index) => [index + 12, `work ${index}`]),
+    );
+    const blob = long(30, work);
+    write(FILE, lines(30, { 1: "other" }));
+    expect(gone(blob)).toBe(true);
+    write(FILE, lines(30, { 23: "edited" }));
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("takes a hunk's range only from the head of the hunk", () => {
+    const blob = long(8, { 5: "see @@ -1 there" });
+    write(FILE, lines(8, { 1: "other" }));
+    expect(gone(blob)).toBe(true);
+  });
+
+  test("does not count a wordless line that turns up elsewhere", () => {
+    const blob = keep("a\nb\n}\nc\nd\n");
+    write(FILE, `${BASE}}\n`);
+    expect(gone(blob)).toBe(true);
+  });
+
+  test("counts a line again at any indentation", () => {
+    const base = "  work\na\nb\nc\nd\ne\nf\ng\n";
+    start = commit("feat: indented", FILE, base);
+    const blob = keep(base.replace("b\n", "b\n  work\n"));
+    write(FILE, `${base}  work\n`);
+    expect(gone(blob)).toBe(false);
+  });
+
+  test("is not so when nothing tells the copy or the file from the start", () => {
+    const same = keep(BASE);
+    write(FILE, "a\nother\nc\nd\n");
+    expect(gone(same)).toBe(false);
+    const text = keep("a\nb work\nc\nd\n");
+    write(FILE, "a\0bytes\n");
+    expect(gone(text)).toBe(false);
+  });
+
   test("is not told without the start, the copy or the file", () => {
     const blob = keep("a\nb work\nc\nd\n");
     write(FILE, BASE);
@@ -1251,6 +1700,7 @@ describe("whether a kept copy's changes are all gone", () => {
       expect(gone(blob, missing)).toBe(false);
     rmSync(path.join(root, FILE));
     expect(gone(blob)).toBe(false);
+    expect(gone(blob, { recordedHead: undefined })).toBe(false);
   });
 
   test("is not told for what is not text", () => {
@@ -1268,6 +1718,9 @@ describe("whether a kept copy's changes are all gone", () => {
     expect(gone(blob, { sourceFile: own })).toBe(false);
     rmSync(path.join(root, own));
     expect(gone(blob, { sourceFile: own })).toBe(true);
+    expect(gone(blob, { sourceFile: own, recordedHead: `^${start}` })).toBe(
+      false,
+    );
   });
 });
 
@@ -1304,6 +1757,15 @@ describe("reverting commits of work taken with a kept copy", () => {
     const taken = record();
     work(BOTH);
     expect(assumptionReversed(root, taken)).toBe(true);
+  });
+
+  test("stays open when the file is back to its base with a copy kept", () => {
+    const taken = { ...record(), baseFileHash: assumptionFileHash(LINES) };
+    write(FILE, LINES);
+    expect(assumptionReversed(root, taken)).toBe(false);
+    expect(
+      assumptionReversed(root, { ...taken, snapshotBlob: undefined }),
+    ).toBe(true);
   });
 
   test("stays open when only the later part was committed and is reverted", () => {

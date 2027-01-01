@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "copyReversed only tells whether a kept copy's changes are all gone; it makes no decision and records none for anyone.",
   "statementHash": "sha256:a1fe51d78b31a52c1a771e8ff16d4c196c0a73cc16ebca9a2151d95ef6b6710d",
-  "codeHash": "sha256:a8a1bb0b636d4f7b9f9392a36188b91c0fe9fa9eea0a4d4b5c3693ba3aea7c56",
-  "recordedAt": "2027-01-01T03:04:52.539Z"
+  "codeHash": "sha256:adc3d0245d5d23e4f60335d4060b0f645a9fbb6000e3d3f019a228ac0172ec42",
+  "recordedAt": "2027-01-01T11:42:08.454Z"
 }

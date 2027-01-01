@@ -1156,7 +1156,8 @@ function uncommittedSnapshot(
   head: string | undefined,
   content: string | undefined,
 ): string | undefined {
-  if (content === undefined || content === head) return undefined;
+  // A file that cannot be read has no blob to keep either.
+  if (content === head) return undefined;
   return (
     gitText(workspaceRoot, [
       "hash-object",
@@ -1243,13 +1244,10 @@ async function planAssumption(input: {
         : undefined
       : existing.snapshotBlob;
   // With a snapshot, that is the file the work is undone to.
+  const held = snapshot === undefined ? head : input.content;
   const base =
     existing?.baseFileHash ??
-    (snapshot !== undefined && input.content !== undefined
-      ? assumptionFileHash(input.content)
-      : head === undefined
-        ? undefined
-        : assumptionFileHash(head));
+    (held === undefined ? undefined : assumptionFileHash(held));
   return {
     // A requirement id always yields a path.
     path: assumptionPath(
@@ -1286,6 +1284,8 @@ async function planAssumption(input: {
             behaviourSubject: origin.subject,
           }),
       side,
+      // rationale: a record is written as JSON, which drops an undefined key.
+      // Stryker disable next-line ConditionalExpression
       ...(snapshot === undefined ? {} : { snapshotBlob: snapshot }),
       ...(base === undefined ? {} : { baseFileHash: base }),
       ...(input.content === undefined

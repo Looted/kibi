@@ -226,8 +226,8 @@ export function parseAssumption(
   // itself stays, so it still holds the pull request back.
   for (const key of ["recordedHead", "behaviourCommit", "snapshotBlob"]) {
     const id = record[key];
-    if (id !== undefined && !(isText(id) && COMMIT_ID.test(id)))
-      delete record[key];
+    // Deleting a key the record does not have changes nothing.
+    if (!(isText(id) && COMMIT_ID.test(id))) delete record[key];
   }
   return record as Assumption;
 }
@@ -475,9 +475,7 @@ export function withRollback(
       rollback: [...record.rollback, ...added],
       // A record written before the start of work was kept: the commit that
       // added it is the first the work is known by.
-      recordedHead:
-        record.recordedHead ??
-        (added.length === 0 ? undefined : `${added.at(-1)}^`),
+      recordedHead: record.recordedHead ?? added.at(-1)?.concat("^"),
     },
     file,
     tip,

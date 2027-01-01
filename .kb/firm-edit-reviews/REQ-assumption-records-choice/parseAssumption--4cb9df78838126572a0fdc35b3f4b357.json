@@ -6,9 +6,10 @@
   "verdict": "keeps",
   "note": "The record names the commit behind the code when a commit holds it, and every other part is still required; a value that is no Git id is dropped.",
   "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
-  "codeHash": "sha256:28291ededb03605994f91400c1977ffb12a594f92a1340abe577677d6bd44173",
-  "startLine": 186,
-  "endLine": 232,
-  "codeLines": 46,
-  "recordedAt": "2026-12-31T17:37:19.492Z"
+  "codeHash": "sha256:a519b0f4657bcf12a2b41458004f7a36cc347925d8114829a53f74b54e540bae",
+  "importsHash": "sha256:8ff3d44bc5de25fe3b4b0a65c4adfe32baba0de7c04135e078ab262206a925cd",
+  "startLine": 187,
+  "endLine": 233,
+  "codeLines": 45,
+  "recordedAt": "2027-01-01T11:42:17.205Z"
 }
