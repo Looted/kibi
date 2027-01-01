@@ -98,6 +98,7 @@ import type { NullJob } from "./worker.js";
 export * from "./anchor.js";
 export * from "./bands.js";
 export * from "./config.js";
+export * from "./host.js";
 export * from "./policy.js";
 export * from "./pseudo-nulls.js";
 export * from "./runtime-store.js";

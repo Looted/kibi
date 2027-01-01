@@ -615,3 +615,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe167dd73cae
+  - type: implements
+    from: SYM-host-create-scorer-host
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2027-01-01T21:42:08.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-383b63556b94
+  - type: covered_by
+    from: SYM-host-create-scorer-host
+    to: TEST-kibi-engine-scoring
+    created_at: 2027-01-01T21:42:08.211Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-485196f2a3d2
+  - type: covered_by
+    from: SYM-host-create-scorer-host
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2027-01-01T21:42:08.227Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcdf970e074c

@@ -306,7 +306,8 @@ const SUBJECT_RELATIONSHIPS: ReadonlySet<string> = new Set([
 
 /**
  * The subject keys the knowledge base files these decisions under, in card
- * order and without repeats: its own words for what the cards are about.
+ * order and without repeats: its own words for what the cards are about. A
+ * fact that is no longer current names nothing, as in retrieval.
  */
 export function cardSubjectKeys(
   ids: readonly string[],
@@ -314,11 +315,21 @@ export function cardSubjectKeys(
   edges: readonly CorpusEdge[],
 ): string[] {
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const superseded = new Set(
+    edges
+      .filter(({ relationship }) => relationship === "supersedes")
+      .map(({ to }) => to),
+  );
   const keys = new Set<string>();
   for (const id of ids)
     for (const { relationship, from, to } of edges) {
       if (from !== id || !SUBJECT_RELATIONSHIPS.has(relationship)) continue;
-      const key = byId.get(to)?.subject_key;
+      const fact = byId.get(to);
+      const status = String(fact?.status ?? "")
+        .trim()
+        .toLowerCase();
+      if (NON_CURRENT_STATUS.has(status) || superseded.has(to)) continue;
+      const key = fact?.subject_key;
       if (typeof key === "string" && key !== "") keys.add(key);
     }
   return [...keys].slice(0, CARD_SUBJECT_LIMIT);

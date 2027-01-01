@@ -81204,3 +81204,89 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-host-create-scorer-host
+    title: createScorerHost
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:42:05.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-host-serve-scoring
+    title: serveScoring
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:42:09.589Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-host-scorer-message
+    title: ScorerMessage
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:31.766Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-queue-share
+    title: QUEUE_SHARE
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:36.332Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-first-batch-estimate-ms
+    title: FIRST_BATCH_ESTIMATE_MS
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:40.830Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-stuck-batch-ms
+    title: STUCK_BATCH_MS
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:45.415Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-host-options
+    title: ScorerHostOptions
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:50.006Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-host
+    title: ScorerHost
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:54.650Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-channel
+    title: ScorerChannel
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:59.425Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts

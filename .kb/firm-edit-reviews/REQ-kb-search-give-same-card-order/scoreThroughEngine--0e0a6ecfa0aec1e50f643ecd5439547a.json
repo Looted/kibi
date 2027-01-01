@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "scoreThroughEngine",
+  "verdict": "keeps",
+  "note": "Same request to the same scoring service; rejects on absence, timeout or refusal so the caller scores in process. A cached branch can reach the previous branch's engine, whose batch reads no store.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:f72bcc81e3d2df81f858d6f4aad2ce98a1315020f0c7b81a845991d0f7a05583",
+  "importsHash": "sha256:49ec0371edc3cc9d51f00724ff04fa7a1bdd38cd0d7b1c83dbd4a11a64ee0087",
+  "startLine": 2773,
+  "endLine": 2838,
+  "codeLines": 64,
+  "recordedAt": "2027-01-01T21:46:39.414Z"
+}

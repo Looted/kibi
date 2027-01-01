@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/host.ts",
+  "symbol": "createScorerHost",
+  "verdict": "keeps",
+  "note": "Runs the same scoring service in a child; a refusal, crash or stuck batch rejects, so the searching process scores it with the same model.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:1db98b2c6c126a8ce3ecb2f2622338b953ba1b8a6700b699065250f6aaf8625b",
+  "importsHash": "sha256:a38786414013723a810eded9a0eb3e5d478f9d9167130350f54ee36e44fc3473",
+  "startLine": 89,
+  "endLine": 220,
+  "codeLines": 124,
+  "recordedAt": "2027-01-01T21:46:39.414Z"
+}

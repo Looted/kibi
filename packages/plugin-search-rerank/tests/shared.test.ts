@@ -73,6 +73,23 @@ describe("the identity of a scorer", () => {
     );
   });
 
+  test("reads the files in name order, whatever order they are listed in", () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "rerank-order-"));
+    // Enough files that a file system which lists by name hash, as ext4 does,
+    // will not happen to list them in name order.
+    const files = [..."abcdefghijklmnop"].map((name) => `${name}.js`);
+    try {
+      const expected = createHash("sha256");
+      for (const file of files) {
+        writeFileSync(path.join(directory, file), file);
+        expected.update(`${file}\0${file.length}\0`).update(file);
+      }
+      expect(buildDigest(directory)).toBe(expected.digest("hex").slice(0, 12));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   test("tells two builds apart by the names and contents of their code", () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), "rerank-build-"));
     const write = (file: string, content: string) =>

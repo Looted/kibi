@@ -507,3 +507,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ae5e98a278b
+  - type: implements
+    from: SYM-host-serve-scoring
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2027-01-01T21:42:12.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-372eaf099dc6
+  - type: covered_by
+    from: SYM-host-serve-scoring
+    to: TEST-kibi-engine-scoring
+    created_at: 2027-01-01T21:42:13.015Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce3a794b33b8
+  - type: covered_by
+    from: SYM-host-serve-scoring
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2027-01-01T21:42:13.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fb01f7cbc23

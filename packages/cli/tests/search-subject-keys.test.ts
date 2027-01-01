@@ -211,6 +211,37 @@ describe("the subject keys of cards", () => {
     ]);
   });
 
+  test("come from current facts only", () => {
+    const statuses = [
+      "superseded",
+      "deprecated",
+      "rejected",
+      "retired",
+      "obsolete",
+      "archived",
+      "closed",
+      " Retired ",
+    ];
+    const old = statuses.map((status, at) => ({
+      ...fact(`OLD${at}`, `old.key_${at}`),
+      status,
+    }));
+    const entities = [
+      ...old,
+      fact("REPLACED", "replaced.key"),
+      fact("NOW", "current.key"),
+      { ...fact("UNSTATED", "unstated.key"), status: undefined },
+    ];
+    const edges = [
+      ...entities.map(({ id }) => edge("A", id)),
+      edge("NOW", "REPLACED", "supersedes"),
+    ];
+    expect(cardSubjectKeys(["A"], entities, edges)).toEqual([
+      "current.key",
+      "unstated.key",
+    ]);
+  });
+
   test.each([
     [0, 0],
     [1, 1],

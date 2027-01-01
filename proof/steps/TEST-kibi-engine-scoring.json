@@ -6,7 +6,8 @@
       "test",
       "--timeout",
       "120000",
-      "./packages/cli/tests/engine-score.test.ts"
+      "./packages/cli/tests/engine-score.test.ts",
+      "./packages/cli/tests/engine-score-daemon.test.ts"
     ]
   ]
 }

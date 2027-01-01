@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Type-only narrowing of the queued request and removal of the unreachable score case in its switch: score frames still return before the queue, so the daemon behaves as before.",
+  "note": "Still one engine per workspace and branch; score batches arrive over the framed protocol and touch no store; the scorer child process is not SWI-Prolog.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:3d6cf259c9fdde1c66053018933bee6a81139b5ec5f280115f0a2427bf623253",
-  "startLine": 2903,
-  "endLine": 3791,
-  "codeLines": 802,
-  "recordedAt": "2027-01-01T01:13:11.353Z"
+  "codeHash": "sha256:aac7d79914af9bd2585a5b07902dc08e4e62a16cc5d902f69ac1f47cd2d6db0c",
+  "importsHash": "sha256:50fab8f7ffa170ac6ba787b660e5db87299ccb3b0dcad79948bba866109fac85",
+  "startLine": 2954,
+  "endLine": 3843,
+  "codeLines": 803,
+  "recordedAt": "2027-01-01T21:46:39.414Z"
 }

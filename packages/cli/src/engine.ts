@@ -2746,6 +2746,30 @@ export const ENGINE_SCORE_CONNECT_MS = 250;
  */
 export const ENGINE_SCORE_TIMEOUT_MS = 5000;
 
+/** The branch each workspace's score batches were last addressed to. */
+const scoreBranches = new Map<string, string>();
+
+/**
+ * Where the running engine of this checkout listens. Reading the branch runs
+ * git and holds the thread, long enough in a group of batches for connects
+ * that already started to miss their time limit, so it is read once and again
+ * only when no engine is found there. An engine of the branch left behind
+ * scores the same: a batch reads no store.
+ */
+function scoreAddress(root: string): { branch: string; socketPath: string } {
+  const known = scoreBranches.get(root);
+  if (known !== undefined) {
+    const socketPath = engineSocketPath(root, known);
+    if (process.platform === "win32" || existsSync(socketPath))
+      return { branch: known, socketPath };
+  }
+  const attachment = resolveReadBranchAttachment(root);
+  if ("error" in attachment) throw new Error(attachment.error);
+  const branch = attachment.kbBranch;
+  scoreBranches.set(root, branch);
+  return { branch, socketPath: engineSocketPath(root, branch) };
+}
+
 /**
  * Ask the engine already running for this checkout to score a batch. It never
  * starts one, and rejects when there is none, when it does not answer in time
@@ -2757,14 +2781,18 @@ export async function scoreThroughEngine(
   timeoutMs = ENGINE_SCORE_TIMEOUT_MS,
 ): Promise<unknown> {
   const root = canonicalFilesystemPath(workspaceRoot);
-  const attachment = resolveReadBranchAttachment(root);
-  if ("error" in attachment) throw new Error(attachment.error);
-  const branch = attachment.kbBranch;
-  const socketPath = engineSocketPath(root, branch);
+  const { branch, socketPath } = scoreAddress(root);
   // A Windows pipe has no file to look for; connecting to none fails at once.
   if (process.platform !== "win32" && !existsSync(socketPath))
     throw new Error("no Kibi engine is running");
-  const socket = await connectSocket(socketPath, ENGINE_SCORE_CONNECT_MS);
+  let socket: net.Socket;
+  try {
+    socket = await connectSocket(socketPath, ENGINE_SCORE_CONNECT_MS);
+  } catch (error) {
+    // The engine of that branch is gone; the checkout may be on another.
+    scoreBranches.delete(root);
+    throw error;
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await new Promise<unknown>((resolve, reject) => {
@@ -2809,15 +2837,24 @@ export async function scoreThroughEngine(
   }
 }
 
-/** Answers one search reranker batch with the model kept by the daemon. */
-export type EngineScoring = (request: unknown) => Promise<unknown>;
+/**
+ * Answers one search reranker batch with the model kept for the daemon. `gone`
+ * aborts when nobody waits for the batch any more.
+ */
+export type EngineScoring = ((
+  request: unknown,
+  gone?: AbortSignal,
+) => Promise<unknown>) & {
+  /** Ends what the service started, with the daemon. */
+  close?(): void;
+};
 
-/** The bundled reranker's scoring service, loaded on the first batch. */
+/** The bundled reranker's scorer process, set up on the first batch. */
 async function bundledScoring(): Promise<EngineScoring> {
   const mod = (await import("@getkibi/plugin-search-rerank")) as {
-    createScoringService(): EngineScoring;
+    createScorerHost(options: { timeoutMs: number }): EngineScoring;
   };
-  return mod.createScoringService();
+  return mod.createScorerHost({ timeoutMs: ENGINE_SCORE_TIMEOUT_MS });
 }
 
 /** A request that waits for the store: a score batch is answered as it arrives. */
@@ -2865,15 +2902,21 @@ function assertSamePackages(
 /**
  * Answers score requests with one scoring service, loaded on the first batch.
  * A batch touches no store, so it neither waits for the store's requests nor
- * counts as one to interrupt when its client goes away.
+ * counts as one to interrupt when its client goes away; the service is told,
+ * so that it does not score for nobody.
  */
 function createScoreAnswerer(
   served: ServedIdentity,
   load: () => Promise<EngineScoring>,
-): (socket: net.Socket, request: EngineRequest) => Promise<void> {
+): ((socket: net.Socket, request: EngineRequest) => Promise<void>) & {
+  close(): Promise<void>;
+} {
   let scoring: Promise<EngineScoring> | undefined;
-  return async (socket, request) => {
+  const answer = async (socket: net.Socket, request: EngineRequest) => {
     const serverPackageVersions = served.packageVersions;
+    const gone = new AbortController();
+    const leave = () => gone.abort();
+    socket.once("close", leave);
     try {
       assertAddressedTo(request, served);
       assertSamePackages(request, served);
@@ -2882,7 +2925,7 @@ function createScoreAnswerer(
       scoring.catch(() => {
         scoring = undefined;
       });
-      const result = await (await scoring)(request.score);
+      const result = await (await scoring)(request.score, gone.signal);
       writeSocketFrame(socket, {
         id: request.id,
         ok: true,
@@ -2896,8 +2939,16 @@ function createScoreAnswerer(
         error: error instanceof Error ? error.message : String(error),
         serverPackageVersions,
       } satisfies EngineResponse);
+    } finally {
+      socket.off("close", leave);
     }
   };
+  return Object.assign(answer, {
+    async close() {
+      // A service that failed to load has nothing to end.
+      (await scoring?.catch(() => undefined))?.close?.();
+    },
+  });
 }
 
 export async function runEngineDaemon(requestedOptions: {
@@ -3590,6 +3641,7 @@ export async function runEngineDaemon(requestedOptions: {
       // Keep the PID published (and touched while draining) until Prolog
       // releases the branch-store lock.
       server.close();
+      await answerScore.close();
       // Wait for every request that runs or is queued ahead of this point.
       await schedule.run("write", async () => undefined).catch(() => undefined);
       const saved = session.needsRecycle()

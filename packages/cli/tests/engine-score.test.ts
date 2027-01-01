@@ -6,34 +6,29 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
-  truncateSync,
   writeFileSync,
 } from "node:fs";
 import * as net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
-  MODEL_FILES,
-  RUNTIME_BINARIES,
   SCORER_IDENTITY,
   type ScoreRequest,
-  binaryPath,
+  createScorerHost,
   createScoringService,
   createSearchRerank,
-  modelDirectory,
-  runtimeDirectory,
-  runtimeEntry,
 } from "@getkibi/plugin-search-rerank";
 import { PARAMS } from "../../plugin-search-rerank/tests/params.js";
 import {
   ENGINE_SCORE_TIMEOUT_MS,
   EngineClient,
+  type EngineScoring,
   engineSocketPath,
   runEngineDaemon,
   scoreThroughEngine,
 } from "../src/engine.js";
-import { CapabilityRegistry } from "../src/plugins/registry.js";
 import { ensureBranchStoreManifest } from "../src/utils/branch-store-locator.js";
 
 const BRANCH = "main";
@@ -44,12 +39,23 @@ const workspace = (): string => {
   roots.push(root);
   return root;
 };
+// The workspaces here are on their own branch. A KIBI_BRANCH set around the
+// run, as the proof job sets one, would send every asker to another engine.
+const inheritedBranch = process.env.KIBI_BRANCH;
+beforeAll(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+});
+afterAll(() => {
+  if (inheritedBranch !== undefined) process.env.KIBI_BRANCH = inheritedBranch;
+});
+
 const appear = async (socketPath: string) => {
   const deadline = Date.now() + 30_000;
   while (!existsSync(socketPath) && Date.now() < deadline)
     await new Promise((resolve) => setTimeout(resolve, 25));
 };
 
+// A daemon adds signal handlers and exits the process when it stops.
 const signals = {
   term: process.listeners("SIGTERM").slice(),
   int: process.listeners("SIGINT").slice(),
@@ -57,46 +63,55 @@ const signals = {
 const exit = spyOn(process, "exit").mockImplementation((() => {
   return undefined as never;
 }) as typeof process.exit);
+/** The engine of a workspace, scoring with what `load` gives. */
+async function engineFor(at: string, load: () => Promise<EngineScoring>) {
+  ensureBranchStoreManifest(at, BRANCH);
+  const socketPath = engineSocketPath(at, BRANCH);
+  const running = runEngineDaemon({
+    workspaceRoot: at,
+    branch: BRANCH,
+    socketPath,
+    scoring: load,
+  });
+  await appear(socketPath);
+  return {
+    async close() {
+      await new EngineClient({ workspaceRoot: at, branch: BRANCH }).stop();
+      await running;
+    },
+  };
+}
 
 let root: string;
-let daemon: Promise<void>;
+let daemon: Awaited<ReturnType<typeof engineFor>>;
 let loads = 0;
 let failLoad = true;
 let held: () => void = () => {};
+/** What the answerer told the service about the asker of its latest batch. */
+let askerGone: AbortSignal | undefined;
 
 beforeAll(async () => {
   root = workspace();
-  ensureBranchStoreManifest(root, BRANCH);
-  daemon = runEngineDaemon({
-    workspaceRoot: root,
-    branch: BRANCH,
-    socketPath: engineSocketPath(root, BRANCH),
-    scoring: async () => {
-      loads += 1;
-      if (failLoad) {
-        failLoad = false;
-        throw new Error("no runtime yet");
-      }
-      return async (request) => {
-        if (request === "hang")
-          await new Promise<void>((resolve) => {
-            held = resolve;
-          });
-        if (request === "fail") throw "no score";
-        const { documents } = request as { documents?: string[] };
-        if (documents)
-          return { scores: documents.map((text) => (text === "b" ? 5 : -5)) };
-        return { echoed: request };
-      };
-    },
+  daemon = await engineFor(root, async () => {
+    loads += 1;
+    if (failLoad) {
+      failLoad = false;
+      throw new Error("no runtime yet");
+    }
+    return async (request, gone) => {
+      askerGone = gone;
+      if (request === "hang")
+        await new Promise<void>((resolve) => {
+          held = resolve;
+        });
+      if (request === "fail") throw "no score";
+      return { echoed: request };
+    };
   });
-  await appear(engineSocketPath(root, BRANCH));
-}, 60_000);
+});
 
 afterAll(async () => {
-  const client = new EngineClient({ workspaceRoot: root, branch: BRANCH });
-  await client.stop();
-  await daemon;
+  await daemon.close();
   await new Promise((resolve) => setTimeout(resolve, 150));
   exit.mockRestore();
   process.removeAllListeners("SIGTERM");
@@ -107,7 +122,7 @@ afterAll(async () => {
     process.on("SIGINT", listener as () => void);
   for (const directory of roots)
     rmSync(directory, { recursive: true, force: true });
-}, 60_000);
+});
 
 describe("scoring through the running engine", () => {
   test("loads the service on the first batch and again after a failed load", async () => {
@@ -120,14 +135,70 @@ describe("scoring through the running engine", () => {
   }, 30_000);
 
   test("answers concurrent askers each with its own batch", async () => {
-    // Each asker reads the branch synchronously before it connects, so a large
-    // group spends the connect time on a slow git rather than on the engine.
-    const batches = Array.from({ length: 5 }, (_, at) => `batch-${at}`);
+    const batches = Array.from({ length: 20 }, (_, at) => `batch-${at}`);
     expect(
       await Promise.all(
         batches.map((batch) => scoreThroughEngine(root, batch)),
       ),
     ).toEqual(batches.map((batch) => ({ echoed: batch })));
+  }, 30_000);
+
+  test("reads the branch once, not once for every batch", async () => {
+    await scoreThroughEngine(root, "a");
+    const before = process.env.KIBI_BRANCH;
+    // A second read of the branch would name an engine that does not run.
+    process.env.KIBI_BRANCH = "elsewhere";
+    try {
+      expect(await scoreThroughEngine(root, "e")).toEqual({ echoed: "e" });
+    } finally {
+      if (before === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+      else process.env.KIBI_BRANCH = before;
+    }
+  }, 30_000);
+
+  test("reads the branch again when its engine is gone", async () => {
+    const other = workspace();
+    const engineOn = async (branch: string) => {
+      const socketPath = engineSocketPath(other, branch);
+      if (process.platform !== "win32")
+        mkdirSync(path.dirname(socketPath), { recursive: true, mode: 0o700 });
+      const server = net.createServer((socket) => {
+        socket.once("data", () => {
+          const payload = Buffer.from(
+            JSON.stringify({ ok: true, result: branch }),
+          );
+          const header = Buffer.alloc(4);
+          header.writeUInt32BE(payload.length, 0);
+          socket.write(Buffer.concat([header, payload]));
+        });
+      });
+      await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+      return () => new Promise((resolve) => server.close(resolve));
+    };
+    const switchTo = (branch: string) =>
+      execFileSync("git", ["symbolic-ref", "HEAD", `refs/heads/${branch}`], {
+        cwd: other,
+      });
+
+    const stopFirst = await engineOn(BRANCH);
+    expect(await scoreThroughEngine(other, "a")).toBe(BRANCH);
+    await stopFirst();
+    switchTo("second");
+    const stopSecond = await engineOn("second");
+    expect(await scoreThroughEngine(other, "a")).toBe("second");
+    await stopSecond();
+
+    // A socket left behind by an engine that died: the connect fails once.
+    if (process.platform !== "win32") {
+      writeFileSync(engineSocketPath(other, "second"), "");
+      switchTo("third");
+      const stopThird = await engineOn("third");
+      await expect(scoreThroughEngine(other, "a")).rejects.toThrow();
+      expect(await scoreThroughEngine(other, "a")).toBe("third");
+      await stopThird();
+      rmSync(engineSocketPath(other, "second"), { force: true });
+    }
   }, 30_000);
 
   test("reports a failed batch", async () => {
@@ -141,44 +212,11 @@ describe("scoring through the running engine", () => {
     );
     // The daemon sees the client go: an engine request would be interrupted.
     await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(askerGone?.aborted).toBe(true);
     held();
     expect(await scoreThroughEngine(root, "c")).toEqual({ echoed: "c" });
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
-  }, 30_000);
-
-  test("refuses a client of other packages, workspaces or protocols", async () => {
-    const ask = (request: Record<string, unknown>) =>
-      new Promise<{ ok: boolean; error: string }>((resolve) => {
-        const socket = net.createConnection(engineSocketPath(root, BRANCH));
-        socket.once("data", (chunk: Buffer) => {
-          socket.destroy();
-          resolve(JSON.parse(chunk.subarray(4).toString()));
-        });
-        const payload = Buffer.from(
-          JSON.stringify({
-            id: 1,
-            method: "score",
-            protocolVersion: 1,
-            workspaceRoot: root,
-            branch: BRANCH,
-            score: "a",
-            ...request,
-          }),
-        );
-        const header = Buffer.alloc(4);
-        header.writeUInt32BE(payload.length, 0);
-        socket.write(Buffer.concat([header, payload]));
-      });
-    for (const [request, error] of [
-      [{ packageVersions: "cli=0.0.0" }, "package-version mismatch"],
-      [{ protocolVersion: 99 }, "protocol mismatch"],
-      [{ branch: "other" }, "identity mismatch"],
-    ] as const) {
-      const answer = await ask(request);
-      expect(answer.ok).toBe(false);
-      expect(answer.error).toContain(error);
-    }
   }, 30_000);
 
   test("refuses an answer it cannot read", async () => {
@@ -281,80 +319,67 @@ describe("scoring through the running engine", () => {
     roots.push(bare);
     await expect(scoreThroughEngine(bare, "a")).rejects.toThrow();
   });
-
-  test("is what the bundled reranker of a workspace's registry asks first", async () => {
-    const cache = workspace();
-    const env = { XDG_CACHE_HOME: cache, KIBI_SEARCH_RERANK: "1" };
-    const before = { ...process.env };
-    Object.assign(process.env, env);
-    // Files of the pinned sizes: the plugin finds them, only the engine reads.
-    const sized = (file: string, size: number) => {
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, "");
-      truncateSync(file, size);
-    };
-    for (const file of MODEL_FILES)
-      sized(path.join(modelDirectory(env), file.path), file.size);
-    const runtime = runtimeDirectory(env);
-    for (const [name, size] of Object.entries(
-      RUNTIME_BINARIES[`${process.platform}-${process.arch}`] ?? {},
-    ))
-      sized(
-        path.join(
-          runtime,
-          "node_modules/onnxruntime-node",
-          binaryPath(`${process.platform}-${process.arch}`, name),
-        ),
-        size,
-      );
-    sized(runtimeEntry(runtime), 1);
-    try {
-      const resolved = await new CapabilityRegistry({
-        workspaceRoot: root,
-      }).resolveSearchRerank();
-      const answer = await resolved.replace?.capability.rerank({
-        query: "q",
-        candidates: ["a", "b"].map((id) => ({
-          id,
-          text: id,
-          score: 0.03,
-          coverage: 0.1,
-          scope: "in" as const,
-          nearFile: false,
-          superseded: false,
-        })),
-        corpusFingerprint: "kb",
-        workspaceRoot: root,
-        requirements: () => [],
-      });
-      // The engine's scores put the second card first; no process here could.
-      expect(answer).toMatchObject({ state: "reranked", order: ["b", "a"] });
-    } finally {
-      for (const name of Object.keys(env))
-        if (before[name] === undefined)
-          Reflect.deleteProperty(process.env, name);
-        else process.env[name] = before[name];
-    }
-  }, 30_000);
 });
 
-describe("an engine with the bundled scoring service", () => {
-  test("answers only a scorer of its own identity", async () => {
-    const own = workspace();
-    ensureBranchStoreManifest(own, BRANCH);
-    const socketPath = engineSocketPath(own, BRANCH);
-    const running = runEngineDaemon({
-      workspaceRoot: own,
-      branch: BRANCH,
-      socketPath,
+describe("an engine whose scorer runs in its own process", () => {
+  let own: string;
+  let running: Awaited<ReturnType<typeof engineFor>>;
+  const ask = (query: string, timeoutMs = 20_000) =>
+    scoreThroughEngine(
+      own,
+      {
+        identity: SCORER_IDENTITY,
+        modelDirectory: "/models/m",
+        runtimeDirectory: "/runtimes/r",
+        query,
+        documents: ["a"],
+      },
+      timeoutMs,
+    );
+
+  beforeAll(async () => {
+    own = workspace();
+    const host = createScorerHost({
+      timeoutMs: ENGINE_SCORE_TIMEOUT_MS,
+      entry: fileURLToPath(
+        new URL(
+          "../../plugin-search-rerank/tests/fixtures/scorer-child.ts",
+          import.meta.url,
+        ),
+      ),
     });
-    await appear(socketPath);
-    await expect(
-      scoreThroughEngine(own, { identity: "0.0.0/old" }, 20_000),
-    ).rejects.toThrow("another build");
-    await new EngineClient({ workspaceRoot: own, branch: BRANCH }).stop();
-    await running;
-  }, 90_000);
+    running = await engineFor(own, async () => host);
+  });
+
+  afterAll(async () => {
+    await running.close();
+  });
+
+  test("stays up when the scorer's process crashes", async () => {
+    await expect(ask("crash")).rejects.toThrow("the scoring process ended");
+    expect(await ask("quick")).toMatchObject({ scores: expect.any(Array) });
+  }, 30_000);
+
+  test("refuses at once a batch it could not score in time", async () => {
+    await ask("quick");
+    // Two batches after the model's load tell the queue what one costs.
+    await ask("slow:600");
+    await ask("slow:600");
+    const refusedAfter: number[] = [];
+    const started = Date.now();
+    // More than the queue takes in the time an asker waits.
+    await Promise.all(
+      Array.from({ length: 12 }, () =>
+        ask("slow:600").catch((error: Error) => {
+          expect(error.message).toContain("too many batches");
+          refusedAfter.push(Date.now() - started);
+        }),
+      ),
+    );
+    expect(refusedAfter.length).toBeGreaterThan(0);
+    // Refused while the first batch still runs, not after the queue.
+    expect(Math.max(...refusedAfter)).toBeLessThan(600);
+  }, 30_000);
 });
 
 describe("a search beside an engine that cannot answer it", () => {
@@ -365,39 +390,30 @@ describe("a search beside an engine that cannot answer it", () => {
   let engine: "same" | "other build" | "silent" = "same";
   let release: () => void = () => {};
   let own: string;
-  let running: Promise<void>;
+  let running: Awaited<ReturnType<typeof engineFor>>;
 
   beforeAll(async () => {
     own = workspace();
-    ensureBranchStoreManifest(own, BRANCH);
-    const socketPath = engineSocketPath(own, BRANCH);
     const service = createScoringService({ create: async () => model });
-    running = runEngineDaemon({
-      workspaceRoot: own,
-      branch: BRANCH,
-      socketPath,
-      scoring: async () => async (request) => {
-        if (engine === "silent")
-          await new Promise<void>((resolve) => {
-            release = resolve;
-          });
-        const asked = request as ScoreRequest;
-        // A service of another build sees the asker's identity as foreign.
-        return service(
-          engine === "other build"
-            ? { ...asked, identity: `${asked.identity}/other` }
-            : asked,
-        );
-      },
+    running = await engineFor(own, async () => async (request) => {
+      if (engine === "silent")
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      const asked = request as ScoreRequest;
+      // A service of another build sees the asker's identity as foreign.
+      return service(
+        engine === "other build"
+          ? { ...asked, identity: `${asked.identity}/other` }
+          : asked,
+      );
     });
-    await appear(socketPath);
-  }, 60_000);
+  });
 
   afterAll(async () => {
     release();
-    await new EngineClient({ workspaceRoot: own, branch: BRANCH }).stop();
-    await running;
-  }, 60_000);
+    await running.close();
+  });
 
   /** One search, scored here only when `shared` does not score it. */
   const search = async (shared: boolean) => {
