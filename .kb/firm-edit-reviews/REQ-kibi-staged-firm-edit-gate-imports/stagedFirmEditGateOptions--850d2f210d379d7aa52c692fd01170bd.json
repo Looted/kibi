@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-imports",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
+  "symbol": "stagedFirmEditGateOptions",
+  "verdict": "keeps",
+  "note": "Supplies swapped-import users and unused-import-only records from base and staged texts; comment-only is decided first.",
+  "statementHash": "sha256:b753b3ce6a7feebabc86d38817059810f35ef52fa268e5118d888e126bde82da",
+  "codeHash": "sha256:17d7d350c298ef3296fc6b302ae837216629aca676baf359062a518d9b6db4fd",
+  "importsHash": "sha256:7c1ebf8b36c41f3c9ec2c1ad740c27019118a132bd75a2df822f9d0dcd6a8081",
+  "startLine": 441,
+  "endLine": 559,
+  "codeLines": 115,
+  "recordedAt": "2026-12-31T22:39:59.286Z"
+}

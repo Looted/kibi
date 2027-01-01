@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "Merging the two reviewed changes leaves which edits are judged, and how, as each side had them.",
+  "note": "Receipts are still judged against the current statement, code and superseding requirement; a swap only adds a reason to be stale.",
   "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
-  "codeHash": "sha256:8a96c48034a65a504c19b444a92926af1b69e37f84efa3059cb9bcbd4f4f9c69",
-  "recordedAt": "2026-12-27T08:40:30.415Z"
+  "codeHash": "sha256:fc8cb0814b00f0d1e956f2c6f329241d2e250be6b6b2ae24991c02203f1e57e4",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }

@@ -23,6 +23,8 @@ import {
 import type { IndexedSymbol } from "@getkibi/agent-core/knowledge-index";
 import { KbRejection } from "../../../src/cli-errors.js";
 import type { ExtractionResult } from "../../../src/extractors/markdown.js";
+import { createFirmEditGateDiagnostics } from "../../../src/public/impact/firm-edit-gate.js";
+import { symbolImportsHash } from "../../../src/public/impact/import-bindings.js";
 import {
   type FirmEditReviewEntry,
   type ReviewFirmEditDeps,
@@ -1247,6 +1249,88 @@ describe("conflictHistories", () => {
         endLine: 5,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("the imports a review records", () => {
+  const WITH_IMPORT = [
+    'import { days } from "./limits";',
+    "",
+    "export function expireKey(at: number, now: number): boolean {",
+    "  return now - at > days;",
+    "}",
+    "",
+  ].join("\n");
+  const declared = symbol("expireKey", 3, 5, ["REQ-key-expiry"]);
+  const deps: ReviewFirmEditDeps = {
+    ...baseDeps,
+    symbolsOf: async () => [declared],
+  };
+
+  test("a TS declaration's receipt carries them and clears the gate", async () => {
+    const root = workspace(WITH_IMPORT);
+    await receipts(root, [entry()], deps);
+    const readReceipt = (name: string) => {
+      const file = path.join(root, name);
+      return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined;
+    };
+    const written = JSON.parse(
+      readReceipt(
+        firmEditReceiptPath(
+          "REQ-key-expiry",
+          "src/keys.ts",
+          "expireKey",
+        ) as string,
+      ) as string,
+    ) as FirmEditReceipt;
+    expect(written.importsHash).toBe(
+      symbolImportsHash(WITH_IMPORT, "src/keys.ts", declared) as string,
+    );
+    const gate = (content: string) =>
+      createFirmEditGateDiagnostics({
+        symbolsByFile: new Map([["src/keys.ts", [declared]]]),
+        importChanged: new Map([[declared, ["days"]]]),
+        readContent: () => content,
+        readRequirement: () => ({
+          id: "REQ-key-expiry",
+          type: "req",
+          title: "API keys expire",
+          status: "open",
+          firmness: "firm",
+          semantic_text: STATEMENT,
+          source: ".kb/requirements/REQ-key-expiry.md",
+          created_at: "2026-11-16T10:00:00.000Z",
+          updated_at: "2026-11-16T10:00:00.000Z",
+        }),
+        requirementChanged: () => false,
+        readReceipt,
+      }).filter((found) => found.blocking);
+    expect(gate(WITH_IMPORT)).toEqual([]);
+    expect(
+      gate(WITH_IMPORT.replace("./limits", "./other"))[0]?.message,
+    ).toContain("an import it uses changed after the review");
+  });
+
+  test("a file of another language records none", async () => {
+    const root = workspace();
+    write(root, "src/keys.py", "def expireKey():\n  return 90\n");
+    const [recorded] = await receipts(
+      root,
+      [entry({ sourceFile: "src/keys.py" })],
+      {
+        ...baseDeps,
+        symbolsOf: async () => [
+          symbol("expireKey", 1, 2, ["REQ-key-expiry"], "src/keys.py"),
+        ],
+      },
+    );
+    const file = firmEditReceiptPath(
+      "REQ-key-expiry",
+      "src/keys.py",
+      "expireKey",
+    ) as string;
+    expect(fs.existsSync(path.join(root, file))).toBe(true);
+    expect(Object.keys(recorded as Receipt)).not.toContain("importsHash");
   });
 });
 

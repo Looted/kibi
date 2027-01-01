@@ -3,9 +3,10 @@
   "requirementId": "REQ-kibi-firm-edit-gate-and-review-share-code-hash",
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "reviewState",
-  "verdict": "not_applicable",
-  "note": "reviewState classifies the stored firm-edit receipt of a symbol; it does not decide how the reviewed code is computed and hashed.",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-import-change",
+  "note": "Compares the recorded codeHash as before and, for a swap, the importsHash that the shared symbolImportsHash produced at review time.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:6aebaedd14ddd1e16fbf352045ed96d8fe84fada6ffb367e4c405fc3e898c1b7",
-  "recordedAt": "2026-12-26T07:21:03.148Z"
+  "codeHash": "sha256:6b4f0f4897f79617e8ab4853f7484618d72d9128b4268de8c0e7abb643542539",
+  "recordedAt": "2026-12-31T22:37:43.601Z"
 }
