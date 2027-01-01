@@ -28,14 +28,22 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { withTreeCopy } from "../../src/schema-objects/tree.js";
-import { commit, reader, removeRepo, root, setUpRepo, write } from "./stub.js";
+import {
+  commit,
+  git,
+  reader,
+  removeRepo,
+  root,
+  setUpRepo,
+  write,
+} from "./stub.js";
 
 beforeEach(setUpRepo);
 afterEach(removeRepo);
 
 describe("the copy of a tree", () => {
   const copy = <T>(tree: string, use: (at: string) => Promise<T>) =>
-    withTreeCopy({ git: reader, tree, workspaceRoot: root }, use);
+    withTreeCopy({ git: reader, tree, workspaceRoot: root, schemas: [] }, use);
 
   test("holds package.json, the migrations and what links lead to, and goes", async () => {
     write("src/a.ts", "a\n");
@@ -85,6 +93,47 @@ describe("the copy of a tree", () => {
     expect(existsSync(made)).toBe(false);
   });
 
+  test("holds what the entries take, and follows links through linked folders", async () => {
+    write("db/2.ddl", "ddl\n");
+    write("db/notes.md", "notes\n");
+    write("shared/real/policy.txt", "policy\n");
+    symlinkSync("real", path.join(root, "shared/current"));
+    symlinkSync("../shared/current/policy.txt", path.join(root, "db/3.sql"));
+    symlinkSync("loop", path.join(root, "db/loop"));
+    const schemas = [{ files: ["db/*.{sql,ddl}"], dialect: "postgresql" }];
+    await withTreeCopy(
+      {
+        git: reader,
+        tree: commit(),
+        workspaceRoot: root,
+        schemas: schemas as never,
+      },
+      async (at, submodules) => {
+        expect(submodules).toEqual([]);
+        expect(readFileSync(path.join(at, "db/2.ddl"), "utf8")).toBe("ddl\n");
+        expect(readFileSync(path.join(at, "db/3.sql"), "utf8")).toBe(
+          "policy\n",
+        );
+        expect(existsSync(path.join(at, "db/notes.md"))).toBe(false);
+      },
+    );
+  });
+
+  test("names the submodules, of which it holds no file", async () => {
+    const head = git("rev-parse", "HEAD").trim();
+    for (const folder of ["db/vendor.sql", "lib/other"]) {
+      git("update-index", "--add", "--cacheinfo", `160000,${head},${folder}`);
+      mkdirSync(path.join(root, folder), { recursive: true });
+    }
+    await withTreeCopy(
+      { git: reader, tree: commit(), workspaceRoot: root, schemas: [] },
+      async (at, submodules) => {
+        expect(submodules).toEqual(["db/vendor.sql", "lib/other"]);
+        expect(existsSync(path.join(at, "db/vendor.sql"))).toBe(false);
+      },
+    );
+  });
+
   test("goes when the read fails too, and with it its handlers", async () => {
     const before = process.listenerCount("SIGINT");
     const exits = process.listenerCount("exit");
@@ -100,6 +149,7 @@ describe("the copy of a tree", () => {
     expect(existsSync(made)).toBe(false);
     expect(process.listenerCount("SIGINT")).toBe(before);
     expect(process.listenerCount("SIGTERM")).toBe(0);
+    expect(process.listenerCount("SIGHUP")).toBe(0);
     expect(process.listenerCount("exit")).toBe(exits);
   });
 

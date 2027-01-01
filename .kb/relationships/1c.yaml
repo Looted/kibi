@@ -490,37 +490,37 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-64ba55794672
   - type: implements
-    from: SYM-read-running
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:30.969Z
+    from: SYM-read-plugins-of
+    to: REQ-comparison-schema-across-two-git-trees
+    created_at: 2027-01-01T01:18:12.991Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-73e1376c2053
+    id: rel-a012caa58951
   - type: covered_by
-    from: SYM-read-running
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:30.983Z
+    from: SYM-read-plugins-of
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:13.007Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-61918e519553
+    id: rel-2f445c846825
   - type: implements
-    from: SYM-read-plugins-of
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:38.143Z
+    from: SYM-read-running
+    to: REQ-comparison-schema-across-two-git-trees
+    created_at: 2027-01-01T01:18:15.891Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-9340f4965de0
+    id: rel-77637507ec80
   - type: covered_by
-    from: SYM-read-plugins-of
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:38.160Z
+    from: SYM-read-running
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:15.902Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-5c5f2e15fb98
+    id: rel-7ca596eb8c93
   - type: executable_for
     from: SYM-schema-stub-setuprepo
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:21:43.659Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:23:39.659Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-4ecd39c1f34f
+    id: rel-2d2a23c9accb

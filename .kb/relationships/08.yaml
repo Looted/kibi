@@ -673,15 +673,15 @@ relationships:
     id: rel-50bb33227e58
   - type: implements
     from: SYM-tree-with-tree-copy
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:52.021Z
+    to: REQ-schema-read-git-tree-take-migrations
+    created_at: 2027-01-01T01:17:26.568Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d17ec728aca1
+    id: rel-d165f534b349
   - type: covered_by
     from: SYM-tree-with-tree-copy
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:52.052Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:17:26.580Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-46daded2e1e2
+    id: rel-df4b9a4919b0

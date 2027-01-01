@@ -694,15 +694,15 @@ relationships:
     id: rel-311b0f95242e
   - type: implements
     from: SYM-schema-sources-read-entry-schema
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:55.276Z
+    to: REQ-schema-read-git-tree-take-migrations
+    created_at: 2027-01-01T01:17:29.494Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-b432cfa49d7a
+    id: rel-704f72218fc9
   - type: covered_by
     from: SYM-schema-sources-read-entry-schema
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:55.294Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:17:29.507Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a90181f49655
+    id: rel-36b2cf4c21cf

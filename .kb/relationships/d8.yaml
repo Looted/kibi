@@ -939,8 +939,8 @@ relationships:
     id: rel-a0f97d0c2617
   - type: executable_for
     from: SYM-schema-stub-removerepo
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:21:49.490Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:23:44.464Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-b068a04e7094
+    id: rel-a25b90a39941

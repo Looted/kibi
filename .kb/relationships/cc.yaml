@@ -811,17 +811,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-93a8496910b2
+  - type: verified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:08.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22025503d5bd
   - type: implements
     from: SYM-read-definition-hash
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:44.920Z
+    to: REQ-comparison-schema-across-two-git-trees
+    created_at: 2027-01-01T01:18:21.428Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-59166ee6cb84
+    id: rel-7b14160a13c0
   - type: covered_by
     from: SYM-read-definition-hash
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:44.935Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:18:21.442Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a9a2d3492302
+    id: rel-3f1424a6bfe6
+  - type: requires_property
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-kibi-schema-tree-compare-plugins-of-base-first
+    created_at: 2027-01-01T01:20:26.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4a43835ffa0
+  - type: requires_property
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-kibi-schema-tree-compare-hash-covers-every-entry
+    created_at: 2027-01-01T01:20:26.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-299c64ff1f39
+  - type: specified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: SCEN-kibi-schema-tree-compare
+    created_at: 2027-01-01T01:20:26.696Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35575285f835
+  - type: specified_by
+    from: REQ-comparison-schema-across-two-git-trees
+    to: SCEN-NEG-kibi-schema-tree-compare
+    created_at: 2027-01-01T01:33:57.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d054dc0d42d0
+  - type: constrains
+    from: REQ-comparison-schema-across-two-git-trees
+    to: FACT-SUBJ-kibi-schema-tree
+    created_at: 2027-01-01T01:33:57.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a88405a80236

@@ -1346,6 +1346,63 @@ export function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
 }
 
 /**
+ * Whether the patterns of `entry`, less its exclude patterns, could run a file
+ * somewhere inside `folder`: fast-glob walks a tree that holds that folder
+ * alone, and what it asks of the folder's inside tells.
+ */
+export function reachesInto(
+  entry: ProjectSchemaConfig,
+  folder: string,
+): boolean {
+  const root = path.resolve(sep);
+  const full = path.join(root, folder);
+  let reached = false;
+  const within = (at: string) => at.startsWith(`${full}${sep}`);
+  const found = (at: string, name: string) => {
+    const here = path.resolve(at);
+    // rationale: equivalent, a method that answers nothing also says no.
+    // Stryker disable next-line ArrowFunction,BooleanLiteral
+    const no = () => false;
+    reached ||= within(here);
+    return {
+      name,
+      isFile: no,
+      isDirectory: () => `${full}${sep}`.startsWith(`${here}${sep}`),
+      isSymbolicLink: no,
+      isBlockDevice: no,
+      isCharacterDevice: no,
+      isFIFO: no,
+      isSocket: no,
+    };
+  };
+  const stats = (at: string) => found(at, path.basename(at));
+  const readdirSync = (at: string) => {
+    const here = path.resolve(at);
+    if (here === full || within(here)) {
+      reached = true;
+      return [];
+    }
+    const [name] = path.relative(here, full).split(sep) as [string];
+    return [found(path.join(here, name), name)];
+  };
+  fg.sync([...entry.files], {
+    cwd: root,
+    // rationale: equivalent, no submodule has the name a mutant adds.
+    // Stryker disable next-line ArrayDeclaration
+    ignore: [...DEFAULT_IGNORE, ...(entry.exclude ?? [])],
+    dot: true,
+    // rationale: equivalent, nothing is taken from what the walk lists.
+    // Stryker disable next-line BooleanLiteral
+    onlyFiles: false,
+    // rationale: equivalent, the walked tree holds no link.
+    // Stryker disable next-line BooleanLiteral
+    followSymbolicLinks: false,
+    fs: { lstatSync: stats, statSync: stats, readdirSync } as never,
+  });
+  return reached;
+}
+
+/**
  * The schema `file` is a migration of, for a link to one of its objects:
  * nothing when it is no migration of a `kibi.schemas` entry, so the file is
  * read as code and no plugin is loaded.

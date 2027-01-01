@@ -29,6 +29,7 @@ import {
 } from "@getkibi/plugin-sdk";
 import {
   type EntryRead,
+  reachesInto,
   readEntrySchema,
   takesPath,
 } from "../plugins/schema-sources.js";
@@ -56,7 +57,7 @@ export function running(config: Config, file: string): ProjectSchemaConfig[] {
 export function treeConfig(git: TreeReader, tree: string): Config {
   try {
     const listed = git
-      .readGit(["ls-tree", tree, "--", "package.json"])
+      .readGit(["ls-tree", "--full-tree", tree, "--", "package.json"])
       .toString("utf8");
     if (listed === "") return { kibi: {} };
     const manifest = JSON.parse(
@@ -124,9 +125,21 @@ export function treeReader(input: {
             git: input.git,
             tree: input.side.tree,
             workspaceRoot: input.workspaceRoot,
+            schemas: input.side.config.kibi.schemas ?? [],
           },
-          async (root) => {
-            for (const entry of unread)
+          async (root, submodules) => {
+            for (const entry of unread) {
+              const hole = submodules.find((folder) =>
+                reachesInto(entry, folder),
+              );
+              if (hole !== undefined) {
+                reads.set(JSON.stringify(entry), {
+                  ok: false,
+                  reason: `${hole} is a submodule, whose files this Git tree does not hold, and a kibi.schemas entry can run files in it: if no migration is there, add ${JSON.stringify(`${hole}/**`)} to the entry's "exclude"`,
+                  plugin: false,
+                });
+                continue;
+              }
               reads.set(
                 JSON.stringify(entry),
                 await readEntrySchema({
@@ -139,6 +152,7 @@ export function treeReader(input: {
                     matchWorkspaceFiles(root, patterns, exclude),
                 }),
               );
+            }
           },
         );
       } catch (error) {

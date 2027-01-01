@@ -712,15 +712,15 @@ relationships:
     id: rel-7f9254c3bfe8
   - type: implements
     from: SYM-read-tree-reader
-    to: REQ-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:48.260Z
+    to: REQ-schema-read-git-tree-take-migrations
+    created_at: 2027-01-01T01:17:23.779Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-f141aff8f57f
+    id: rel-eac283fe4e0a
   - type: covered_by
     from: SYM-read-tree-reader
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:19:48.287Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:17:23.795Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3ce15e04f948
+    id: rel-af2fc8b8d3b3

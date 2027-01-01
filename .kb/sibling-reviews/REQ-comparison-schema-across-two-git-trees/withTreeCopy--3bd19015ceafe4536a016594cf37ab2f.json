@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-comparison-schema-across-two-git-trees",
+  "sourceFile": "packages/cli/src/schema-objects/tree.ts",
+  "symbol": "withTreeCopy",
+  "verdict": "not_applicable",
+  "note": "It copies one tree to a folder and neither chooses plugins nor hashes objects.",
+  "statementHash": "sha256:7fa66f03aa4af3250a6149e616e6aede89e6020abfb00a970e90d55d292dfddf",
+  "codeHash": "sha256:c61c43ac7d116e8ee25d8efc4153fc2a8e7495a7962fe9cd22e866560b48c5fc",
+  "recordedAt": "2027-01-01T01:23:57.574Z"
+}

@@ -31,6 +31,8 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { ProjectSchemaConfig } from "@getkibi/plugin-sdk";
+import { takesPath } from "../plugins/schema-sources.js";
 
 export type TreeReader = Readonly<{
   readGit: (args: readonly string[]) => Buffer;
@@ -42,6 +44,8 @@ type Listed = { mode: string; oid: string; file: string };
 /** Where a link that leads out of the tree points in the copy: at nothing. */
 const NOWHERE = ".kibi-outside-the-repository";
 const SYMLINK = "120000";
+/** A folder another repository fills, of which the tree holds only a commit. */
+const SUBMODULE = "160000";
 
 const inside = (root: string, file: string): boolean =>
   file === root || file.startsWith(`${root}${path.sep}`);
@@ -54,7 +58,7 @@ function listTree(git: TreeReader, tree: string): Listed[] {
     .flatMap((line) => {
       // rationale: equivalent, a line holds one mode and hash before its tab.
       // Stryker disable next-line Regex: the tests cover a name with spaces.
-      const match = /^(\d+) blob ([0-9a-f]+)\t([\s\S]+)$/.exec(line);
+      const match = /^(\d+) (?:blob|commit) ([0-9a-f]+)\t([\s\S]+)$/.exec(line);
       if (match === null) return [];
       const [, mode, oid, file] = match as unknown as string[];
       return [{ mode, oid, file } as Listed];
@@ -62,11 +66,49 @@ function listTree(git: TreeReader, tree: string): Listed[] {
 }
 
 /**
- * Write package.json, every .sql file and every link of `tree` under `root`,
- * with the files the links lead to. A link never reaches out of the copy.
+ * Where `file` is once every link among its folders, and the file itself, is
+ * followed, with each place passed on the way.
  */
-function writeTree(git: TreeReader, tree: string, root: string): void {
-  const listed = listTree(git, tree);
+function followed(
+  file: string,
+  targets: ReadonlyMap<string, string>,
+): string[] {
+  const passed = [file];
+  let at = file;
+  // As many steps as Linux follows before it gives the link up.
+  // rationale: equivalent, what lies past the fortieth link cannot be read.
+  // Stryker disable next-line EqualityOperator
+  for (let step = 0; step < 40; step += 1) {
+    const parts = at.split("/");
+    const end = parts.findIndex((_, index) =>
+      targets.has(parts.slice(0, index + 1).join("/")),
+    );
+    if (end === -1) break;
+    const link = parts.slice(0, end + 1).join("/");
+    at = path.posix.join(
+      path.posix.dirname(link),
+      targets.get(link) as string,
+      ...parts.slice(end + 1),
+    );
+    passed.push(at);
+  }
+  return passed;
+}
+
+/**
+ * Write under `root` what a read of `tree` may open: package.json, every .sql
+ * file, every file an entry of `schemas` takes, and every link with the files
+ * the links lead to. A link never reaches out of the copy. The submodules of
+ * the tree, whose files it does not hold, are returned.
+ */
+function writeTree(
+  git: TreeReader,
+  tree: string,
+  root: string,
+  schemas: readonly ProjectSchemaConfig[],
+): string[] {
+  const all = listTree(git, tree);
+  const listed = all.filter((entry) => entry.mode !== SUBMODULE);
   const links = listed.filter((entry) => entry.mode === SYMLINK);
   const blobs = git.readBlobs(links.map((entry) => entry.oid));
   const targets = new Map(
@@ -76,16 +118,17 @@ function writeTree(git: TreeReader, tree: string, root: string): void {
     ]),
   );
   const led = new Set(
-    [...targets].map(([file, target]) =>
-      path.posix.join(path.posix.dirname(file), target),
-    ),
+    // rationale: equivalent, a link itself is no file and holds none.
+    // Stryker disable next-line MethodExpression
+    [...targets.keys()].flatMap((file) => followed(file, targets).slice(1)),
   );
   const wanted = listed.filter(
     (entry) =>
       entry.mode !== SYMLINK &&
       (entry.file === "package.json" ||
         /\.sql$/i.test(entry.file) ||
-        led.has(entry.file)),
+        led.has(entry.file) ||
+        schemas.some((schema) => takesPath(schema, entry.file))),
   );
   const contents = git.readBlobs(wanted.map((entry) => entry.oid));
   const at = (file: string) => path.join(root, file);
@@ -123,17 +166,25 @@ function writeTree(git: TreeReader, tree: string, root: string): void {
       nowhere(file);
     }
   }
+  return all
+    .filter((entry) => entry.mode === SUBMODULE)
+    .map((entry) => entry.file);
 }
 
-const SIGNALS = ["SIGINT", "SIGTERM"] as const;
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 /**
  * Run `use` over a copy of `tree` in a new folder outside the workspace, which
  * is removed however the run ends.
  */
 export async function withTreeCopy<T>(
-  input: { git: TreeReader; tree: string; workspaceRoot: string },
-  use: (root: string) => Promise<T>,
+  input: {
+    git: TreeReader;
+    tree: string;
+    workspaceRoot: string;
+    schemas: readonly ProjectSchemaConfig[];
+  },
+  use: (root: string, submodules: readonly string[]) => Promise<T>,
 ): Promise<T> {
   const temporary = realpathSync(os.tmpdir());
   if (inside(realpathSync(input.workspaceRoot), temporary))
@@ -150,8 +201,8 @@ export async function withTreeCopy<T>(
   process.once("exit", remove);
   for (const signal of SIGNALS) process.once(signal, signalled);
   try {
-    writeTree(input.git, input.tree, root);
-    return await use(root);
+    const holes = writeTree(input.git, input.tree, root, input.schemas);
+    return await use(root, holes);
   } finally {
     process.off("exit", remove);
     for (const signal of SIGNALS) process.off(signal, signalled);

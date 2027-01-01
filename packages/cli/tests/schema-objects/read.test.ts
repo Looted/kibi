@@ -17,8 +17,17 @@
 
 /* The schema a Git tree builds, read through a stub in the plugin's place. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { readEntrySchema } from "../../src/plugins/schema-sources.js";
+import {
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import {
+  reachesInto,
+  readEntrySchema,
+} from "../../src/plugins/schema-sources.js";
 import { matchWorkspaceFiles } from "../../src/public/proof-sources.js";
 import {
   type Side,
@@ -34,6 +43,7 @@ import {
   OTHER,
   commit,
   configure,
+  git,
   installed,
   reader,
   reads,
@@ -90,6 +100,14 @@ describe("what a tree configures", () => {
     expect(pluginsOf(listed, none)).toBe(listed.kibi);
     expect(pluginsOf(none, listed)).toBe(listed.kibi);
     expect(pluginsOf({ kibi: {} }, listed)).toBe(listed.kibi);
+  });
+
+  test("does not take the reader a change lists over the base's", () => {
+    const listed = sideOf(commit()).config;
+    configure([ENTRY], [{ package: "another-reader", capabilities: {} }]);
+    const change = sideOf(commit()).config;
+    expect(change.kibi.plugins?.[0]?.package).toBe("another-reader");
+    expect(pluginsOf(listed, change)).toBe(listed.kibi);
   });
 
   test("runs a file in each entry that takes it, in one order", () => {
@@ -227,6 +245,28 @@ describe("the objects a tree's migrations leave", () => {
     expect(reads()).toEqual([]);
   });
 
+  test("are refused for an entry that can run files of a submodule only", async () => {
+    const head = git("rev-parse", "HEAD").trim();
+    git("update-index", "--add", "--cacheinfo", `160000,${head},db/vendor`);
+    mkdirSync(`${root}/db/vendor`);
+    const deep = { ...ENTRY, files: ["db/**/*.sql"] };
+    const side = sideOf(commit());
+    const read = treeReader({
+      git: reader,
+      side,
+      workspaceRoot: root,
+      plugins: side.config.kibi,
+    });
+    expect(await read([deep])).toEqual({
+      ok: false,
+      reason:
+        'db/vendor is a submodule, whose files this Git tree does not hold, and a kibi.schemas entry can run files in it: if no migration is there, add "db/vendor/**" to the entry\'s "exclude"',
+      plugin: false,
+    });
+    expect(reads()).toEqual([]);
+    expect(await read([ENTRY])).toHaveLength(1);
+  });
+
   test("are a refusal where the copy cannot be made", async () => {
     const side = sideOf(commit());
     const read = treeReader({
@@ -245,6 +285,41 @@ describe("the objects a tree's migrations leave", () => {
       reason: "no tree",
       plugin: false,
     });
+  });
+});
+
+describe("an entry reaches into a folder", () => {
+  test.each([
+    [["db/**/*.sql"], "db/vendor", true],
+    [["db/vendor/9.sql"], "db/vendor", true],
+    [["db/vendor/*.sql"], "db/vendor", true],
+    [["db/vendor/**"], "db/vendor", true],
+    [["db/vend*/*.sql"], "db/vendor", true],
+    [["db/**/*.sql"], "db/.vendor", true],
+    [["db/*/*.sql"], "db/.vendor", true],
+    [["db/**/*.sql"], "vendor", false],
+    [["a/*/c/*.sql"], "a/b/c", true],
+    [["a/*/d/*.sql"], "a/b/c", false],
+    [["db/*.sql"], "db/vendor", false],
+    [["db/*"], "db/vendor", false],
+    [["db/vendor"], "db/vendor", false],
+    [["db/vendor2/*.sql"], "db/vendor", false],
+    [["other/*.sql"], "db/vendor", false],
+    [["**/*.sql"], "node_modules/x", false],
+  ] as const)("%p and %p: %p", (files, folder, reached) => {
+    expect(
+      reachesInto({ files: [...files], dialect: "postgresql" }, folder),
+    ).toBe(reached);
+  });
+
+  test("not where the entry excludes what is in it", () => {
+    const entry = { ...ENTRY, files: ["db/**/*.sql"] };
+    expect(
+      reachesInto({ ...entry, exclude: ["db/vendor/**"] }, "db/vendor"),
+    ).toBe(false);
+    expect(reachesInto({ ...entry, exclude: ["db/old/**"] }, "db/vendor")).toBe(
+      true,
+    );
   });
 });
 

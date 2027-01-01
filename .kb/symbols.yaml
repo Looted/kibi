@@ -78997,334 +78997,6 @@ symbols:
         target: TEST-kibi-schema-migration-tool-files
       - type: implements
         target: REQ-kibi-schema-migration-tool-files
-  - id: SYM-read-running
-    title: running
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:28.507Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-read-tree-config
-    title: treeConfig
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:31.978Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-read-plugins-of
-    title: pluginsOf
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:35.703Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-read-definitions-of
-    title: definitionsOf
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:39.109Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-read-definition-hash
-    title: definitionHash
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:42.529Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-read-tree-reader
-    title: treeReader
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:46.016Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-tree-with-tree-copy
-    title: withTreeCopy
-    sourceFile: packages/cli/src/schema-objects/tree.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:49.364Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-schema-sources-read-entry-schema
-    title: readEntrySchema
-    sourceFile: packages/cli/src/plugins/schema-sources.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:53.020Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-schema-object-gate
-      - type: implements
-        target: REQ-kibi-staged-schema-object-gate
-  - id: SYM-schema-sources-type-entryread
-    title: EntryRead
-    status: active
-    sourceFile: packages/cli/src/plugins/schema-sources.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:19:59.519Z
-  - id: SYM-read-type-config
-    title: Config
-    status: active
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:05.529Z
-  - id: SYM-read-type-side
-    title: Side
-    status: active
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:11.238Z
-  - id: SYM-read-type-snapshot
-    title: Snapshot
-    status: active
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:16.924Z
-  - id: SYM-read-type-failure
-    title: Failure
-    status: active
-    sourceFile: packages/cli/src/schema-objects/read.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:22.936Z
-  - id: SYM-tree-type-treereader
-    title: TreeReader
-    status: active
-    sourceFile: packages/cli/src/schema-objects/tree.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:28.259Z
-  - id: SYM-schema-stub-entry
-    title: ENTRY
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:33.778Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-other
-    title: OTHER
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:38.967Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-root
-    title: root
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:44.409Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-reader
-    title: reader
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:49.782Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-reads
-    title: reads
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:54.681Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-git
-    title: git
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:20:59.760Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-write
-    title: write
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:04.976Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-rows
-    title: rows
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:10.580Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-configure
-    title: configure
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:16.319Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-installed
-    title: installed
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:22.823Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-install
-    title: install
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:29.069Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-commit
-    title: commit
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:35.087Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-setuprepo
-    title: setUpRepo
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:41.057Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-removerepo
-    title: removeRepo
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:46.898Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-sha
-    title: sha
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:21:52.490Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
-  - id: SYM-schema-stub-store
-    title: store
-    status: active
-    sourceFile: packages/cli/tests/schema-objects/stub.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T18:31:48.883Z
-    relationships:
-      - type: executable_for
-        target: TEST-kibi-staged-schema-object-gate
   - id: SYM-schema-links-retry-symbol
     title: retrySymbol
     sourceFile: packages/cli/src/operations/mutation/schema-links.ts
@@ -79338,3 +79010,356 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
+  - id: SYM-test-cli-schema-objects-tree-plugin
+    title: tree-plugin.test.ts
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/tree-plugin.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:16:54.048Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-read-tree-config
+    title: treeConfig
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:17:18.559Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-read-tree-reader
+    title: treeReader
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:17:21.827Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-tree-with-tree-copy
+    title: withTreeCopy
+    sourceFile: packages/cli/src/schema-objects/tree.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:17:24.687Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-schema-sources-read-entry-schema
+    title: readEntrySchema
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:17:27.536Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-schema-sources-reaches-into
+    title: reachesInto
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:17:30.456Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-schema-read-git-tree-take-migrations
+  - id: SYM-read-plugins-of
+    title: pluginsOf
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:18:10.437Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-comparison-schema-across-two-git-trees
+  - id: SYM-read-running
+    title: running
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:18:13.902Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-comparison-schema-across-two-git-trees
+  - id: SYM-read-definitions-of
+    title: definitionsOf
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:18:16.761Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-comparison-schema-across-two-git-trees
+  - id: SYM-read-definition-hash
+    title: definitionHash
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:18:19.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-tree-read
+      - type: implements
+        target: REQ-comparison-schema-across-two-git-trees
+  - id: SYM-schema-sources-type-entryread
+    title: EntryRead
+    status: active
+    sourceFile: packages/cli/src/plugins/schema-sources.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:04.761Z
+  - id: SYM-read-type-config
+    title: Config
+    status: active
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:09.860Z
+  - id: SYM-read-type-side
+    title: Side
+    status: active
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:14.827Z
+  - id: SYM-read-type-snapshot
+    title: Snapshot
+    status: active
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:19.772Z
+  - id: SYM-read-type-failure
+    title: Failure
+    status: active
+    sourceFile: packages/cli/src/schema-objects/read.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:24.909Z
+  - id: SYM-tree-type-treereader
+    title: TreeReader
+    status: active
+    sourceFile: packages/cli/src/schema-objects/tree.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:30.165Z
+  - id: SYM-schema-stub-entry
+    title: ENTRY
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:35.629Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-other
+    title: OTHER
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:40.938Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-root
+    title: root
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:45.812Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-reader
+    title: reader
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:50.803Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-reads
+    title: reads
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:22:56.007Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-git
+    title: git
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:01.164Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-write
+    title: write
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:06.912Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-rows
+    title: rows
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:12.085Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-configure
+    title: configure
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:17.158Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-installed
+    title: installed
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:22.224Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-install
+    title: install
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:27.551Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-commit
+    title: commit
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:32.656Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-setuprepo
+    title: setUpRepo
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:37.713Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-removerepo
+    title: removeRepo
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:42.395Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-sha
+    title: sha
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:47.354Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read
+  - id: SYM-schema-stub-store
+    title: store
+    status: active
+    sourceFile: packages/cli/tests/schema-objects/stub.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T01:23:52.330Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-tree-read

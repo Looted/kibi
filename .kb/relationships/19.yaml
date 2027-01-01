@@ -540,8 +540,8 @@ relationships:
     id: rel-5940a61043bd
   - type: executable_for
     from: SYM-schema-stub-reader
-    to: TEST-kibi-staged-schema-object-gate
-    created_at: 2026-12-31T18:20:52.034Z
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:22:52.992Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6f32c035ef60
+    id: rel-99997fe6cc1c

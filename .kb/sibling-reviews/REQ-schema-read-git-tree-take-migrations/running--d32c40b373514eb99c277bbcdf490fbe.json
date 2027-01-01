@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-schema-read-git-tree-take-migrations",
+  "sourceFile": "packages/cli/src/schema-objects/read.ts",
+  "symbol": "running",
+  "verdict": "not_applicable",
+  "note": "It orders the entries of a configuration it is given and reads no migrations.",
+  "statementHash": "sha256:457cafabc5d837c566f95d26e4a4ec0a51666a7561b3fc9cd16818426ea5ed7a",
+  "codeHash": "sha256:c866cabfe1052fcfd797ecb464f78b1fc7e89addb7977fd9f1524edafdddc802",
+  "recordedAt": "2027-01-01T01:23:57.574Z"
+}

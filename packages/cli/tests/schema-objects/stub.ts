@@ -71,6 +71,9 @@ const shipped = schemaReaderApprovals.current;
 
 export let root: string;
 export let store: string;
+/** Holds the copies of a test, so that none outlives it. */
+let scratch: string;
+let systemTmp: string | undefined;
 
 export const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8" });
@@ -147,6 +150,10 @@ export function setUpRepo(): void {
   root = mkdtempSync(path.join(tmpdir(), "kibi-gate-"));
   store = mkdtempSync(path.join(tmpdir(), "kibi-gate-stub-"));
   (globalThis as { gateReads?: unknown }).gateReads = [];
+  // A mutant or a killed run may leave a copy behind: remove it with the rest.
+  scratch = mkdtempSync(path.join(tmpdir(), "kibi-gate-tmp-"));
+  systemTmp = process.env.TMPDIR;
+  process.env.TMPDIR = scratch;
   publish();
   git("init", "-q");
   git("config", "user.email", "t@example.com");
@@ -160,6 +167,9 @@ export function setUpRepo(): void {
 
 export function removeRepo(): void {
   schemaReaderApprovals.current = shipped;
+  if (systemTmp === undefined) Reflect.deleteProperty(process.env, "TMPDIR");
+  else process.env.TMPDIR = systemTmp;
+  rmSync(scratch, { recursive: true, force: true });
   rmSync(root, { recursive: true, force: true });
   rmSync(store, { recursive: true, force: true });
 }
