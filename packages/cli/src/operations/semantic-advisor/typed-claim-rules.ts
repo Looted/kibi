@@ -177,6 +177,17 @@ const STANDARD_NAME =
 // The letter groups of "vX.Y.Z", "HH:MM" and "YYYY-MM-DD" stand for a value.
 const PLACEHOLDER =
   /^v?(?:x|y{1,4}|z|n|m{1,2}|d{1,2}|h{1,2}|s{1,3}|ddthh|major|minor|patch)$/i;
+// A pattern keeps its placeholders beside literal parts: "app-YYYY-MM-DD.log",
+// "release-X.Y.Z", "app.log.N".
+const DATE_PLACEHOLDER =
+  /(?<![A-Za-z])(?:YYYY(?:MM(?:DD)?)?|YY|HHMM(?:SS)?|MM|DD|HH|SS)(?![A-Za-z])/;
+const DOTTED_PLACEHOLDER = /\.[XYZN](?![A-Za-z0-9])/;
+// "ALL_CAPS", "lower_camel", "dot.separated": a style named in words.
+const STYLE_WORD =
+  /(?<![A-Za-z])(?:caps|snake|camel|kebab|pascal)(?![A-Za-z])|^dot[._-](?:case|separated)$/i;
+const ENCODING_NAME = /^(?:windows|latin|cp)[-_]\d+$/i;
+// "02:00-04:00" is a window, not one time.
+const TIME_RANGE = /^\d{1,2}:\d{2}(?:-|\.\.)\d{1,2}:\d{2}$/;
 const FILE_SUFFIX = /\.[a-z]+$/;
 const FORMAT_NOUNS: ReadonlySet<string> = new Set([
   "format",
@@ -365,6 +376,10 @@ function isFormatValue(value: string): boolean {
   return (
     CASE_STYLE.test(value) ||
     STANDARD_NAME.test(value) ||
+    DATE_PLACEHOLDER.test(value) ||
+    DOTTED_PLACEHOLDER.test(value) ||
+    STYLE_WORD.test(value) ||
+    ENCODING_NAME.test(value) ||
     // A lone lowercase letter ("1.5x", "1-2x_y") is no placeholder by itself.
     (words.some((word) => word.length > 1 || word !== word.toLowerCase()) &&
       words.every((word) => PLACEHOLDER.test(word)))
@@ -383,6 +398,7 @@ function isIdentifierValue(
     (isFormatValue(value) && !FORMAT_NOUNS.has(noun)) ||
     NEGATIVE_NUMBER.test(value) ||
     NUMERIC_RANGE.test(value) ||
+    TIME_RANGE.test(value) ||
     SLASHED_ALTERNATIVES.test(value) ||
     isSlashChoice(value)
   ) {

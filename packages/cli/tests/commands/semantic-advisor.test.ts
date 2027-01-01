@@ -614,6 +614,17 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert takes a tag pattern beside a release tag", async () => {
+    await withKb(async (upsertAll) => {
+      expect(
+        await upsertAll("The git tag must be release-X.Y.Z.", "docs/a.md"),
+      ).not.toContain("error");
+      expect(
+        await upsertAll("The git tag must be release-2.1.0.", "docs/b.md"),
+      ).not.toContain("conflict");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(

@@ -1515,3 +1515,82 @@ describe("capitals followed by numbers", () => {
     });
   });
 });
+
+describe("a pattern with a literal part, or a style named in words", () => {
+  test.each([
+    "The log file name must be app-YYYY-MM-DD.log.",
+    "The daily log file must be app-YYYY-MM-DD.log.",
+    "The backup file name must be backup-YYYYMMDD.tar.gz.",
+    "The backup archive must be backup-YYYY-MM-DD.tar.gz.",
+    "The export file name must be orders_YYYYMMDD.csv.",
+    "The export file name must be orders_YYYYMM.csv.",
+    "The export file name must be orders_YY.csv.",
+    "The dump file must be db-YYYYMMDD-HHMM.sql.gz.",
+    "The dump file must be db-HHMMSS.sql.",
+    "The report file must be report-MM.csv.",
+    "The report file must be report-DD.csv.",
+    "The report file must be report-HH.csv.",
+    "The report file must be report-SS.csv.",
+    "The Elasticsearch index must be logs-YYYY.MM.DD.",
+    "The partition name must be events_YYYY_MM.",
+    "The timestamp must be YYYY-MM-DDTHH:MM:SSZ.",
+    "The git tag must be release-X.Y.Z.",
+    "The hotfix branch must be hotfix/X.Y.Z.",
+    "The release branch must be release/X.Y.",
+    "The image tag must be vX.Y.Z-alpine.",
+    "The image tag must be X.Y.Z-SHA.",
+    "The release tag must be v1.X.",
+    "The artifact name must be kibi-X.Y.Z.tgz.",
+    "The wheel name must be kibi-X.Y.Z-py3-none-any.whl.",
+    "The rotated log file name must be app.log.N.",
+    "Constants must be ALL_CAPS.",
+    "Environment variables must be UPPER_SNAKE.",
+    "Module names must be lower_snake.",
+    "Property names must be lower_camel.",
+    "Property names must be upper.Pascal.",
+    "Class names must be upper-kebab.",
+    "Config keys must be dot.case.",
+    "Config keys must be dot.separated.",
+    "The export file must be Windows-1252.",
+    "The export file must be CP-1252.",
+    "The export file name must be app-YYYY.log.",
+    "The dump file must be db-HHMM.sql.",
+    "The file name must be yyyy.mm.log.",
+    "The start time must be dd:mm.",
+    "The start time must be hh:mm.",
+    "The start time must be ss:mm.",
+    "The release tag must be mm.1.",
+    "The release tag must be X_Y.",
+    "The export file must be latin_1.",
+    "The maintenance window must be 02:00-04:00.",
+    "The maintenance window must be 2:00..4:00.",
+    "The time format must be 02:00-04:00.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "app-YYYYx.log",
+    "ADDR.log",
+    "x.Next",
+    "kibi.Y2",
+    "snakes.v1",
+    "a.capsule",
+    "my.dot.case",
+    "dot.cases",
+    "my-windows-1252",
+    "windows-1252.log",
+    "v1.02:00-04:00",
+    "02:00-04:00:x",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+
+  test("keeps a pattern the subject calls a format", () => {
+    expect(
+      claimOf("The file name pattern must be app-YYYY-MM-DD.log."),
+    ).toMatchObject({ value_string: "app-YYYY-MM-DD.log" });
+  });
+});
