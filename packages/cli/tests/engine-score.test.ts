@@ -204,9 +204,77 @@ describe("scoring through the running engine", () => {
 
   test("starts no engine where none runs", async () => {
     const other = workspace();
-    await expect(scoreThroughEngine(other, "a")).rejects.toThrow();
+    await expect(scoreThroughEngine(other, "a")).rejects.toThrow(
+      "no Kibi engine is running",
+    );
     expect(existsSync(engineSocketPath(other, BRANCH))).toBe(false);
   });
+
+  test("connects to a Windows pipe without looking for a file", async () => {
+    const other = workspace();
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", {
+      ...platform,
+      value: "win32",
+    });
+    try {
+      const refused = scoreThroughEngine(other, "a");
+      await expect(refused).rejects.toThrow();
+      await expect(refused).rejects.not.toThrow("no Kibi engine is running");
+    } finally {
+      Object.defineProperty(process, "platform", platform as object);
+    }
+  });
+
+  test("says why a workspace has no branch to ask for", async () => {
+    const other = workspace();
+    const before = process.env.KIBI_BRANCH;
+    process.env.KIBI_BRANCH = "not..a..branch";
+    try {
+      await expect(scoreThroughEngine(other, "a")).rejects.toThrow(
+        "Invalid branch name",
+      );
+    } finally {
+      if (before === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+      else process.env.KIBI_BRANCH = before;
+    }
+  });
+
+  test("says that an engine closed the connection", async () => {
+    const other = workspace();
+    const socketPath = engineSocketPath(other, BRANCH);
+    if (process.platform !== "win32")
+      mkdirSync(path.dirname(socketPath), { recursive: true, mode: 0o700 });
+    const server = net.createServer((socket) => {
+      socket.once("data", () => socket.end());
+    });
+    await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+    try {
+      await expect(scoreThroughEngine(other, "a", 2_000)).rejects.toThrow(
+        "closed the connection",
+      );
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }, 30_000);
+
+  test("leaves no timer behind once answered", async () => {
+    const started = spyOn(globalThis, "setTimeout");
+    const cleared = spyOn(globalThis, "clearTimeout");
+    try {
+      await scoreThroughEngine(root, "d", 12_345);
+      const timer = started.mock.results.find(
+        (_, at) => started.mock.calls[at]?.[1] === 12_345,
+      )?.value;
+      expect(timer).toBeDefined();
+      const handles: unknown[] = cleared.mock.calls.map(([handle]) => handle);
+      expect(handles).toContain(timer);
+    } finally {
+      started.mockRestore();
+      cleared.mockRestore();
+    }
+  }, 30_000);
 
   test("has no engine to ask outside a branch", async () => {
     const bare = mkdtempSync(path.join(tmpdir(), "kibi-engine-score-bare-"));
