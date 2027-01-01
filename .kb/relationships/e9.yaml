@@ -909,3 +909,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f453342d51f7
+  - type: specified_by
+    from: REQ-diagnostic-mode-kibi-send-usage-rows
+    to: SCEN-NEG-diagnostic-run-logs-file-without-run
+    created_at: 2027-01-01T12:50:59.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56255637a99f

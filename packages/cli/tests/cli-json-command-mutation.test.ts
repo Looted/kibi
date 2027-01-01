@@ -250,6 +250,45 @@ describe("runJsonInvocation conflicts", () => {
   });
 });
 
+describe("runJsonInvocation search trace", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(CONTEXT, "searchTrace");
+  });
+
+  const run = async (operationName: string) => {
+    const calls = stubRuntime({ exitCode: 0 });
+    await runJsonInvocation(
+      invocation(inputFile("{}"), {
+        operationName: operationName as JsonInvocation["operationName"],
+      }),
+    );
+    return calls.executed[0]?.[2] as { searchTrace?: unknown };
+  };
+
+  test("a diagnostic search traces into the row it appends", async () => {
+    process.env.KIBI_DIAGNOSTIC_MODE = "1";
+    const context = await run("kb_search");
+    expect(context.searchTrace).toStrictEqual({});
+    expect((appended[0] as { searchTrace?: unknown }).searchTrace).toBe(
+      context.searchTrace,
+    );
+  });
+
+  test("another diagnostic operation has no search trace", async () => {
+    process.env.KIBI_DIAGNOSTIC_MODE = "1";
+    const context = await run("kb_status");
+    expect(context).not.toHaveProperty("searchTrace");
+    expect(appended).toHaveLength(1);
+    expect(appended[0]).not.toHaveProperty("searchTrace");
+  });
+
+  test("a search outside diagnostic mode has no search trace", async () => {
+    const context = await run("kb_search");
+    expect(context).not.toHaveProperty("searchTrace");
+    expect(appended).toStrictEqual([]);
+  });
+});
+
 describe("runJsonInvocation input loading", () => {
   test("an unreadable input is an input error", async () => {
     const calls = stubRuntime({ exitCode: 0 });

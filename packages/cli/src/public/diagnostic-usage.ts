@@ -4,7 +4,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   appendDiagnosticLine,
-  diagnosticDirectory,
   diagnosticRunFields,
   resolveDiagnosticUsageLogPath,
 } from "@getkibi/agent-core/diagnostic-log-path";
@@ -317,7 +316,8 @@ export function currentUsageLogPath(
     // Set by the MCP server, which may have been opted in by its flag.
     env.KIBI_MCP_DIAGNOSTIC_MODE === "1" ||
     argv.includes("--diagnostic-mode");
-  return on && diagnosticDirectory(env) !== undefined
+  // Without a folder the resolver answers `.kb/usage.log` itself.
+  return on
     ? resolveDiagnosticUsageLogPath(workspaceRoot, env)
     : path.join(workspaceRoot, ".kb", "usage.log");
 }

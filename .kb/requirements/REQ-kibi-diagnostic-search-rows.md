@@ -5,6 +5,7 @@ origin:
   kind: agent
   ref: diagnostic kb_search rows
   recorded_at: '2027-01-01T10:19:57.800Z'
+  approved_by: maintainer
 rationale: The rows are training and evaluation data for search ranking, and the result count alone cannot say which rules a search returned.
 semantic_text: With diagnostic mode on, every successful kb_search usage row must list the returned entity ids in rank order. With diagnostic mode on, every kb_search usage row must record the Git commit that was searched. A kb_search result must be the same with diagnostic mode on as with it off. With diagnostic mode on, every usage row must name the run kind KIBI_DIAGNOSTIC_RUN_KIND gives, normal when it gives none.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -55,6 +56,7 @@ logic_claims:
 id: REQ-kibi-diagnostic-search-rows
 type: req
 required_evidence: tested
+approval_ref: 'Maintainer reply to the plan that search rows also record which rules the search returned: "Ok, do the PR. I think we should just extended the diagnostic mode variables."'
 ---
 With diagnostic mode on, every successful kb_search usage row must list the returned entity ids in rank order. With diagnostic mode on, every kb_search usage row must record the Git commit that was searched. A kb_search result must be the same with diagnostic mode on as with it off. With diagnostic mode on, every usage row must name the run kind KIBI_DIAGNOSTIC_RUN_KIND gives, normal when it gives none.
 

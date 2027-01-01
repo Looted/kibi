@@ -1564,6 +1564,37 @@ describe("executeSearch trace for the usage row", () => {
     });
   });
 
+  test("names the facet words in the query it searched", async () => {
+    const calls = decisionFakes();
+    const searchTrace: Loose = {};
+    await search(
+      {
+        query: "login",
+        semanticFacets: { actions: ["export"], subjects: ["report"] },
+      },
+      context({ searchTrace }),
+    );
+    expect(searchTrace.normalizedQuery).toBe("login export report");
+    expect(calls.found.mock.calls[0]?.[1].query).toBe("login export report");
+  });
+
+  test("names no provider when none ran or none reported", async () => {
+    decisionFakes();
+    const without: Loose = {};
+    await search({ query: "q" }, context({ searchTrace: without }));
+    rankerFake(false);
+    const silent: Loose = {};
+    await search(
+      { query: "q" },
+      context({ ensurePlugins, searchTrace: silent }),
+    );
+    for (const searchTrace of [without, silent])
+      expect(searchTrace).toStrictEqual({
+        anchorFiles: [],
+        normalizedQuery: "q",
+      });
+  });
+
   test("of a typed search names the query and the anchored files", async () => {
     spy(entities, "loadSearchCandidates").mockResolvedValue([]);
     spy(ranking, "rankEntities").mockResolvedValue([]);

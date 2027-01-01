@@ -678,16 +678,17 @@ export function retrieve(
 
   const questionTokens = signalTokens(context.text ?? "");
   const lists: number[][] = [];
-  let wordList: readonly number[] = [];
-  let meaningList: readonly number[] = [];
+  let wordList: readonly number[] | undefined;
+  let meaningList: readonly number[] | undefined;
   let questionScores: Scored = new Map();
   let questionIdf = new Map<string, number>();
   if (questionTokens.length > 0) {
     const ranked = bm25(index, questionTokens);
     questionScores = ranked.scores;
     questionIdf = ranked.idf;
-    wordList = order(index, questionScores);
-    lists.push(wordList as number[]);
+    const words = order(index, questionScores);
+    wordList = words;
+    lists.push(words);
   }
   const weights = new Map<readonly number[], number>();
   if (context.vectorScores) {
@@ -804,15 +805,13 @@ export function retrieve(
   }
 
   if (context.trace) {
-    const rankOf = (list: readonly number[], card: number) =>
-      list.indexOf(card) + 1 || undefined;
-    const fusedOrder = [...scored]
-      .sort(
-        (a, b) =>
-          (fused.get(b.card) as number) - (fused.get(a.card) as number) ||
-          a.card - b.card,
-      )
-      .map((entry) => entry.card);
+    const rankOf = (list: readonly number[] | undefined, card: number) =>
+      list?.includes(card) ? list.indexOf(card) + 1 : undefined;
+    const fusedScore = (card: number) => fused.get(card) as number;
+    // Equal fused scores keep their final order.
+    const fusedOrder = scored
+      .map((entry) => entry.card)
+      .sort((a, b) => fusedScore(b) - fusedScore(a));
     const finalOrder = scored.map((entry) => entry.card);
     context.trace(
       fusedOrder.slice(0, TRACE_LIMIT).map((position, at) => {

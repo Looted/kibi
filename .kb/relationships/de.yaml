@@ -710,3 +710,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f9254c3bfe8
+  - type: assumes
+    from: SCEN-NEG-diagnostic-run-logs-file-without-run
+    to: FACT-NEG-diagnostic-log-file-without-run
+    created_at: 2027-01-01T12:50:58.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5de618195b2
+  - type: verified_by
+    from: SCEN-NEG-diagnostic-run-logs-file-without-run
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T12:50:58.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea2fe0d9f203

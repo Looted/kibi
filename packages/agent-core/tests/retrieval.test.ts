@@ -727,40 +727,110 @@ describe("retrieve trace", () => {
     );
   });
 
-  test("orders candidates with equal fused scores the same way each time", () => {
-    const twins = buildRetrievalIndex(
+  const quotas = buildRetrievalIndex(
+    [
+      req("REQ-alpha", "Quota limit for teams", { firmness: "firm" }),
+      req("REQ-beta", "Quota limit for every team of an organization", {
+        firmness: "firm",
+      }),
+    ],
+    [],
+  );
+  const quotaRows = (favourite?: string) => {
+    let rows: readonly unknown[] = [];
+    retrieve(quotas, {
+      text: "quota limit",
+      ...(favourite === undefined
+        ? {}
+        : {
+            vectorScores: quotas.cards.map((card) =>
+              card.id === favourite ? 0.9 : 0.8,
+            ),
+          }),
+      trace: (candidates) => {
+        rows = candidates;
+      },
+    });
+    return rows;
+  };
+
+  test("numbers the word ranking and has no meaning rank without one", () => {
+    expect(quotaRows()).toStrictEqual([
+      {
+        id: "REQ-alpha",
+        bm25Rank: 1,
+        fusedRank: 1,
+        finalRank: 1,
+        anchored: false,
+      },
+      {
+        id: "REQ-beta",
+        bm25Rank: 2,
+        fusedRank: 2,
+        finalRank: 2,
+        anchored: false,
+      },
+    ]);
+  });
+
+  test("keeps the final order between equal fused scores", () => {
+    // The meaning list reverses the word list, so the two fused scores tie.
+    expect(quotaRows("REQ-beta")).toStrictEqual([
+      {
+        id: "REQ-alpha",
+        bm25Rank: 1,
+        meaningRank: 2,
+        fusedRank: 1,
+        finalRank: 1,
+        anchored: false,
+      },
+      {
+        id: "REQ-beta",
+        bm25Rank: 2,
+        meaningRank: 1,
+        fusedRank: 2,
+        finalRank: 2,
+        anchored: false,
+      },
+    ]);
+  });
+
+  test("ranks by fused score before the file weight reorders", () => {
+    const anchored = buildRetrievalIndex(
       [
         req("REQ-alpha", "Quota limit for teams", { firmness: "firm" }),
         req("REQ-beta", "Quota limit for every team of an organization", {
           firmness: "firm",
         }),
+        symbol("SYM-quota", "quota", "src/quota.ts"),
       ],
-      [],
+      [implementsEdge("SYM-quota", "REQ-beta")],
+      { fileExists: () => true },
     );
-    let byWords: string[] = [];
-    retrieve(twins, {
+    let rows: readonly unknown[] = [];
+    retrieve(anchored, {
       text: "quota limit",
+      paths: ["src/quota.ts"],
       trace: (candidates) => {
-        byWords = candidates.map((entry) => entry.id);
+        rows = candidates;
       },
     });
-    // The meaning list reverses the word list, so the two fused scores tie.
-    const vectorScores = twins.cards.map((card) =>
-      card.id === byWords[1] ? 0.9 : 0.8,
-    );
-    const run = () => {
-      let ids: string[] = [];
-      retrieve(twins, {
-        text: "quota limit",
-        vectorScores,
-        trace: (candidates) => {
-          ids = candidates.map((entry) => entry.id);
-        },
-      });
-      return ids;
-    };
-    expect(run()).toEqual(run());
-    expect([...run()].sort()).toEqual(["REQ-alpha", "REQ-beta"]);
+    expect(rows).toStrictEqual([
+      {
+        id: "REQ-alpha",
+        bm25Rank: 1,
+        fusedRank: 1,
+        finalRank: 2,
+        anchored: false,
+      },
+      {
+        id: "REQ-beta",
+        bm25Rank: 2,
+        fusedRank: 2,
+        finalRank: 1,
+        anchored: true,
+      },
+    ]);
   });
 
   test("leaves the word rank out of a candidate no word matched", () => {
@@ -768,7 +838,7 @@ describe("retrieve trace", () => {
       card.id === "REQ-fresh" ? 0.9 : 0,
     );
     const { candidates } = traced({ text: "zebra", vectorScores });
-    expect(candidates).toEqual([
+    expect(candidates).toStrictEqual([
       {
         id: "REQ-fresh",
         meaningRank: 1,

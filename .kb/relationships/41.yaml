@@ -804,3 +804,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03626472aa68
+  - type: specified_by
+    from: REQ-kibi-diagnostic-search-rows
+    to: SCEN-NEG-diagnostic-search-rows-without-run-kind
+    created_at: 2027-01-01T12:51:07.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db1b136581c7
+  - type: specified_by
+    from: REQ-kibi-diagnostic-search-rows
+    to: SCEN-NEG-diagnostic-search-rows-answer-changed
+    created_at: 2027-01-01T12:51:15.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d203d6536ec4
+  - type: specified_by
+    from: REQ-kibi-diagnostic-search-rows
+    to: SCEN-NEG-diagnostic-search-rows-without-commit
+    created_at: 2027-01-01T12:51:23.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eccd0cd3c17b

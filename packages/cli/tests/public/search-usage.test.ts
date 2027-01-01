@@ -257,28 +257,6 @@ describe("diagnostic rows and the log commands read", () => {
       search_results: [{ id: "REQ-a", type: "req" }],
     });
   });
-
-  test("reads the run's file only in diagnostic mode with a folder", () => {
-    const root = temporary();
-    const plain = path.join(root, ".kb", "usage.log");
-    const folder = temporary();
-    const env = { KIBI_DIAGNOSTIC_DIR: folder };
-    expect(currentUsageLogPath(root, env, [])).toBe(plain);
-    expect(currentUsageLogPath(root, { KIBI_DIAGNOSTIC_MODE: "1" }, [])).toBe(
-      plain,
-    );
-    for (const [extra, argv] of [
-      [{ KIBI_DIAGNOSTIC_MODE: "1" }, []],
-      [{ KIBI_MCP_DIAGNOSTIC_MODE: "1" }, []],
-      [{}, ["--diagnostic-mode"]],
-    ] as const) {
-      expect(
-        path.dirname(
-          currentUsageLogPath(root, { ...env, ...extra }, [...argv]),
-        ),
-      ).toBe(folder);
-    }
-  });
 });
 
 describe("executeOperation search trace", () => {

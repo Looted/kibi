@@ -2175,6 +2175,7 @@ async function executeDecisionSearch(
   const facetWords = semanticFacets
     ? Object.values(semanticFacets).flatMap((values) => values ?? [])
     : [];
+  const searchedQuery = [query, ...facetWords].join(" ");
   let ranker: ReturnType<typeof providerMeaningRanker> | undefined;
   let unavailable: SearchHintsAnalysis | undefined;
   if (meaningWanted && context.ensurePlugins) {
@@ -2211,7 +2212,7 @@ async function executeDecisionSearch(
         })
       : Promise.resolve(UNKNOWN_FRESHNESS),
     searchDecisions(context.workspaceRoot, {
-      query: [query, ...facetWords].join(" "),
+      query: searchedQuery,
       ...(type === "req" || type === "adr" ? { types: [type] } : {}),
       paths: (sourceLocations ?? []).map((location) =>
         location.path.replace(/^\.\//, ""),
@@ -2229,7 +2230,7 @@ async function executeDecisionSearch(
     }),
   ]);
   if (context.searchTrace) {
-    context.searchTrace.normalizedQuery = [query, ...facetWords].join(" ");
+    context.searchTrace.normalizedQuery = searchedQuery;
     const provider = ranker?.report()?.provider;
     if (provider) context.searchTrace.hintsProvider = provider;
   }
