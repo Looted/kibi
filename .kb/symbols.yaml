@@ -79400,3 +79400,11 @@ symbols:
         target: TEST-kibi-schema-object-link
       - type: implements
         target: REQ-kibi-schema-object-link-targets
+  - id: SYM-cli-errors-install-git-hint
+    title: INSTALL_GIT_HINT
+    status: active
+    sourceFile: packages/cli/src/cli-errors.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T09:52:56.383Z
