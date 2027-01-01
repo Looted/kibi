@@ -180,7 +180,23 @@ const PLACEHOLDER =
 // A pattern keeps its placeholders beside literal parts: "app-YYYY-MM-DD.log",
 // "release-x.y.z", "app.log.n". "20.x" is a wildcard of the same kind.
 const DOTTED_PLACEHOLDER = /\.[xyzn](?![A-Za-z0-9])/i;
-const LONG_DATE_GROUP = /^(?:yyyy(?:mm(?:dd)?)?|yymmdd|hhmm(?:ss)?)$/i;
+// A group made of date tokens only, such as "yyyyMMddHHmmss" or "DDMMYYYY",
+// with an optional zone "Z". No English word is one.
+const DATE_RUN = /^(?:yyyy|yy|mm|ddd|dd|hh|ss|ww|qq|t)+z?$/i;
+const DATE_TOKEN = /yyyy|yy|mm|ddd|dd|hh|ss|ww|qq|t/gi;
+const YEAR_OR_HOUR: ReadonlySet<string> = new Set(["yyyy", "yy", "hh"]);
+const FOUR_YEARS = /^yyyy$/i;
+// "NNNN-title.md", "RFC-XXXX.md", "release-MAJOR.MINOR", "orders.vN".
+const COUNTER_GROUP = /^(?:N{2,}|n{3,}|X{3,}|vN|v?(?:MAJOR|MINOR|PATCH))$/;
+// "ADR-name.md" beside capitals and with no digit may be a pattern.
+const CAPITAL_RUN = /[A-Z]{3,}/;
+const LOWER_CASE = /[a-z]/;
+const PATTERN_PRONE_NOUNS: ReadonlySet<string> = new Set([
+  "name",
+  "file",
+  "tag",
+  "path",
+]);
 const SHORT_DATE_GROUP = /^(?:yy|mm|dd|hh|ss)$/i;
 const CAPITALS = /^[A-Z]+$/;
 // "ALL_CAPS", "lower_camel", "dot.separated": a style named in words.
@@ -373,10 +389,19 @@ function isSlashChoice(value: string): boolean {
  * A lone lower-case pair ("comm-dd") may be a word, so it counts only in
  * capitals or beside another pair.
  */
+function isDateRun(group: string): boolean {
+  if (!DATE_RUN.test(group)) return false;
+  const tokens = group.match(DATE_TOKEN) as string[];
+  return (
+    tokens.length > 1 &&
+    tokens.some((token) => YEAR_OR_HOUR.has(token.toLowerCase()))
+  );
+}
+
 function holdsDatePlaceholder(groups: string[]): boolean {
   const pairs = groups.filter((group) => SHORT_DATE_GROUP.test(group));
   return (
-    groups.some((group) => LONG_DATE_GROUP.test(group)) ||
+    groups.some((group) => FOUR_YEARS.test(group) || isDateRun(group)) ||
     pairs.some((pair) => CAPITALS.test(pair)) ||
     pairs.length > 1
   );
@@ -384,6 +409,7 @@ function holdsDatePlaceholder(groups: string[]): boolean {
 
 /** Whether a value describes the shape of values rather than being one. */
 function isFormatValue(value: string): boolean {
+  const groups = value.split(/[^A-Za-z]/);
   const words = value
     .replace(FILE_SUFFIX, "")
     .split(/[^A-Za-z]/)
@@ -391,7 +417,8 @@ function isFormatValue(value: string): boolean {
   return (
     CASE_STYLE.test(value) ||
     STANDARD_NAME.test(value) ||
-    holdsDatePlaceholder(value.split(/[^A-Za-z]/)) ||
+    holdsDatePlaceholder(groups) ||
+    groups.some((group) => COUNTER_GROUP.test(group)) ||
     DOTTED_PLACEHOLDER.test(value) ||
     STYLE_WORD.test(value) ||
     ENCODING_NAME.test(value) ||
@@ -411,6 +438,10 @@ function isIdentifierValue(
   const noun = singularize(headTokens(subject).at(-1) as string);
   if (
     (isFormatValue(value) && !FORMAT_NOUNS.has(noun)) ||
+    (PATTERN_PRONE_NOUNS.has(noun) &&
+      !/\d/.test(value) &&
+      CAPITAL_RUN.test(value) &&
+      LOWER_CASE.test(value)) ||
     NEGATIVE_NUMBER.test(value) ||
     NUMERIC_RANGE.test(value) ||
     TIME_RANGE.test(value) ||

@@ -636,6 +636,23 @@ describe("semantic-advisor --input", () => {
     });
   }, 180_000);
 
+  test("upsert takes a timestamp pattern beside a migration file", async () => {
+    await withKb(async (upsertAll) => {
+      expect(
+        await upsertAll(
+          "The migration file name must be YYYYMMDDHHMMSS_create_users.rb.",
+          "docs/a.md",
+        ),
+      ).not.toContain("error");
+      expect(
+        await upsertAll(
+          "The migration file name must be 20240101120000_create_users.rb.",
+          "docs/b.md",
+        ),
+      ).not.toContain("conflict");
+    });
+  }, 180_000);
+
   test("upsert compares bounded sizes of one verb only", async () => {
     await withKb(async (upsertAll) => {
       const held = await upsertAll(

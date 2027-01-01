@@ -1583,7 +1583,7 @@ describe("a pattern with a literal part, or a style named in words", () => {
     "v1.02:00-04:00",
     "02:00-04:00:x",
   ])("still reads the literal %s", (value) => {
-    expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
+    expect(claimOf(`The release code must be ${value}.`)).toMatchObject({
       value_string: value,
     });
   });
@@ -1656,10 +1656,112 @@ describe("a placeholder in either case, and a version wildcard", () => {
     "core.xml",
     "ayyyy.log",
     "yyyya.log",
-    "XXXXX:1",
+    "XX-1:a",
   ])("still reads the literal %s", (value) => {
     expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
       value_string: value,
     });
+  });
+});
+
+describe("date runs and counters beside literal parts", () => {
+  test.each([
+    "The migration file name must be YYYYMMDDHHMMSS_create_users.rb.",
+    "Migration files must be YYYYMMDDHHMMSS_description.sql.",
+    "The migration file must be db/migrate/YYYYMMDDHHMMSS_name.rb.",
+    "The migration file name must be yyyyMMddHHmmss_name.sql.",
+    "The backup file must be backup-YYYYMMDDHHMMSS.sql.",
+    "The backup file name must be backup-yyyyMMddHHmmss.sql.",
+    "The backup object key must be backups/YYYYMMDDHHMMSS.dump.",
+    "The log file must be kibi-YYYYMMDDHHMMSS.log.",
+    "The archive name must be logs-YYYYMMDDTHHMMSSZ.tar.gz.",
+    "The log file must be app-YYYYMMDDHH.log.",
+    "The log file must be app-yyyyMMddHH.log.",
+    "The log file must be app-yyMMddHHmm.log.",
+    "The dump file must be dump-DDMMYYYY.sql.",
+    "The dump file must be dump-ddmmyyyy.sql.",
+    "The dump file must be dump-mmddyyyy.sql.",
+    "The file name must be export-DDMMYY.csv.",
+    "The file name must be export-MMDDYYYY.csv.",
+    "The file name must be export-MMYYYY.csv.",
+    "The file name must be export-YYYYDDD.csv.",
+    "The file name must be export-YYYYQQ.csv.",
+    "The report file must be report-YYYYWW.pdf.",
+    "The report file must be report-hhdd.pdf.",
+    "The ADR file name must be NNNN-title.md.",
+    "The ADR file must be docs/adr/NNNN-title.md.",
+    "The ADR file name must be ADR-NNNN.md.",
+    "The ADR file name must be adr-nnnn.md.",
+    "The RFC file must be RFC-XXXX.md.",
+    "The requirement file must be REQ-NNN.md.",
+    "The spec file must be SPEC-NNN.md.",
+    "The changeset file must be .changeset/NNN-name.md.",
+    "The release tag must be release-MAJOR.MINOR.PATCH.",
+    "The release tag must be release-MAJOR.MINOR.",
+    "The release branch must be release/MAJOR.MINOR.",
+    "The release branch must be release/vMAJOR.",
+    "The release notes file must be notes-vMAJOR.md.",
+    "The Kafka topic must be orders.vN.",
+    "The build id must be build-NN.1.",
+    "The file name must be FOO-title.md.",
+    "The release tag must be release-ABC.",
+    "The config path must be conf/APP/settings.",
+  ])("%s", (statement) => {
+    expect(detectTypedStrictSuggestion(payload, statement)).toBeNull();
+  });
+
+  test.each([
+    "REQ-001",
+    "ADR-0012.md",
+    "dd.kibi.dev",
+    "mm_prod",
+    "app-ddmm.log",
+    "that.v1",
+    "a.tt",
+    "xyyyymm.log",
+    "nn.v1",
+    "xx.v1a",
+    "MAJORS.v1",
+    "xMAJOR.v1",
+    "ANNA.v1",
+    "ABC-1.md",
+    "ABC.MD",
+    "Ab-cd.md",
+  ])("still reads the literal %s", (value) => {
+    expect(claimOf(`The release tag must be ${value}.`)).toMatchObject({
+      value_string: value,
+    });
+  });
+
+  test("keeps capitals beside text under another noun", () => {
+    expect(
+      claimOf("The release branch must be release.ABC-title."),
+    ).toMatchObject({ value_string: "release.ABC-title" });
+  });
+});
+
+describe("capitals with no digit under each noun that holds patterns", () => {
+  test.each(["name", "file", "tag", "path"])("abstains for a %s", (noun) => {
+    expect(
+      detectTypedStrictSuggestion(
+        payload,
+        `The readme ${noun} must be ABC-title.md.`,
+      ),
+    ).toBeNull();
+  });
+
+  test("reads only a whole run of date tokens", () => {
+    expect(claimOf("The release code must be app-yymmx.log.")).toMatchObject({
+      value_string: "app-yymmx.log",
+    });
+  });
+
+  test("takes a compound code only as the whole value", () => {
+    expect(
+      detectTypedStrictSuggestion(
+        payload,
+        "The release code must be aa-bb-cc.v-ready.",
+      ),
+    ).toBeNull();
   });
 });
