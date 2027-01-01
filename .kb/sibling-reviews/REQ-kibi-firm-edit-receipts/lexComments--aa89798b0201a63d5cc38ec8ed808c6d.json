@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-firm-edit-receipts",
+  "sourceFile": "packages/agent-core/src/comment-syntax.ts",
+  "symbol": "lexComments",
+  "verdict": "holds",
+  "testId": "TEST-kibi-staged-firm-edit-comment-only",
+  "note": "Only comments it can vouch for leave the hashed code, so a receipt stops matching when the symbol's code changes.",
+  "statementHash": "sha256:43cd8f710fd90058eb46e6072fbebed7b166d67ba5001d5e63ace73e2c650d33",
+  "codeHash": "sha256:67c0a263273cdcc68caf37ddd63921368dca2303b55e6c6fc8490eb15f462736",
+  "recordedAt": "2026-12-31T21:57:08.075Z"
+}

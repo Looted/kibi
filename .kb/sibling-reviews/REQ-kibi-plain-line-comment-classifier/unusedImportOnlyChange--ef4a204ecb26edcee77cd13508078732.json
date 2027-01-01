@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/import-bindings.ts",
   "symbol": "unusedImportOnlyChange",
   "verdict": "not_applicable",
-  "note": "unusedImportOnlyChange says whether a file differs only in reordered or unused imports; it does not classify plain line comments or declaration spans.",
-  "statementHash": "sha256:0f77ca02f9745b5cf1bc180cf99d919981db61db1a1e708f32ac6eef75a59985",
+  "note": "It compares non-import text as written and skips no comment edit.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
   "codeHash": "sha256:1d20a1a71d8f3bcd8a93cef4f8b1f21ccce9c4ab101b7ef09c1662d2c7289d7f",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "recordedAt": "2027-01-01T06:08:43.566Z"
 }

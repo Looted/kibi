@@ -772,7 +772,7 @@ describe("firmRequirementsTouched with receipts", () => {
   });
 });
 
-describe("receipts for JS and TS code without plain comments", () => {
+describe("receipts for code without plain comments", () => {
   const COMMENTED = [
     "// header",
     "export function expireKey(at: number, now: number): boolean {",
@@ -826,7 +826,7 @@ describe("receipts for JS and TS code without plain comments", () => {
     const edits = [
       COMMENTED.replace("90", "91"),
       COMMENTED.replace("// days", "// days: x"),
-      COMMENTED.replace("  // ninety", "  /* ninety */ // ninety"),
+      COMMENTED.replace("  // ninety", "  /** ninety */ // ninety"),
       COMMENTED.replace("  return", "  // @ts-ignore\n  return"),
     ];
     for (const content of edits)
@@ -861,7 +861,7 @@ describe("receipts for JS and TS code without plain comments", () => {
     ).toBe("code-changed");
   });
 
-  test("a receipt recorded before comments were left out is read the new way, and one for another language as written", () => {
+  test("a receipt recorded before comments were left out is read the new way, and one for another file as written", () => {
     // Its hash covered the comments, so it asks for one more review of code
     // that has plain comments, and still matches code that has none.
     const bare = "export function f() {\n  return 1;\n}";
@@ -884,7 +884,7 @@ describe("receipts for JS and TS code without plain comments", () => {
       ),
     ).toBe("code-changed");
     const python = receipt({
-      sourceFile: "src/keys.py",
+      sourceFile: "src/keys.css",
       codeHash: firmEditCodeHash(COMMENTED, 2, 5) as string,
       startLine: 2,
       endLine: 5,
