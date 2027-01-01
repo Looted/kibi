@@ -5,7 +5,13 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
@@ -1056,6 +1062,43 @@ describe("the words and shape of a refusal", () => {
       expect(refused.message).not.toContain("name   must");
     } finally {
       write(file, requirement(NEW, NEW_STATEMENT));
+    }
+  });
+});
+
+describe("code contradicted before it is committed", () => {
+  test("is told to carry on, and offered no assumption yet", async () => {
+    const manifest = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
+    write("src/fresh.ts", "export function freshName(): void {}\n");
+    write(
+      ".kb/symbols.yaml",
+      `${manifest}${record("freshName", "src/fresh.ts", NEW)}`,
+    );
+    try {
+      await run({
+        reviews: [
+          entry(
+            NEW,
+            "freshName",
+            "contradicted",
+            { statementVersion: firmEditStatementVersion(NEW_STATEMENT) },
+            "src/fresh.ts",
+          ),
+        ],
+      });
+      const kept = await refusal(
+        preview(entry(NEW, "freshName", "keeps", {}, "src/fresh.ts")),
+      );
+      expect(kept.message).toContain("is in doubt");
+      expect(kept.message).not.toContain("Nothing sets it against the code");
+      expect(kept.retry).toBeUndefined();
+    } finally {
+      write(".kb/symbols.yaml", manifest);
+      rmSync(path.join(root, "src/fresh.ts"));
+      rmSync(path.join(root, ".kb/code-contradictions", NEW), {
+        recursive: true,
+        force: true,
+      });
     }
   });
 });

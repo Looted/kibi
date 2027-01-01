@@ -3,10 +3,9 @@
   "requirementId": "REQ-kibi-bundled-skill-catalog",
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
-  "verdict": "holds",
-  "testId": "TEST-kibi-skills-core-arc",
-  "note": "Only wording inside an existing skill changed; no skill was added, removed or renamed.",
+  "verdict": "not_applicable",
+  "note": "The merge only adds contradiction and verdict guidance to the skill; it does not change which skills exist, their size budget, staging guidance or discovery.",
   "statementHash": "sha256:bb669e1036e156f9c43d3b496f967e6cb50007bbcb92221172928c749a47d6a8",
-  "codeHash": "sha256:690c8f926db0e668500fdec8938d74babcaa06bf7d7f048ee895da63db4f1527",
-  "recordedAt": "2026-12-31T11:45:46.302Z"
+  "codeHash": "sha256:0e69c45d1dc443729db4f57a22aca44d86f144e5ba19fe2821c9c16cbce35030",
+  "recordedAt": "2027-01-01T07:12:12.582Z"
 }

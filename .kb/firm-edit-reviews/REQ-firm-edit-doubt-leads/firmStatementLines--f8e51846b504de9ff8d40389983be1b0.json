@@ -4,11 +4,12 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "The doubt lead and the in-doubt statement lines are untouched; a sentence is appended only to the code history line of a requirement not in doubt.",
+  "note": "The merge only adds develop's recorded question to the doubt text; the doubt and the instruction to ask the person still come before the statement.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:3efb4bb7507b16bad25aa7f74b81b56da435b372795b3f8127422b901831362c",
-  "startLine": 223,
-  "endLine": 311,
+  "codeHash": "sha256:87e365aaf2d360b611a667e47300d6de91af2de41923bdf769d4c46e041ed643",
+  "importsHash": "sha256:be9e7a18a9497d185b0858497771e37516bd6db668eced5f36445d7a55dbe113",
+  "startLine": 227,
+  "endLine": 315,
   "codeLines": 85,
-  "recordedAt": "2026-12-31T11:46:52.203Z"
+  "recordedAt": "2027-01-01T06:57:57.655Z"
 }

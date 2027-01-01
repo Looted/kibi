@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "not_applicable",
-  "note": "The added sentences describe firm-edit verdicts and do not touch the size and arc of the usage skill body.",
+  "note": "The merge only adds contradiction and verdict guidance to the skill; it does not change which skills exist, their size budget, staging guidance or discovery.",
   "statementHash": "sha256:0f6ce42256a2ee07b0002c3043d9b962a95aae043b0fb79b678b00f3ca2a4f5c",
-  "codeHash": "sha256:690c8f926db0e668500fdec8938d74babcaa06bf7d7f048ee895da63db4f1527",
-  "recordedAt": "2026-12-31T11:45:46.302Z"
+  "codeHash": "sha256:0e69c45d1dc443729db4f57a22aca44d86f144e5ba19fe2821c9c16cbce35030",
+  "recordedAt": "2027-01-01T07:12:12.582Z"
 }

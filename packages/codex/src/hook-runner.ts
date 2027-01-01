@@ -16,6 +16,7 @@ import {
   claimCaptureReminder,
   claimRuleCaptureTemplate,
   claimStopDecisionNote,
+  claimWaitingNote,
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
@@ -940,50 +941,56 @@ export async function runHook(
         // Source changed and nothing was recorded: continue the turn once with
         // the capture request, before the context that holds the decision ends.
         const session = { stateDir, sessionId: input.sessionId };
-        if (!input.stopHookActive && claimCaptureReminder(session)) {
-          const reason = [
-            captureReminder(sessionRulePhrase(session)),
-            ...(uncheckedSourcePaths.length > 0
-              ? [impactCheckReminder(uncheckedSourcePaths)]
-              : []),
-          ].join("\n");
-          clearRemindedPaths(stateDir, uncheckedSourcePaths);
-          trace.action = "stop_capture_reminder";
-          return { continue: true, decision: "block", reason };
-        }
+        const captured = !input.stopHookActive && claimCaptureReminder(session);
         // Requirements were written and the person has not seen them as a
         // signoff view: continue once with the request to show `kibi signoff`.
-        const decisionNote = input.stopHookActive
-          ? undefined
-          : claimStopDecisionNote(session, workspace.root);
-        if (decisionNote !== undefined) {
-          trace.action = "stop_signoff_reminder";
-          return {
-            continue: true,
-            decision: "block",
-            reason: decisionNote,
-          };
-        }
-        if (uncheckedSourcePaths.length > 0) {
-          clearRemindedPaths(stateDir, uncheckedSourcePaths);
-          trace.action = "stop_reminder";
-          return stopReminder(
-            impactCheckReminder(uncheckedSourcePaths),
-            input.stopHookActive,
-          );
-        }
-
+        const signoff =
+          input.stopHookActive || captured
+            ? undefined
+            : claimStopDecisionNote(session, workspace.root);
         const freshnessPaths = state.dirtyPaths.filter(
           (dirtyPath) => !isSourceImpactRelevantPath(dirtyPath),
         );
-
-        if (freshnessPaths.length > 0) {
-          clearDirtyPaths(stateDir);
-          trace.action = "stop_freshness_reminder";
-          return stopReminder(
-            freshnessReminder(freshnessPaths),
-            input.stopHookActive,
-          );
+        const unchecked =
+          uncheckedSourcePaths.length > 0
+            ? impactCheckReminder(uncheckedSourcePaths)
+            : undefined;
+        const reminders: string[] = [];
+        let action = "stop_signoff_reminder";
+        // Dirty paths stay for the next stop while it only asks for a signoff.
+        let consumed = false;
+        if (captured) {
+          reminders.push(captureReminder(sessionRulePhrase(session)));
+          if (unchecked !== undefined) reminders.push(unchecked);
+          action = "stop_capture_reminder";
+          consumed = true;
+        } else if (signoff !== undefined) {
+          reminders.push(signoff);
+        } else if (unchecked !== undefined) {
+          reminders.push(unchecked);
+          action = "stop_reminder";
+          consumed = true;
+        } else if (freshnessPaths.length > 0) {
+          reminders.push(freshnessReminder(freshnessPaths));
+          action = "stop_freshness_reminder";
+          consumed = true;
+        }
+        // What only the person can decide is said first, ahead of every
+        // reminder. A continued stop with nothing else to say keeps a change
+        // for the next one.
+        const waiting =
+          input.stopHookActive && reminders.length === 0
+            ? undefined
+            : claimWaitingNote(session, workspace.root, reminders.length > 0);
+        if (waiting !== undefined) {
+          reminders.unshift(waiting);
+          if (action !== "stop_capture_reminder")
+            action = "stop_signoff_reminder";
+        }
+        if (reminders.length > 0) {
+          if (consumed) clearRemindedPaths(stateDir, uncheckedSourcePaths);
+          trace.action = action;
+          return stopReminder(reminders.join("\n"), input.stopHookActive);
         }
 
         // rationale: reaching this line with dirty paths implies every path is

@@ -10,6 +10,7 @@ import {
 import {
   CODE_CONTRADICTIONS_DIR,
   type CodeContradiction,
+  contradictionQuestionText,
   openCodeContradictions,
   parseCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
@@ -506,7 +507,7 @@ export function createCodeContradictionDiagnostics(
           `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${options.contradictedCodeNote?.(record) ?? ""}: ${record.note
             .replace(/\s+/g, " ")
             .trim()
-            .replace(/[.!?]+$/, "")}`,
+            .replace(/[.!?]+$/, "")}${contradictionQuestionText(record)}`,
       )
       .join("; ");
     return [
@@ -528,6 +529,9 @@ export function createCodeContradictionDiagnostics(
             sourceFile: record.sourceFile,
             symbol: record.symbol,
             note: record.note,
+            ...(record.conflictQuestion
+              ? { conflictQuestion: record.conflictQuestion }
+              : {}),
             recordedAt: record.recordedAt,
           })),
         },

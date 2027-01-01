@@ -11,6 +11,7 @@ export {
   captureReminder,
   claimSignoffReminder,
   claimStopDecisionNote,
+  claimWaitingNote,
   firmEditNotice,
   isRequirementUpsert,
   markDecisionFlag,

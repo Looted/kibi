@@ -10,6 +10,8 @@ import {
   openAssumptions,
 } from "./assumptions.js";
 import {
+  type CodeContradiction,
+  contradictionQuestionText,
   openWorkspaceContradictions,
   workspaceCodeContradictions,
 } from "./code-contradictions.js";
@@ -37,6 +39,8 @@ import {
   type EntitySummary,
   type IndexedSymbol,
   linkedCodeOf,
+  readEntitySummary,
+  supersedingRequirement,
 } from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
 import {
@@ -246,7 +250,7 @@ export function firmStatementLines(
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(open)})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed =
@@ -945,8 +949,7 @@ export type DecisionFlag =
   | "capture-asked"
   | "capture-template"
   | "requirement-recorded"
-  | "signoff-asked"
-  | "assumption-asked";
+  | "signoff-asked";
 
 /** The key of markers for events that carry no session id. */
 const UNATTRIBUTED = "unattributed";
@@ -1361,36 +1364,59 @@ function mtimeMs(file: () => string): number {
   return time;
 }
 
-/** The recorded contradictions nothing has answered and no assumption covers. */
-function unassumedContradictions(
+/**
+ * The open contradictions of current firm requirements that no assumption
+ * covers: the ones the person still has no question about.
+ */
+export function waitingContradictions(
   workspaceRoot: string,
   assumed: readonly Assumption[],
-): string[] {
-  // Only an assumption about the contradiction answers it; one about an edit,
-  // a level or an evidence floor of the same requirement does not.
-  const covered = new Set(
-    assumed
-      .filter((each) => each.kind === CODE_CONTRADICTION_KIND)
-      .map((each) => each.requirementId),
-  );
+): CodeContradiction[] {
+  // Only an assumption about the contradiction of that code answers it; one
+  // about an edit, a level or an evidence floor does not.
+  const covered = (record: CodeContradiction) =>
+    assumed.some(
+      (each) =>
+        each.kind === CODE_CONTRADICTION_KIND &&
+        each.requirementId === record.requirementId &&
+        each.sourceFile === record.sourceFile &&
+        each.symbol === record.symbol,
+    );
   return [
     ...new Set(
       workspaceCodeContradictions(workspaceRoot).map(
         (record) => record.requirementId,
       ),
     ),
-  ].filter(
-    (id) =>
-      !covered.has(id) &&
-      openWorkspaceContradictions(workspaceRoot, id).length > 0,
-  );
+  ]
+    .filter(
+      (id) =>
+        supersedingRequirement(workspaceRoot, id) === undefined &&
+        isCurrentFirmSummary(
+          // rationale: skipping the doubt only saves reading the history; firmness and status are the same either way.
+          // Stryker disable next-line ObjectLiteral,BooleanLiteral
+          readEntitySummary(workspaceRoot, id, { doubt: false }),
+        ),
+    )
+    .flatMap((id) => openWorkspaceContradictions(workspaceRoot, id))
+    .filter((record) => !covered(record));
+}
+
+/** One contradiction as the person is told about it. */
+export function describeContradiction(
+  workspaceRoot: string,
+  record: CodeContradiction,
+): string {
+  return `${record.requirementId}: ${record.symbol} in ${record.sourceFile}${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}${contradictionQuestionText(record)}`;
 }
 
 /** Stop-time note while a choice only the person can make is still open. */
 function assumptionReminder(
+  workspaceRoot: string,
   assumed: readonly Assumption[],
-  unassumed: readonly string[],
+  unassumed: readonly CodeContradiction[],
 ): string {
+  const ids = [...new Set(unassumed.map((record) => record.requirementId))];
   return [
     "Kibi: the person has not decided something this work depends on. Ask for no signoff and offer no one-line approval yet.",
     ...(assumed.length > 0
@@ -1401,27 +1427,99 @@ function assumptionReminder(
       : []),
     ...(unassumed.length > 0
       ? [
-          `${unassumed.join(", ")}: the code is recorded as contradicting ${unassumed.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`,
+          `${ids.join(", ")}: the code is recorded as contradicting ${ids.length === 1 ? "it" : "them"}. Record the side you recommend with kb_review_firm_edit verdict "assumption", or end your final message with the question.`,
+          ...unassumed.map(
+            (record) => `- ${describeContradiction(workspaceRoot, record)}`,
+          ),
         ]
       : []),
   ].join("\n");
 }
 
+/** What waits for the person: which choices, and the question of each. */
+function waitingDigest(
+  assumed: readonly Assumption[],
+  unassumed: readonly CodeContradiction[],
+): string {
+  const choices = [
+    ...assumed.map((each) => [
+      each.kind,
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.change,
+      each.question,
+    ]),
+    ...unassumed.map((each) => [
+      each.requirementId,
+      each.sourceFile,
+      each.symbol,
+      each.conflictQuestion,
+    ]),
+  ];
+  return choices.length === 0
+    ? ""
+    : createHash("sha256").update(JSON.stringify(choices)).digest("hex");
+}
+
 /**
- * What a stop should say about the person's decisions, once per session each:
- * the open assumptions and conflicts while any are open, else the request to
- * show a signoff view. Undefined when there is nothing to say.
+ * The open assumptions and contradictions as a stop says them: whenever the
+ * stop says something else, `speaking`, and when it says nothing else only if
+ * they or their questions changed since the session last heard them. Undefined
+ * when none is open or there is no reason to say them. A stop puts it before
+ * anything else it says.
+ */
+export function claimWaitingNote(
+  session: DecisionSession,
+  workspaceRoot: string,
+  speaking = false,
+): string | undefined {
+  const assumed = openAssumptions(workspaceRoot);
+  const unassumed = waitingContradictions(workspaceRoot, assumed);
+  const waiting = waitingDigest(assumed, unassumed);
+  // Without a state directory nothing can be remembered, so nothing is said.
+  if (!session.stateDir) return undefined;
+  const file = sessionPath(session, "waiting-said");
+  let said = "";
+  try {
+    said = String(fs.readFileSync(file));
+  } catch {
+    // Nothing was said yet.
+  }
+  if (waiting === said) {
+    if (!speaking) return undefined;
+  } else {
+    try {
+      // An emptied list is kept too, so a choice that opens again is said again.
+      writeMarker(file, waiting);
+    } catch {
+      return undefined;
+    }
+  }
+  return waiting === ""
+    ? undefined
+    : assumptionReminder(workspaceRoot, assumed, unassumed);
+}
+
+/** Whether a choice only the person can make is still open. */
+export function awaitsPerson(workspaceRoot: string): boolean {
+  const assumed = openAssumptions(workspaceRoot);
+  return (
+    assumed.length > 0 ||
+    waitingContradictions(workspaceRoot, assumed).length > 0
+  );
+}
+
+/**
+ * The request to show a signoff view, once per session. Undefined while a
+ * choice waits for the person, which `claimWaitingNote` says instead, and when
+ * there is nothing to show.
  */
 export function claimStopDecisionNote(
   session: DecisionSession,
   workspaceRoot: string,
 ): string | undefined {
-  const assumed = openAssumptions(workspaceRoot);
-  const unassumed = unassumedContradictions(workspaceRoot, assumed);
-  if (assumed.length > 0 || unassumed.length > 0)
-    return claimDecisionFlag(session, "assumption-asked")
-      ? assumptionReminder(assumed, unassumed)
-      : undefined;
+  if (awaitsPerson(workspaceRoot)) return undefined;
   return claimSignoffReminder(session, workspaceRoot)
     ? signoffReminder()
     : undefined;

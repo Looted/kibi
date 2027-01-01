@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "inDoubtMessage",
   "verdict": "keeps",
-  "note": "It still refuses keeps of a requirement in doubt, names each recorded contradiction and says that only the person can say which holds and how holds or a superseding rule settles it; the change only words what to do where Kibi records no assumption.",
+  "note": "It still refuses keeps of a requirement in doubt and names each recorded contradiction, now with develop's recorded question; only what to do where Kibi records no assumption is worded apart.",
   "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:24fb83e80c1ffbe2da371c948b6561574cf3bf508b39bf3785d3ec7bb1726180",
-  "startLine": 1766,
-  "endLine": 1787,
-  "recordedAt": "2027-01-01T01:29:30.464Z"
+  "codeHash": "sha256:3b418518981121c12270a87847713cd557e1f3b80df65a11ed7007e03681a511",
+  "importsHash": "sha256:2826be6572ba6fdd8e84b2e38e25bd7ed78482cbf8cea74b45d64682c3fee628",
+  "startLine": 1829,
+  "endLine": 1850,
+  "recordedAt": "2027-01-01T07:02:39.187Z"
 }

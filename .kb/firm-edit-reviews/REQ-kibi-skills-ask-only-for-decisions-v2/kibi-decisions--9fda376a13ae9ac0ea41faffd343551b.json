@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "The added skill sentences tell the agent to read the accepted verdict and never fill in words only the person can give; no new question or wait is introduced.",
+  "note": "The merged skill still tells the agent to ask only for a decision, that a stated rule is approved by the person's words, and to put each decision at the end while carrying on with the recommended option as an assumption.",
   "statementHash": "sha256:f42d4dba3f401bf5c9f181d158cfd263447ee16e9bdab726544ef5db2eedea77",
-  "codeHash": "sha256:690c8f926db0e668500fdec8938d74babcaa06bf7d7f048ee895da63db4f1527",
+  "codeHash": "sha256:0e69c45d1dc443729db4f57a22aca44d86f144e5ba19fe2821c9c16cbce35030",
   "startLine": 1,
-  "endLine": 400,
-  "stripFrom": 400,
-  "recordedAt": "2026-12-31T11:46:52.203Z"
+  "endLine": 402,
+  "stripFrom": 402,
+  "recordedAt": "2027-01-01T07:02:59.711Z"
 }

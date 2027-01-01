@@ -143,6 +143,73 @@ describe("the Markdown view", () => {
   });
 });
 
+const contradiction = {
+  requirement: "REQ-<a>",
+  code: "f in <a>.ts",
+  note: "Sends <it>.",
+  behaviourCommit: "abc1234",
+  question: "Keep <it>?",
+  confirm: "say <so>.",
+};
+const bare = {
+  requirement: "REQ-b",
+  code: "g in b.ts",
+  note: "Other.",
+  confirm: "say so.",
+};
+
+describe("open contradictions", () => {
+  test("are listed in Markdown after assumptions, counted in the headline", () => {
+    const body = renderSummaryMarkdownBody(
+      summary({
+        assumptions: [assumption],
+        contradictions: [contradiction, bare],
+      }),
+    );
+    expect(body.split("\n")[0]).toContain(
+      "2 open contradictions, no requirement changes",
+    );
+    expect(body).toContain(
+      [
+        "  - Reverse: git revert abc.",
+        "",
+        "### Contradictions waiting for you (2)",
+        "",
+        "- **REQ-<a>**: Keep <it>?",
+        "  - Contradicted: Sends <it>.",
+        "  - Code: f in <a>.ts, from abc1234",
+        "  - Confirm: say <so>.",
+        "",
+        "- **REQ-b**: which holds, the requirement or the code?",
+        "  - Contradicted: Other.",
+        "  - Code: g in b.ts",
+        "  - Confirm: say so.",
+        "",
+        "Kibi level: test (the default)",
+      ].join("\n"),
+    );
+    const one = renderSummaryMarkdownBody(summary({ contradictions: [bare] }));
+    expect(one.split("\n")[0]).toBe(
+      "## Requirements signoff: 1 open contradiction, no requirement changes",
+    );
+  });
+
+  test("are listed in HTML, escaped", () => {
+    const html = renderSignoffHtml(
+      summary({ contradictions: [contradiction, bare] }),
+    );
+    expect(html).toContain("<h2>Contradictions waiting for you (2)</h2>");
+    expect(html).toContain(
+      '<p class="callout"><span class="id">REQ-&lt;a&gt;</span> Keep &lt;it&gt;?<br>Contradicted: Sends &lt;it&gt;.<br>Code: f in &lt;a&gt;.ts, from abc1234<br>Confirm: say &lt;so&gt;.</p>',
+    );
+    expect(html).toContain(
+      '<p class="callout"><span class="id">REQ-b</span> which holds, the requirement or the code?<br>Contradicted: Other.<br>Code: g in b.ts<br>Confirm: say so.</p>',
+    );
+    expect(renderSignoffHtml(summary())).not.toContain("Contradictions");
+    expect(renderSummaryMarkdownBody(summary())).not.toContain("ontradiction");
+  });
+});
+
 describe("the HTML view", () => {
   test("lists assumptions and unapproved requirements, escaped", () => {
     const html = renderSignoffHtml(

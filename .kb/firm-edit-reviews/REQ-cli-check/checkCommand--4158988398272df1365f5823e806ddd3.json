@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "After merging develop, check still runs the same rules, staged mode and non-zero exit; the staged result adds the accepted verdicts per firm-edit finding, and develop's import rule comes in unchanged.",
+  "note": "Both sides of the merge come in: the staged result still runs the same rules, now passes the contradicted-code note from develop and the verdict rows from this branch, and fails with a non-zero exit and violation logs.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:8a64ee01ac215651bc66aa94d6ba374944611d6d9362422edfe0c64a9d00b7ac",
-  "importsHash": "sha256:a6e66fc9f1d92274eb026185318967a27591d5fe369b3f059e3b8f0e0d73491a",
-  "startLine": 1088,
-  "endLine": 2494,
-  "codeLines": 1311,
-  "recordedAt": "2027-01-01T04:54:35.965Z"
+  "codeHash": "sha256:bc586de27c9fa529e207dd3a9007669e07e424122f763c2e880bdd5f806c2c46",
+  "importsHash": "sha256:f1bc78ed3df0300aa0592fad11322287cc58e84d097f44dc67ea9573aeb7bf6c",
+  "startLine": 1089,
+  "endLine": 2497,
+  "codeLines": 1313,
+  "recordedAt": "2027-01-01T06:53:03.382Z"
 }
