@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v4",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "keeps",
+  "note": "It blocks the same edits on the same review states, passes the same plain-comment and assumption cases and still needs a matching keeps receipt; the change only words a finding with the verdicts Kibi takes and shapes the input it offers.",
+  "statementHash": "sha256:d473541a35d6e553542efe64ac4edccd1233d6ce1d9e5c78806f243386e36ef0",
+  "codeHash": "sha256:a77f73ad8037d2960e57213641cc99b80398ec07f3d5eb93fc71628c1d631080",
+  "importsHash": "sha256:fe2b67aa8454b7e47a8b9598404a20c83191c400cf62811cbfac46d0b94dc8b5",
+  "startLine": 609,
+  "endLine": 867,
+  "codeLines": 252,
+  "recordedAt": "2027-01-01T15:08:02.720Z"
+}
