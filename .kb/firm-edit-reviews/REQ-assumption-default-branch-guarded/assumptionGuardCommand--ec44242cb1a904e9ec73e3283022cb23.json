@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/assumption-guard.ts",
   "symbol": "assumptionGuardCommand",
   "verdict": "keeps",
-  "note": "Only names a telemetry category on the two non-zero exits; what is refused and the exit codes are as before.",
+  "note": "The guard still refuses the merge commit or push while an assumption is open; the edit only names the refusal category.",
   "statementHash": "sha256:f6ff08799f17b65b57adf0e7ca3befa811f66d1a13c91e6a57f6dcf2425bb1be",
   "codeHash": "sha256:1ca81f796e9b971809e82c7cc02abc7ee47f205fa77ad13191b37b021df9ed7d",
-  "startLine": 346,
-  "endLine": 366,
-  "recordedAt": "2026-12-31T23:24:21.961Z"
+  "importsHash": "sha256:46c21ebc00acc060e6b4f6de93f051c29ca4fff43a25a6b272b070f940eb9d66",
+  "startLine": 347,
+  "endLine": 367,
+  "recordedAt": "2027-01-01T03:19:01.549Z"
 }

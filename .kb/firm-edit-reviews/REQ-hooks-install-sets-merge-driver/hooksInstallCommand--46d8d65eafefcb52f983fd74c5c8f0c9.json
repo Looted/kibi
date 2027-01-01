@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/commands/hooks-install.ts",
   "symbol": "hooksInstallCommand",
   "verdict": "keeps",
-  "note": "Only names telemetry categories on failing exits; the merge driver is set exactly as before.",
+  "note": "An unset merge driver is still set as before; the edit only names why a run did not install.",
   "statementHash": "sha256:2b834598a7bc7b37de1889995808a784ef196c0e9a82e924f550fe2615f6fa63",
   "codeHash": "sha256:e4be09bcf3e6f59b2eff486e645679499df4a5e08647a3c75e41ddda55c9ca01",
+  "importsHash": "sha256:45f81e993357972cc6ac5dea9003481f4a3c5c1e881bb63b56e4a253b6450e01",
   "startLine": 260,
   "endLine": 351,
   "codeLines": 88,
-  "recordedAt": "2026-12-31T23:24:21.961Z"
+  "recordedAt": "2027-01-01T03:19:01.549Z"
 }
