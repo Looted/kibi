@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Signals are still fixed regular expressions with the same lane precedence; the added cues are deterministic and use no network.",
   "statementHash": "sha256:9c4e2e78bbe4f1b67c28648ac040dfa48ef0b594bc74adf4cd1f119db8973bb1",
-  "codeHash": "sha256:7d5db8a07220700a333c530867d226880e1b794c2dd906ddd785de93e1aa92c3",
-  "startLine": 261,
-  "endLine": 282,
-  "codeLines": 19,
-  "recordedAt": "2026-12-31T23:47:03.462Z"
+  "codeHash": "sha256:6131f40c9a4307a92417fa341e1c204f7a2e7a6e5be1ffeaa228c928225c3fe8",
+  "startLine": 288,
+  "endLine": 314,
+  "codeLines": 24,
+  "recordedAt": "2027-01-01T02:09:27.768Z"
 }
