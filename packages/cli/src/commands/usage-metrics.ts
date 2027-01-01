@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import Table from "cli-table3";
 import type { CommandResult } from "../cli.js";
-import { currentUsageLogPath } from "../public/diagnostic-usage.js";
+import { currentUsageLog } from "../public/diagnostic-usage.js";
 import {
   type TelemetryAcceptanceReport,
   type TelemetryUsageEvent,
@@ -89,9 +89,11 @@ export async function usageMetricsCommand(
     return { exitCode: 1 };
   }
 
-  const usageLogPath = currentUsageLogPath(process.cwd());
+  const { file, place } = currentUsageLog(process.cwd());
+  // existsSync answers false when no run has written a log.
+  const usageLogPath = file as string;
   if (!existsSync(usageLogPath)) {
-    console.error(`Error: usage log not found at ${usageLogPath}`);
+    console.error(`Error: usage log not found at ${place}`);
     noteCliErrorCategory("MISSING_INPUT");
     return { exitCode: 1 };
   }

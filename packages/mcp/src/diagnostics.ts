@@ -58,13 +58,15 @@ export function diagnosticModeRequested(
 
 export const DIAGNOSTIC_MODE_ENABLED = diagnosticModeRequested();
 
-let diagnosticUsageLogPath: string | null = null;
+/** The workspace rows are logged for; null while diagnostic mode is off. */
+let diagnosticWorkspaceRoot: string | null = null;
+let diagnosticUsageLogOverride: string | undefined;
 let diagnosticOriginFields: Record<string, unknown> = {};
 
 export function initializeDiagnosticMode(
   enabled: boolean = DIAGNOSTIC_MODE_ENABLED,
 ): void {
-  diagnosticUsageLogPath = null;
+  diagnosticWorkspaceRoot = null;
   diagnosticOriginFields = {};
   if (!enabled) {
     process.env.KIBI_MCP_DIAGNOSTIC_MODE = "0";
@@ -77,9 +79,8 @@ export function initializeDiagnosticMode(
   // separate receipt so model-originated usage can be reconciled without
   // accidentally treating verifier calls as model evidence.  Normal Kibi
   // operation logs to `.kb/usage.log`, or under `KIBI_DIAGNOSTIC_DIR`.
-  diagnosticUsageLogPath =
-    process.env.KIBI_MCP_DIAGNOSTIC_USAGE_LOG_PATH ??
-    resolveDiagnosticUsageLogPath(workspaceRoot);
+  diagnosticWorkspaceRoot = workspaceRoot;
+  diagnosticUsageLogOverride = process.env.KIBI_MCP_DIAGNOSTIC_USAGE_LOG_PATH;
   diagnosticOriginFields = resolveOriginFields(workspaceRoot);
   process.env.KIBI_MCP_DIAGNOSTIC_MODE = "1";
 }
@@ -97,7 +98,6 @@ function resolveOriginFields(workspaceRoot: string): Record<string, unknown> {
     host: process.env.KIBI_MCP_HOST?.trim() || "unknown",
     package_version: readMcpPackageVersion(),
     workspace_root: workspaceRoot,
-    ...diagnosticRunFields(workspaceRoot),
   };
 }
 
@@ -121,15 +121,26 @@ export function readMcpPackageVersion(): string | null {
 }
 
 export function appendUsageLogLine(entry: Record<string, unknown>): void {
-  if (!diagnosticUsageLogPath) return;
+  if (diagnosticWorkspaceRoot === null) return;
+  // Resolved per row: this server can outlive a run, which ends when idle.
+  const file =
+    diagnosticUsageLogOverride ??
+    resolveDiagnosticUsageLogPath(diagnosticWorkspaceRoot);
   // A refused write is logged with its arguments; no secret value is kept.
   const redacted = redactCredentialValues(
-    withoutFieldSecrets({ ...diagnosticOriginFields, ...entry }, "<redacted>"),
+    withoutFieldSecrets(
+      {
+        ...diagnosticOriginFields,
+        ...diagnosticRunFields(diagnosticWorkspaceRoot),
+        ...entry,
+      },
+      "<redacted>",
+    ),
     "<redacted>",
   );
   const row = withoutCopies(redacted, entry.business_args);
   // A string is appended as UTF-8.
-  appendDiagnosticLine(diagnosticUsageLogPath, `${JSON.stringify(row)}\n`);
+  appendDiagnosticLine(file, `${JSON.stringify(row)}\n`);
 }
 
 export const DIAGNOSTIC_TELEMETRY_SCHEMA = {

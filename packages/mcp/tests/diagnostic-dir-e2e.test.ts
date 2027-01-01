@@ -219,6 +219,22 @@ describe("diagnostic run log folder (end to end)", () => {
     expect(runFiles(folder)).toHaveLength(2);
   }, 240_000);
 
+  test("reading the log back from a new session starts no run", () => {
+    const folder = temporary("kibi-diag-read-");
+    const diagnostic = diagnosticEnvironment(folder);
+    search(diagnostic);
+    const [file] = runFiles(folder);
+    const session = temporaryState;
+    temporaryState = temporary("kibi-diag-session-");
+    const metrics = kibi(
+      ["usage-metrics", "--format", "json"],
+      diagnosticEnvironment(folder),
+    );
+    temporaryState = session;
+    expect(metrics).toContain(String(rows(file as string)[0]?.timestamp));
+    expect(runFiles(folder)).toEqual([file as string]);
+  }, 240_000);
+
   test("without KIBI_DIAGNOSTIC_DIR the log stays at .kb/usage.log", () => {
     const log = path.join(workspace, ".kb", "usage.log");
     search(environment({ KIBI_DIAGNOSTIC_MODE: "1" }));

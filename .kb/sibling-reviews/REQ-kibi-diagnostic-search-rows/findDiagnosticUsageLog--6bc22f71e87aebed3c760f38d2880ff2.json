@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "findDiagnosticUsageLog",
+  "verdict": "not_applicable",
+  "note": "It only locates a log file to read back; no kb_search result or row field depends on it.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:d2085b5a61a5c21cc2279fc3fa927dd24e1b3943b7d9efceb4bd30078c11194d",
+  "recordedAt": "2027-01-01T19:18:18.671Z"
+}

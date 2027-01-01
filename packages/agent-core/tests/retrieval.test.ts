@@ -795,6 +795,57 @@ describe("retrieve trace", () => {
     ]);
   });
 
+  test("counts every rank over the types asked for", () => {
+    const decisions = buildRetrievalIndex(
+      [
+        {
+          ...req("ADR-quota", "Quota limit for teams"),
+          type: "adr",
+        },
+        req("REQ-quota", "Quota limit for every team of an organization"),
+      ],
+      [],
+    );
+    const vectorScores = decisions.cards.map((card) =>
+      card.id === "ADR-quota" ? 0.9 : 0.8,
+    );
+    const ranked = (types?: readonly ("req" | "adr")[]) => {
+      let rows: readonly unknown[] = [];
+      const result = retrieve(decisions, {
+        text: "quota limit",
+        vectorScores,
+        ...(types ? { types } : {}),
+        trace: (candidates) => {
+          rows = candidates;
+        },
+      });
+      return { rows, result };
+    };
+    // Among both types the ADR leads both lists, so the requirement is second.
+    expect(ranked().rows).toMatchObject([
+      { id: "ADR-quota", bm25Rank: 1, meaningRank: 1 },
+      { id: "REQ-quota", bm25Rank: 2, meaningRank: 2 },
+    ]);
+    const only = ranked(["req"]);
+    expect(only.rows).toStrictEqual([
+      {
+        id: "REQ-quota",
+        bm25Rank: 1,
+        meaningRank: 1,
+        fusedRank: 1,
+        finalRank: 1,
+        anchored: false,
+      },
+    ]);
+    expect(only.result).toStrictEqual(
+      retrieve(decisions, {
+        text: "quota limit",
+        vectorScores,
+        types: ["req"],
+      }),
+    );
+  });
+
   test("ranks by fused score before the file weight reorders", () => {
     const anchored = buildRetrievalIndex(
       [

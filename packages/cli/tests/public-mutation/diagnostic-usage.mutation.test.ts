@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import packageJson from "../../package.json";
 import {
   appendCliDiagnosticUsage,
-  currentUsageLogPath,
+  currentUsageLog,
   deriveDiagnosticUsageFields,
   diagnosticCliHost,
   diagnosticEnvOptIn,
@@ -682,12 +682,13 @@ describe("search fields of a usage row", () => {
   });
 });
 
-describe("currentUsageLogPath", () => {
+describe("currentUsageLog", () => {
   function checkout() {
     const root = mkdtempSync(join(tmpdir(), "kibi-usage-read-"));
     const folder = mkdtempSync(join(tmpdir(), "kibi-usage-runs-"));
     roots.push(root, folder);
-    return { root, folder, plain: join(root, ".kb", "usage.log") };
+    const plain = join(root, ".kb", "usage.log");
+    return { root, folder, plain, workspaceLog: { file: plain, place: plain } };
   }
 
   test("is the run's file in diagnostic mode with a folder", () => {
@@ -699,26 +700,26 @@ describe("currentUsageLogPath", () => {
       [{}, ["--diagnostic-mode"]],
     ] as const)
       expect(
-        dirname(currentUsageLogPath(root, { ...env, ...extra }, [...argv])),
-      ).toBe(folder);
+        currentUsageLog(root, { ...env, ...extra }, [...argv]),
+      ).toStrictEqual({ file: undefined, place: folder });
   });
 
   test("is .kb/usage.log without diagnostic mode or without a folder", () => {
-    const { root, folder, plain } = checkout();
+    const { root, folder, workspaceLog } = checkout();
     const env = { KIBI_DIAGNOSTIC_DIR: folder };
-    expect(currentUsageLogPath(root, env, [])).toBe(plain);
+    expect(currentUsageLog(root, env, [])).toStrictEqual(workspaceLog);
     expect(
-      currentUsageLogPath(root, { ...env, KIBI_MCP_DIAGNOSTIC_MODE: "0" }, [
+      currentUsageLog(root, { ...env, KIBI_MCP_DIAGNOSTIC_MODE: "0" }, [
         "--other",
       ]),
-    ).toBe(plain);
-    expect(currentUsageLogPath(root, { KIBI_DIAGNOSTIC_MODE: "1" }, [])).toBe(
-      plain,
-    );
+    ).toStrictEqual(workspaceLog);
+    expect(
+      currentUsageLog(root, { KIBI_DIAGNOSTIC_MODE: "1" }, []),
+    ).toStrictEqual(workspaceLog);
   });
 
   test("reads this process's environment and arguments by default", () => {
-    const { root, folder, plain } = checkout();
+    const { root, folder, workspaceLog } = checkout();
     const saved = [
       "KIBI_DIAGNOSTIC_DIR",
       "KIBI_DIAGNOSTIC_MODE",
@@ -729,9 +730,9 @@ describe("currentUsageLogPath", () => {
     try {
       for (const [key] of saved) Reflect.deleteProperty(process.env, key);
       process.env.KIBI_DIAGNOSTIC_DIR = folder;
-      expect(currentUsageLogPath(root)).toBe(plain);
+      expect(currentUsageLog(root)).toStrictEqual(workspaceLog);
       process.argv = [...argv, "--diagnostic-mode"];
-      expect(dirname(currentUsageLogPath(root))).toBe(folder);
+      expect(currentUsageLog(root).place).toBe(folder);
     } finally {
       process.argv = argv;
       for (const [key, value] of saved)

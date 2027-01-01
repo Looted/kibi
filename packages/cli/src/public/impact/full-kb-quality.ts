@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type {
   ExtractedEntity,
   ExtractionResult,
@@ -10,7 +11,7 @@ import {
   parseListOfLists,
   parseTriples,
 } from "../../prolog/codec.js";
-import { currentUsageLogPath } from "../diagnostic-usage.js";
+import { currentUsageLog } from "../diagnostic-usage.js";
 import { ENTITY_QUERY_CHUNK_SIZE } from "../operations/discovery-entities.js";
 import {
   runOperationJsonQuery,
@@ -636,16 +637,18 @@ function capDiagnostics(
     : diagnostics;
 }
 
-function telemetryReadDiagnostic(message: string): QualityDiagnostic {
+function telemetryReadDiagnostic(
+  message: string,
+  source: string,
+): QualityDiagnostic {
   return {
     id: "telemetry_evidence_unreadable",
     severity: "review",
     blocking: false,
     category: "telemetry",
-    source: ".kb/usage.log",
+    source,
     message,
-    suggestion:
-      "Repair or regenerate .kb/usage.log through Kibi diagnostic mode, then rerun kibi usage-metrics --require-acceptance and an unfiltered kb_check.",
+    suggestion: `Repair or regenerate ${source} through Kibi diagnostic mode, then rerun kibi usage-metrics --require-acceptance and an unfiltered kb_check.`,
   };
 }
 
@@ -654,7 +657,13 @@ async function collectTelemetryDiagnostics(
   now: Date | undefined,
 ): Promise<readonly QualityDiagnostic[]> {
   if (workspaceRoot === undefined) return [];
-  const usageLogPath = currentUsageLogPath(workspaceRoot);
+  const usageLogPath = currentUsageLog(workspaceRoot).file;
+  if (usageLogPath === undefined) return [];
+  // The workspace's own log keeps its short name; a run's file is named whole.
+  const source =
+    usageLogPath === path.join(workspaceRoot, ".kb", "usage.log")
+      ? ".kb/usage.log"
+      : usageLogPath;
   let contents: string;
   try {
     contents = await readFile(usageLogPath, "utf8");
@@ -665,6 +674,7 @@ async function collectTelemetryDiagnostics(
     return [
       telemetryReadDiagnostic(
         `Telemetry acceptance evidence is unreadable: ${failure.message}`,
+        source,
       ),
     ];
   }
@@ -674,12 +684,13 @@ async function collectTelemetryDiagnostics(
       parseTelemetryUsageLog(contents),
       now,
     );
-    return createTelemetryAcceptanceDiagnostics(report);
+    return createTelemetryAcceptanceDiagnostics(report, source);
   } catch (error) {
     // The parser and the analysis throw only Error values.
     return [
       telemetryReadDiagnostic(
         `Telemetry acceptance evidence is malformed: ${(error as Error).message}`,
+        source,
       ),
     ];
   }

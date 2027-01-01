@@ -3,8 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  type DiagnosticUsageLog,
   appendDiagnosticLine,
   diagnosticRunFields,
+  findDiagnosticUsageLog,
   resolveDiagnosticUsageLogPath,
 } from "@getkibi/agent-core/diagnostic-log-path";
 import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
@@ -303,23 +305,21 @@ export function diagnosticCliHost(
 }
 
 /**
- * The log a command reads back: this run's file under `KIBI_DIAGNOSTIC_DIR`
- * while diagnostic mode is on, else `.kb/usage.log`.
+ * The log a command reads back: a run's file under `KIBI_DIAGNOSTIC_DIR`
+ * while diagnostic mode is on, else `.kb/usage.log`. Reading starts no run.
  */
-export function currentUsageLogPath(
+export function currentUsageLog(
   workspaceRoot: string,
   env: NodeJS.ProcessEnv = process.env,
   argv: readonly string[] = process.argv,
-): string {
+): DiagnosticUsageLog {
   const on =
     diagnosticEnvOptIn(env) ||
     // Set by the MCP server, which may have been opted in by its flag.
     env.KIBI_MCP_DIAGNOSTIC_MODE === "1" ||
     argv.includes("--diagnostic-mode");
-  // Without a folder the resolver answers `.kb/usage.log` itself.
-  return on
-    ? resolveDiagnosticUsageLogPath(workspaceRoot, env)
-    : path.join(workspaceRoot, ".kb", "usage.log");
+  // Without a folder the lookup answers `.kb/usage.log` itself.
+  return findDiagnosticUsageLog(workspaceRoot, on ? env : {});
 }
 
 function manifestVersion(manifestPath: string): string | null {

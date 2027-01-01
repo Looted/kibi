@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import {
   collectFullKbQualityDiagnostics,
   loadKbExtractionResults,
@@ -850,6 +856,55 @@ describe("collectFullKbQualityDiagnostics", () => {
     expect(coarse((await run({ workspaceRoot: root })).diagnostics)).toEqual(
       [],
     );
+  });
+
+  test("names the run file its telemetry evidence was read from", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-full-kb-"));
+    const folder = mkdtempSync(join(tmpdir(), "kibi-full-kb-runs-"));
+    roots.push(root, folder);
+    const saved = ["KIBI_DIAGNOSTIC_DIR", "KIBI_DIAGNOSTIC_MODE"].map(
+      (key) => [key, process.env[key]] as const,
+    );
+    const telemetry = async () =>
+      (await run({ workspaceRoot: root })).diagnostics.filter(
+        (row) => row.category === "telemetry",
+      );
+    try {
+      process.env.KIBI_DIAGNOSTIC_DIR = folder;
+      process.env.KIBI_DIAGNOSTIC_MODE = "1";
+      // No run yet: nothing to judge, and none is started.
+      expect((await run({ workspaceRoot: root })).diagnostics).toEqual(
+        (await run()).diagnostics,
+      );
+      expect(readdirSync(folder)).toEqual([]);
+      const file = join(
+        folder,
+        `20260101T000000Z-${basename(root)}-0123abcd.log`,
+      );
+      writeFileSync(file, "{not json\n");
+      expect(await telemetry()).toMatchObject([
+        {
+          source: file,
+          suggestion: `Repair or regenerate ${file} through Kibi diagnostic mode, then rerun kibi usage-metrics --require-acceptance and an unfiltered kb_check.`,
+        },
+      ]);
+      writeFileSync(
+        file,
+        `${JSON.stringify({ tool: "kb_search", status: "success" })}\n`,
+      );
+      const judged = await telemetry();
+      expect(judged.length).toBeGreaterThan(0);
+      for (const row of judged) expect(row.source).toBe(file);
+      rmSync(file);
+      mkdirSync(file);
+      expect(await telemetry()).toMatchObject([
+        { id: "telemetry_evidence_unreadable", source: file },
+      ]);
+    } finally {
+      for (const [key, value] of saved)
+        if (value === undefined) Reflect.deleteProperty(process.env, key);
+        else process.env[key] = value;
+    }
   });
 
   test("reads telemetry evidence beside the knowledge base", async () => {

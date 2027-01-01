@@ -1411,14 +1411,17 @@ diagnostic mode is on, two variables change where and how rows are written:
 
 - `KIBI_DIAGNOSTIC_DIR=/shared/kibi-logs` sends rows to one file per run in
   that folder instead of `.kb/usage.log`, so runs sharing the folder never
-  write to the same file. A run is one checkout on one machine session: its
-  MCP server, CLI calls and host hooks find the same file through a marker in
-  the system temporary directory, and processes with a different temporary
-  directory get their own file. A relative folder is read from the checkout
-  root. `usage-metrics`, `usage-remediation` and the telemetry diagnostics of
-  `kb_check` read the current run's file. Each row carries `run_id` (the file
-  name without `.log`); order rows of a run by `timestamp`. If the folder cannot
-  be created, rows stay in `.kb/usage.log`.
+  write to the same file. A run is one checkout on one machine until it logs
+  nothing for six hours, or the temporary directory is cleared; the next row
+  then starts a new file. Its MCP server, CLI calls and host hooks find the same
+  file through a marker in the system temporary directory, and processes with a
+  different temporary directory get their own file. A relative folder is read
+  from the checkout root. `usage-metrics`, `usage-remediation` and the telemetry
+  diagnostics of `kb_check` start no run: they read the live run's file, or else
+  the newest file in the folder that carries this checkout's directory name.
+  Each row carries `run_id` (the file name without `.log`); order rows of a run
+  by `timestamp`. If the folder cannot be created, rows stay in
+  `.kb/usage.log`.
 - `KIBI_DIAGNOSTIC_RUN_KIND=benchmark` (any text, `normal` when unset) is
   written to every row as `run_kind`.
 
@@ -1436,7 +1439,7 @@ Beside the fields every row has, a `kb_search` row holds:
   and `anchored` (raised by a linked file in play);
 - `search_versions`: the meaning-ranking plugin and its model, when one answered;
 - `kb_commit` and `kb_dirty`: the Git commit, and whether `.kb/` differs from
-  it; both `null` outside Git.
+  it, read for each row; both `null` outside Git.
 
 Lists hold 30 entries at most.
 

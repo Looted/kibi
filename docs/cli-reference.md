@@ -1458,7 +1458,7 @@ kibi usage-metrics [--format json|table] [--limit N] [--require-acceptance]
 ```
 
 **Behavior:**
-- Reads `.kb/usage.log` from the current repository, or this run's file when diagnostic mode is on and `KIBI_DIAGNOSTIC_DIR` is set
+- Reads `.kb/usage.log` from the current repository. When diagnostic mode is on and `KIBI_DIAGNOSTIC_DIR` is set, reads the live run's file, or else the newest file of this checkout's name in that folder
 - Summarizes tool usage, branch activity, and success/error outcomes
 - Reports telemetry completeness and zero-result rates
 - Shows `kb_check` violation trend entries and grouped `kb_upsert` error categories

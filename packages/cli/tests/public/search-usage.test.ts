@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
@@ -12,7 +12,7 @@ import path from "node:path";
 
 import {
   appendCliDiagnosticUsage,
-  currentUsageLogPath,
+  currentUsageLog,
 } from "../../src/public/diagnostic-usage.js";
 import { executeOperation } from "../../src/public/operations/runtime-types.js";
 import {
@@ -24,6 +24,7 @@ const roots: string[] = [];
 const savedEnv = { ...process.env };
 
 afterEach(() => {
+  setSystemTime();
   for (const key of ["KIBI_DIAGNOSTIC_DIR", "KIBI_DIAGNOSTIC_RUN_KIND"]) {
     const saved = savedEnv[key];
     if (saved === undefined) Reflect.deleteProperty(process.env, key);
@@ -221,8 +222,19 @@ describe("kbGitState", () => {
       kb_commit: commit,
       kb_dirty: false,
     });
+    // A change to .kb is seen by the very next row.
     writeFileSync(path.join(root, ".kb", "manifest.json"), "{ }\n");
     expect(kbGitState(root).kb_dirty).toBe(true);
+    expect(kbGitState(temporary())).toStrictEqual({
+      kb_commit: null,
+      kb_dirty: null,
+    });
+    // A new commit is named, and .kb matches it again.
+    git(root, "commit", "-qam", "kb again");
+    expect(kbGitState(root)).toStrictEqual({
+      kb_commit: git(root, "rev-parse", "HEAD"),
+      kb_dirty: false,
+    });
   });
 });
 
@@ -244,10 +256,10 @@ describe("diagnostic rows and the log commands read", () => {
         normalizedQuery: "password=hunter2secretvalue",
       },
     });
-    const file = currentUsageLogPath(root, {
+    const file = currentUsageLog(root, {
       ...process.env,
       KIBI_DIAGNOSTIC_MODE: "1",
-    });
+    }).file as string;
     const text = readFileSync(file, "utf8");
     expect(text).not.toContain("hunter2secretvalue");
     const row = JSON.parse(text);

@@ -941,6 +941,8 @@ const METRIC_DIAGNOSTICS: Readonly<
 
 export function createTelemetryAcceptanceDiagnostics(
   report: TelemetryAcceptanceReport,
+  /** The log the report was made from, as diagnostics name it. */
+  source = ".kb/usage.log",
 ): readonly QualityDiagnostic[] {
   const diagnostics: Array<QualityDiagnostic & { readonly rank: number }> = [];
   if (!report.scope.fresh) {
@@ -949,7 +951,7 @@ export function createTelemetryAcceptanceDiagnostics(
       severity: "review",
       blocking: false,
       category: "telemetry",
-      source: ".kb/usage.log",
+      source,
       message:
         report.scope.lastTimestamp === null
           ? "Telemetry acceptance has no valid timestamped evidence, so current workflow quality is unresolved."
@@ -975,7 +977,7 @@ export function createTelemetryAcceptanceDiagnostics(
       severity: "review",
       blocking: false,
       category: "telemetry",
-      source: ".kb/usage.log",
+      source,
       message: `Telemetry cannot evaluate ${
         insufficient.length
       } required metric(s): ${insufficient
@@ -1001,7 +1003,7 @@ export function createTelemetryAcceptanceDiagnostics(
       severity: definition.severity,
       blocking: false,
       category: "telemetry",
-      source: ".kb/usage.log",
+      source,
       message: metric.message,
       suggestion: definition.suggestion,
       evidence: {

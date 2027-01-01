@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import Table from "cli-table3";
 import type { CommandResult } from "../cli.js";
-import { currentUsageLogPath } from "../public/diagnostic-usage.js";
+import { currentUsageLog } from "../public/diagnostic-usage.js";
 import { parseTelemetryUsageLog } from "../public/telemetry-acceptance.js";
 import {
   type TelemetryRemediationReport,
@@ -59,9 +59,11 @@ export async function usageRemediationCommand(
     console.error("Error: --format must be json or table");
     return { exitCode: 1 };
   }
-  const usageLogPath = currentUsageLogPath(process.cwd());
+  const { file, place } = currentUsageLog(process.cwd());
+  // existsSync answers false when no run has written a log.
+  const usageLogPath = file as string;
   if (!existsSync(usageLogPath)) {
-    console.error(`Error: usage log not found at ${usageLogPath}`);
+    console.error(`Error: usage log not found at ${place}`);
     return { exitCode: 1 };
   }
   const events = parseTelemetryUsageLog(readFileSync(usageLogPath, "utf8"));

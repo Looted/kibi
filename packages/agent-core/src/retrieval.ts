@@ -459,8 +459,8 @@ export type RetrievalContext = Readonly<{
   /** Only decisions of these types are returned (default: both). */
   types?: readonly DecisionCardData["type"][];
   /**
-   * Told how the leading candidates were ranked, best fused rank first.
-   * Listening changes nothing in the result.
+   * Told how the leading candidates were ranked, best fused rank first. Every
+   * rank counts over the decisions of `types`. Listening changes nothing in the result.
    */
   trace?: (candidates: readonly RankedCandidate[]) => void;
 }>;
@@ -805,6 +805,13 @@ export function retrieve(
   }
 
   if (context.trace) {
+    // Every rank counts over the decisions of the types asked for.
+    const ofTypes = (list: readonly number[] | undefined) =>
+      list?.filter((card) =>
+        types.has((index.cards[card] as DecisionCardData).type),
+      );
+    const words = ofTypes(wordList);
+    const meanings = ofTypes(meaningList);
     const rankOf = (list: readonly number[] | undefined, card: number) =>
       list?.includes(card) ? list.indexOf(card) + 1 : undefined;
     const fusedScore = (card: number) => fused.get(card) as number;
@@ -815,8 +822,8 @@ export function retrieve(
     const finalOrder = scored.map((entry) => entry.card);
     context.trace(
       fusedOrder.slice(0, TRACE_LIMIT).map((position, at) => {
-        const bm25Rank = rankOf(wordList, position);
-        const meaningRank = rankOf(meaningList, position);
+        const bm25Rank = rankOf(words, position);
+        const meaningRank = rankOf(meanings, position);
         const finalRank = finalOrder.indexOf(position) + 1;
         return {
           id: (index.cards[position] as DecisionCardData).id,

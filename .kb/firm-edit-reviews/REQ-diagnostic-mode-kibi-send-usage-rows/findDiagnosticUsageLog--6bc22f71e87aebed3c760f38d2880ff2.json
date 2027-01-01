@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/agent-core/src/diagnostic-log-path.ts",
+  "symbol": "findDiagnosticUsageLog",
+  "verdict": "keeps",
+  "note": "Read-only lookup: it never decides where rows are written, returns .kb/usage.log when the folder is unset or holds no run file, and mirrors the writers' fallback to the workspace log.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:d2085b5a61a5c21cc2279fc3fa927dd24e1b3943b7d9efceb4bd30078c11194d",
+  "importsHash": "sha256:2e6b934ca8e4daedd4cc10d061803ec407618cfe73137cd15e40e8abdca38fb9",
+  "startLine": 222,
+  "endLine": 241,
+  "codeLines": 19,
+  "recordedAt": "2027-01-01T19:16:21.041Z"
+}

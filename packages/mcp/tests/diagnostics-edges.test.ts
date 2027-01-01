@@ -142,6 +142,34 @@ describe("usage log rows", () => {
     ).toBe("unknown");
   });
 
+  test("go to a new run file once a long-lived server sat idle", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-mcp-edges-"));
+    const folder = path.join(root, "runs");
+    restorers.push(() => rmSync(root, { recursive: true, force: true }));
+    setEnv("KIBI_WORKSPACE", root);
+    setEnv("KIBI_DIAGNOSTIC_DIR", folder);
+    setEnv("KIBI_MCP_DIAGNOSTIC_USAGE_LOG_PATH", undefined);
+    setEnv("TMPDIR", root);
+    restorers.push(() => initializeDiagnosticMode(false));
+    initializeDiagnosticMode(true);
+    // Opting in alone starts no run.
+    expect(fs.existsSync(folder)).toBe(false);
+    appendUsageLogLine({ tool: "kb_query" });
+    const markers = path.join(root, "kibi-diagnostic-runs");
+    const [marker] = fs.readdirSync(markers);
+    const used = new Date(Date.now() - 7 * 60 * 60 * 1000);
+    fs.utimesSync(path.join(markers, marker as string), used, used);
+    appendUsageLogLine({ tool: "kb_search" });
+    const files = fs.readdirSync(folder);
+    expect(files).toHaveLength(2);
+    const rows = files.map((name) => {
+      const row = JSON.parse(readFileSync(path.join(folder, name), "utf8"));
+      expect(row.run_id).toBe(path.basename(name, ".log"));
+      return row.tool;
+    });
+    expect(rows.sort()).toStrictEqual(["kb_query", "kb_search"]);
+  });
+
   test("keep no copy of a secret the call's arguments held", () => {
     const root = mkdtempSync(path.join(tmpdir(), "kibi-mcp-edges-"));
     restorers.push(() => rmSync(root, { recursive: true, force: true }));

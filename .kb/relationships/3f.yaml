@@ -671,3 +671,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-726924505150
+  - type: implements
+    from: SYM-diagnostic-usage-current-usage-log
+    to: REQ-diagnostic-mode-kibi-send-usage-rows
+    created_at: 2027-01-01T17:09:12.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ea18dd4af09
+  - type: covered_by
+    from: SYM-diagnostic-usage-current-usage-log
+    to: TEST-diagnostic-run-logs
+    created_at: 2027-01-01T17:09:12.728Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67786e2b8710

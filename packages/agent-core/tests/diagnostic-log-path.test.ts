@@ -1,4 +1,11 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  describe,
+  expect,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -11,6 +18,7 @@ import {
   diagnosticRunFields,
   diagnosticRunId,
   diagnosticRunKind,
+  findDiagnosticUsageLog,
   resolveDiagnosticUsageLogPath,
 } from "../src/diagnostic-log-path.js";
 
@@ -20,6 +28,7 @@ const roots: string[] = [];
 const savedTmpdir = process.env.TMPDIR;
 
 afterEach(() => {
+  setSystemTime();
   if (savedTmpdir === undefined) Reflect.deleteProperty(process.env, "TMPDIR");
   else process.env.TMPDIR = savedTmpdir;
   for (const root of roots.splice(0)) {
@@ -133,8 +142,10 @@ describe("diagnostic log path", () => {
     expect(path.dirname(second)).toBe(folder);
     expect(path.basename(second)).toMatch(RUN_FILE);
     expect(second).not.toBe(first);
-    // No draft is left beside the marker.
-    expect(fs.readdirSync(markers)).toEqual([marker as string]);
+    // The next marker holds the new run, and no draft is left beside them.
+    const key = (marker as string).replace(/\.0$/, "");
+    expect(fs.readdirSync(markers).sort()).toEqual([`${key}.0`, `${key}.1`]);
+    expect(resolveElsewhere(workspace, env)).toBe(second);
   });
 
   test("falls back to a per-process run without a usable temporary directory", () => {
@@ -184,22 +195,251 @@ describe("diagnostic log path", () => {
   });
 });
 
+function markerKey(workspace: string, folder: string): string {
+  return createHash("sha256")
+    .update(`${workspace}\0${folder}`)
+    .digest("hex")
+    .slice(0, 16);
+}
+
+const HOUR = 60 * 60 * 1000;
+const START = Date.parse("2026-03-01T12:00:00.000Z");
+const HELD = "20260101T000000Z-app-0123abcd.log";
+
+/** A checkout, its folder and its own marker directory, with the clock held. */
+function session() {
+  const workspace = temporary();
+  const folder = temporary();
+  process.env.TMPDIR = temporary();
+  setSystemTime(new Date(START));
+  const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
+  const key = markerKey(workspace, folder);
+  const env = { KIBI_DIAGNOSTIC_DIR: folder };
+  return {
+    workspace,
+    folder,
+    markers,
+    key,
+    env,
+    /** Write a marker last touched `idle` milliseconds ago. */
+    marker(suffix: string, held: string, idle = 0): string {
+      fs.mkdirSync(markers, { recursive: true });
+      const file = path.join(markers, `${key}.${suffix}`);
+      fs.writeFileSync(file, held);
+      const used = new Date(START - idle);
+      fs.utimesSync(file, used, used);
+      return file;
+    },
+    write: () => path.basename(resolveDiagnosticUsageLogPath(workspace, env)),
+    read: () => findDiagnosticUsageLog(workspace, env),
+  };
+}
+
+describe("a run that sits idle", () => {
+  test("is over after six hours, and not before", () => {
+    const run = session();
+    run.marker("0", HELD, 6 * HOUR);
+    expect(run.write()).toBe(HELD);
+    run.marker("0", HELD, 6 * HOUR + 1);
+    const next = run.write();
+    expect(next).toMatch(RUN_FILE);
+    expect(next.startsWith("20260301T120000Z-")).toBe(true);
+    expect(
+      fs.readFileSync(path.join(run.markers, `${run.key}.1`), "utf8"),
+    ).toBe(next);
+    // The same process follows the new run.
+    expect(run.write()).toBe(next);
+  });
+
+  test("is not over while it keeps logging", () => {
+    const run = session();
+    const marker = run.marker("0", HELD, 5 * HOUR);
+    expect(run.write()).toBe(HELD);
+    expect(fs.statSync(marker).mtimeMs).toBe(START);
+    setSystemTime(new Date(START + 5 * HOUR));
+    expect(run.write()).toBe(HELD);
+    setSystemTime(new Date(START + 12 * HOUR));
+    expect(run.write()).not.toBe(HELD);
+  });
+
+  test("is still joined when its marker cannot be touched", () => {
+    const run = session();
+    run.marker("0", HELD);
+    const touch = spyOn(fs, "utimesSync").mockImplementation(() => {
+      throw new Error("EPERM");
+    });
+    try {
+      expect(run.write()).toBe(HELD);
+      expect(touch).toHaveBeenCalled();
+    } finally {
+      touch.mockRestore();
+    }
+  });
+
+  test("is followed by the run of the highest numbered marker", () => {
+    const run = session();
+    const latest = "20260202T000000Z-app-89abcdef.log";
+    run.marker("9", HELD);
+    run.marker("10", latest);
+    // Neither drafts nor other checkouts' markers are numbered markers.
+    for (const suffix of ["11.1234.abcd", "12x", "x13"]) {
+      run.marker(suffix, HELD);
+    }
+    fs.writeFileSync(path.join(run.markers, `${"0".repeat(16)}.99`), HELD);
+    expect(run.write()).toBe(latest);
+  });
+
+  test("ends for a process that has no temporary directory too", () => {
+    const blocked = path.join(temporary(), "file");
+    fs.writeFileSync(blocked, "");
+    const run = session();
+    process.env.TMPDIR = blocked;
+    const first = run.write();
+    setSystemTime(new Date(START + 6 * HOUR));
+    expect(run.write()).toBe(first);
+    // Idle time counts from that row, not from the first one.
+    setSystemTime(new Date(START + 12 * HOUR));
+    expect(run.write()).toBe(first);
+    setSystemTime(new Date(START + 18 * HOUR + 1));
+    const next = run.write();
+    expect(next).not.toBe(first);
+    expect(run.write()).toBe(next);
+  });
+
+  test("keeps its name when the temporary directory stops working", () => {
+    const blocked = path.join(temporary(), "file");
+    fs.writeFileSync(blocked, "");
+    const run = session();
+    const first = run.write();
+    process.env.TMPDIR = blocked;
+    expect(run.write()).toBe(first);
+  });
+});
+
+describe("reading the log back", () => {
+  const OWN = (workspace: string, time: string, hex = "0123abcd") =>
+    `${time}-${path.basename(workspace)}-${hex}.log`;
+
+  test("is .kb/usage.log without KIBI_DIAGNOSTIC_DIR", () => {
+    const workspace = temporary();
+    const plain = path.join(workspace, ".kb", "usage.log");
+    expect(findDiagnosticUsageLog(workspace, {})).toStrictEqual({
+      file: plain,
+      place: plain,
+    });
+  });
+
+  test("reads this process's environment by default", () => {
+    const run = session();
+    const saved = process.env.KIBI_DIAGNOSTIC_DIR;
+    process.env.KIBI_DIAGNOSTIC_DIR = run.folder;
+    try {
+      expect(findDiagnosticUsageLog(run.workspace).place).toBe(run.folder);
+    } finally {
+      if (saved === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_DIAGNOSTIC_DIR");
+      else process.env.KIBI_DIAGNOSTIC_DIR = saved;
+    }
+  });
+
+  test("starts no run and creates nothing", () => {
+    const run = session();
+    const absent = path.join(run.folder, "absent");
+    // No folder yet: writers could not have used it, so the workspace log.
+    const plain = path.join(run.workspace, ".kb", "usage.log");
+    expect(
+      findDiagnosticUsageLog(run.workspace, { KIBI_DIAGNOSTIC_DIR: absent }),
+    ).toStrictEqual({ file: plain, place: plain });
+    expect(run.read()).toStrictEqual({ file: undefined, place: run.folder });
+    expect(fs.existsSync(absent)).toBe(false);
+    expect(fs.existsSync(run.markers)).toBe(false);
+    expect(fs.readdirSync(run.folder)).toEqual([]);
+  });
+
+  test("is the live run's file, and does not extend the run", () => {
+    const run = session();
+    const marker = run.marker("0", HELD, HOUR);
+    const newer = OWN(run.workspace, "20260201T000000Z");
+    fs.writeFileSync(path.join(run.folder, newer), "");
+    const file = path.join(run.folder, HELD);
+    expect(run.read()).toStrictEqual({ file, place: file });
+    expect(fs.statSync(marker).mtimeMs).toBe(START - HOUR);
+    expect(fs.readdirSync(run.markers)).toEqual([`${run.key}.0`]);
+  });
+
+  test("is else the newest file of this checkout's name", () => {
+    const run = session();
+    run.marker("0", HELD, 7 * HOUR);
+    const newest = OWN(run.workspace, "20260201T000000Z", "00000000");
+    for (const name of [
+      OWN(run.workspace, "20250101T000000Z"),
+      OWN(run.workspace, "20260101T000000Z", "ffffffff"),
+      newest,
+      // Another checkout's runs, and files that are no run files.
+      `20260301T000000Z-my-${path.basename(run.workspace)}-0123abcd.log`,
+      `20260301T000000Z-${path.basename(run.workspace)}-x-0123abcd.log`,
+      `z0260301T000000Z-${path.basename(run.workspace)}-0123abcd.log`,
+    ]) {
+      fs.writeFileSync(path.join(run.folder, name), "");
+    }
+    const file = path.join(run.folder, newest);
+    expect(run.read()).toStrictEqual({ file, place: file });
+    // Whatever order the folder is listed in.
+    const listed = fs.readdirSync(run.folder).sort().reverse();
+    const list = spyOn(fs, "readdirSync").mockImplementation((() => [
+      ...listed,
+    ]) as unknown as typeof fs.readdirSync);
+    try {
+      expect(run.read().file).toBe(file);
+    } finally {
+      list.mockRestore();
+    }
+  });
+
+  test("is .kb/usage.log when no row could be written to the folder", () => {
+    const workspace = temporary();
+    const blocked = path.join(workspace, "file");
+    fs.writeFileSync(blocked, "");
+    const plain = path.join(workspace, ".kb", "usage.log");
+    for (const folder of [
+      blocked,
+      path.join(blocked, "logs"),
+      path.join(workspace, "missing", "logs"),
+    ]) {
+      expect(
+        findDiagnosticUsageLog(workspace, { KIBI_DIAGNOSTIC_DIR: folder }),
+      ).toStrictEqual({ file: plain, place: plain });
+    }
+  });
+
+  test("names a folder it cannot list", () => {
+    const run = session();
+    const list = spyOn(fs, "readdirSync").mockImplementation(() => {
+      throw new Error("EACCES");
+    });
+    try {
+      expect(run.read()).toStrictEqual({ file: undefined, place: run.folder });
+    } finally {
+      list.mockRestore();
+    }
+  });
+});
+
 describe("a run another process already started", () => {
-  const started = (held: string) => {
+  const started = (held: string, after: readonly string[] = ["0"]) => {
     const workspace = temporary();
     const folder = temporary();
     process.env.TMPDIR = temporary();
     const markers = path.join(os.tmpdir(), "kibi-diagnostic-runs");
     fs.mkdirSync(markers);
-    const key = createHash("sha256")
-      .update(`${workspace}\0${folder}`)
-      .digest("hex")
-      .slice(0, 16);
-    fs.writeFileSync(path.join(markers, key), held);
+    const key = markerKey(workspace, folder);
+    fs.writeFileSync(path.join(markers, `${key}.0`), held);
     const file = resolveDiagnosticUsageLogPath(workspace, {
       KIBI_DIAGNOSTIC_DIR: folder,
     });
-    expect(fs.readdirSync(markers)).toEqual([key]);
+    expect(fs.readdirSync(markers).sort()).toEqual(
+      after.map((generation) => `${key}.${generation}`),
+    );
     return { folder, file };
   };
 
@@ -215,27 +455,37 @@ describe("a run another process already started", () => {
       "x20260101T000000Z-app-0123abcd.log",
       "20260101T000000Z-app-0123abcd.log.bak",
     ]) {
-      const { folder, file } = started(held);
+      const { folder, file } = started(held, ["0", "1"]);
       expect(path.dirname(file)).toBe(folder);
       expect(path.basename(file)).toMatch(RUN_FILE);
       expect(path.basename(file)).not.toBe(held);
     }
   });
 
-  test("is joined although its own draft is already gone", () => {
-    const held = "20260101T000000Z-app-0123abcd.log";
+  /** Another process publishes `held` just before this one links its draft. */
+  const beaten = (held: string) => {
+    const run = session();
     // The draft disappears before the link fails, as a temporary directory
     // being cleared would make it.
-    const link = spyOn(fs, "linkSync").mockImplementation((draft) => {
+    const link = spyOn(fs, "linkSync").mockImplementation((draft, marker) => {
+      fs.writeFileSync(marker, held);
       fs.rmSync(draft);
       throw new Error("EEXIST");
     });
     try {
-      const { folder, file } = started(held);
-      expect(file).toBe(path.join(folder, held));
+      return run.write();
     } finally {
       link.mockRestore();
     }
+  };
+
+  test("is joined when it wins the race for the marker", () => {
+    expect(beaten(HELD)).toBe(HELD);
+  });
+
+  test("is not joined when the winner's marker names no run file", () => {
+    const name = beaten("../../elsewhere.log");
+    expect(name).toMatch(RUN_FILE);
   });
 });
 

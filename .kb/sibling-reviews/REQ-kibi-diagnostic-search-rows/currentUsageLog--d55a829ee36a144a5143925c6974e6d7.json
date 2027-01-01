@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-diagnostic-search-rows",
+  "sourceFile": "packages/cli/src/public/diagnostic-usage.ts",
+  "symbol": "currentUsageLog",
+  "verdict": "not_applicable",
+  "note": "Used only by usage-metrics, usage-remediation and the kb_check telemetry reader, never by the search path.",
+  "statementHash": "sha256:d6d7defaf34316982ab9cef33a3914883083a43db6197e258c728674c40aaee2",
+  "codeHash": "sha256:2d79a19988e8da043fb60e4e4087c2d1f721f8e7768e50d74ac5f21a719f46fe",
+  "recordedAt": "2027-01-01T19:18:18.671Z"
+}

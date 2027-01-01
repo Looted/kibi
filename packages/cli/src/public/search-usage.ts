@@ -10,6 +10,7 @@ import { normalizeResultPayload } from "./operations/result-envelope.js";
 /** Longest list a row keeps. */
 const LIST_LIMIT = 30;
 const GIT_TIMEOUT_MS = 2000;
+/** How long a workspace's `.kb/` status is reused between rows. */
 
 /**
  * Filled by the search while it ranks. A caller passes one only in diagnostic
@@ -104,12 +105,7 @@ function git(workspaceRoot: string, args: readonly string[]): string | null {
   }
 }
 
-/** The commit searched and whether `.kb/` differs from it; null outside Git. */
-export function kbGitState(workspaceRoot: string): {
-  kb_commit: string | null;
-  kb_dirty: boolean | null;
-} {
-  const commit = git(workspaceRoot, ["rev-parse", "HEAD"]);
+function kbDirty(workspaceRoot: string): boolean | null {
   const status = git(workspaceRoot, [
     "status",
     "--porcelain",
@@ -118,9 +114,17 @@ export function kbGitState(workspaceRoot: string): {
     // The log itself is not knowledge, ignored or not.
     ":(exclude).kb/usage.log",
   ]);
+  return status === null ? null : status !== "";
+}
+
+/** The commit searched and whether `.kb/` differs from it; null outside Git. */
+export function kbGitState(workspaceRoot: string): {
+  kb_commit: string | null;
+  kb_dirty: boolean | null;
+} {
   return {
-    kb_commit: commit,
-    kb_dirty: status === null ? null : status !== "",
+    kb_commit: git(workspaceRoot, ["rev-parse", "HEAD"]),
+    kb_dirty: kbDirty(workspaceRoot),
   };
 }
 

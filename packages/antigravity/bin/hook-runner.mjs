@@ -15350,7 +15350,8 @@ import os from "node:os";
 import path21 from "node:path";
 var MARKER_DIRECTORY = "kibi-diagnostic-runs";
 var RUN_FILE_NAME = /^\d{8}T\d{6}Z-[A-Za-z0-9._-]{0,40}-[0-9a-f]{8}\.log$/;
-var runFiles = new Map;
+var IDLE_WINDOW_MS = 6 * 60 * 60 * 1000;
+var processRuns = new Map;
 function diagnosticDirectory(env = process.env) {
   return env.KIBI_DIAGNOSTIC_DIR?.trim() || undefined;
 }
@@ -15375,40 +15376,76 @@ function checkoutRoot(workspaceRoot) {
   }
   return current;
 }
+function runName(checkout) {
+  return path21.basename(checkout).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 40);
+}
 function newRunFileName(checkout) {
   const started = new Date().toISOString().replace(/[-:]|\.\d{3}/g, "");
-  const name = path21.basename(checkout).replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 40);
-  return `${started}-${name}-${randomBytes(4).toString("hex")}.log`;
+  return `${started}-${runName(checkout)}-${randomBytes(4).toString("hex")}.log`;
 }
-function sharedRunFileName(key, candidate) {
-  const markers = path21.join(os.tmpdir(), MARKER_DIRECTORY);
-  const marker = path21.join(markers, key);
-  const draft = `${marker}.${process.pid}.${randomBytes(4).toString("hex")}`;
-  try {
-    fs16.mkdirSync(markers, { recursive: true });
-    fs16.writeFileSync(draft, candidate, { flag: "wx" });
-    try {
-      fs16.linkSync(draft, marker);
-      return candidate;
-    } catch {
-      const held = fs16.readFileSync(marker, "utf8");
-      return RUN_FILE_NAME.test(held) ? held : candidate;
-    } finally {
-      fs16.rmSync(draft, { force: true });
-    }
-  } catch {
-    return candidate;
-  }
-}
-function runFilePath(workspaceRoot, directory) {
+function runLocation(workspaceRoot, directory) {
   const checkout = checkoutRoot(workspaceRoot);
   const folder = path21.resolve(checkout, directory);
   const key = createHash6("sha256").update(`${checkout}\x00${folder}`).digest("hex").slice(0, 16);
-  let name = runFiles.get(key);
-  if (name === undefined) {
-    name = sharedRunFileName(key, newRunFileName(checkout));
-    runFiles.set(key, name);
+  return { checkout, folder, key };
+}
+function markerDirectory() {
+  return path21.join(os.tmpdir(), MARKER_DIRECTORY);
+}
+function latestMarker(key) {
+  const prefix = `${key}.`;
+  const generations = fs16.readdirSync(markerDirectory()).flatMap((entry) => {
+    const number = entry.slice(prefix.length);
+    return entry.startsWith(prefix) && /^\d+$/.test(number) ? [Number(number)] : [];
+  });
+  if (generations.length === 0)
+    return;
+  const generation = Math.max(...generations);
+  const file = path21.join(markerDirectory(), `${prefix}${generation}`);
+  const held = fs16.readFileSync(file, "utf8");
+  const idle = Date.now() - fs16.statSync(file).mtimeMs;
+  const live = idle <= IDLE_WINDOW_MS && RUN_FILE_NAME.test(held);
+  return { generation, file, run: live ? held : undefined };
+}
+function touch(marker) {
+  const now = new Date;
+  try {
+    fs16.utimesSync(marker, now, now);
+  } catch {}
+}
+function sharedRunFileName(key, candidate) {
+  fs16.mkdirSync(markerDirectory(), { recursive: true });
+  const latest = latestMarker(key);
+  if (latest?.run !== undefined) {
+    touch(latest.file);
+    return latest.run;
   }
+  const generation = latest === undefined ? 0 : latest.generation + 1;
+  const marker = path21.join(markerDirectory(), `${key}.${generation}`);
+  const draft = `${marker}.${process.pid}.${randomBytes(4).toString("hex")}`;
+  fs16.writeFileSync(draft, candidate, { flag: "wx" });
+  try {
+    fs16.linkSync(draft, marker);
+    return candidate;
+  } catch {
+    const held = fs16.readFileSync(marker, "utf8");
+    return RUN_FILE_NAME.test(held) ? held : candidate;
+  } finally {
+    fs16.rmSync(draft, { force: true });
+  }
+}
+function runFilePath(workspaceRoot, directory) {
+  const { checkout, folder, key } = runLocation(workspaceRoot, directory);
+  const candidate = newRunFileName(checkout);
+  const now = Date.now();
+  let name;
+  try {
+    name = sharedRunFileName(key, candidate);
+  } catch {
+    const own = processRuns.get(key);
+    name = own !== undefined && now - own.usedAt <= IDLE_WINDOW_MS ? own.name : candidate;
+  }
+  processRuns.set(key, { name, usedAt: now });
   return path21.join(folder, name);
 }
 function resolveDiagnosticUsageLogPath(workspaceRoot, env = process.env) {

@@ -79517,19 +79517,6 @@ symbols:
         target: TEST-diagnostic-search-rows
       - type: implements
         target: REQ-kibi-diagnostic-search-rows
-  - id: SYM-diagnostic-usage-current-usage-log-path
-    title: currentUsageLogPath
-    status: active
-    sourceFile: packages/cli/src/public/diagnostic-usage.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2027-01-01T10:26:23.985Z
-    relationships:
-      - type: covered_by
-        target: TEST-diagnostic-run-logs
-      - type: implements
-        target: REQ-diagnostic-mode-kibi-send-usage-rows
   - id: SYM-search-usage-kb-git-state
     title: kbGitState
     status: active
@@ -79599,3 +79586,37 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-diagnostic-usage-current-usage-log
+    title: currentUsageLog
+    status: active
+    sourceFile: packages/cli/src/public/diagnostic-usage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T17:09:06.249Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-find-diagnostic-usage-log
+    title: findDiagnosticUsageLog
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T17:09:18.223Z
+    relationships:
+      - type: covered_by
+        target: TEST-diagnostic-run-logs
+      - type: implements
+        target: REQ-diagnostic-mode-kibi-send-usage-rows
+  - id: SYM-diagnostic-log-path-diagnostic-usage-log
+    title: DiagnosticUsageLog
+    status: active
+    sourceFile: packages/agent-core/src/diagnostic-log-path.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T19:19:57.707Z

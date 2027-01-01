@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-diagnostic-mode-kibi-send-usage-rows",
+  "sourceFile": "packages/cli/src/public/diagnostic-usage.ts",
+  "symbol": "currentUsageLog",
+  "verdict": "keeps",
+  "note": "With diagnostic mode off, or on without a folder, readers still read .kb/usage.log; with a folder they read the run's file without starting a run.",
+  "statementHash": "sha256:b832b584c36b935888136a5f8fdd273d8e1b0188c81dea03e0076a2d395bc52b",
+  "codeHash": "sha256:2d79a19988e8da043fb60e4e4087c2d1f721f8e7768e50d74ac5f21a719f46fe",
+  "importsHash": "sha256:6e61ed3505a8acab814f25ff19bdaf210781f7bb77c38fb6eed1f72f4aeb509b",
+  "startLine": 307,
+  "endLine": 323,
+  "codeLines": 15,
+  "recordedAt": "2027-01-01T19:16:21.041Z"
+}
