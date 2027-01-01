@@ -2,6 +2,7 @@ import {
   type OperationSignals,
   detectTelemetryHost,
   flushTelemetry,
+  readBuildCommit,
   recordOperationTelemetry,
   takeTelemetryNotice,
   telemetryEnabled,
@@ -194,6 +195,7 @@ export async function finishCliTelemetry(input: {
     {
       packageName: "kibi-cli",
       packageVersion: input.packageVersion,
+      buildCommit: readBuildCommit(import.meta.url),
       host: detectTelemetryHost(env),
       workspaceRoot,
     },
