@@ -688,7 +688,8 @@ describe("a batch too large for one retry", () => {
     const reviews = many().map((each, index) =>
       index < 2 ? { ...each, verdict: "keep" } : each,
     );
-    const explain = reviewFirmEditSpec.inputRecovery.explain;
+    const explain = reviewFirmEditSpec.inputRecovery?.explain;
+    if (explain === undefined) throw new Error("the spec explains refusals");
     const error = (index: number) => ({
       instancePath: `/reviews/${index}/verdict`,
       schemaPath: "#/properties/reviews/items/properties/verdict/enum",
@@ -714,7 +715,9 @@ describe("a batch too large for one retry", () => {
   });
 
   test("says which field of a refused review is a placeholder", () => {
-    const { lines } = reviewFirmEditSpec.inputRecovery.explain(
+    const explain = reviewFirmEditSpec.inputRecovery?.explain;
+    if (explain === undefined) throw new Error("the spec explains refusals");
+    const { lines } = explain(
       { reviews: [{ side: "<keep_code or make_change>" }] },
       [
         {
