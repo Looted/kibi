@@ -50,7 +50,7 @@
     "migrations"
   ],
   "dependencies": {
-    "@electric-sql/pglite": "0.4.6",
+    "@electric-sql/pglite": "0.6.4",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1"
   },
   "devDependencies": {

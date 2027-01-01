@@ -268,7 +268,7 @@
   },
   "types": "./dist/cli.d.ts",
   "dependencies": {
-    "ajv": "^8.12.0",
+    "ajv": "^8.21.0",
     "cli-table3": "^0.6.5",
     "commander": "^11.0.0",
     "fast-glob": "^3.2.12",
