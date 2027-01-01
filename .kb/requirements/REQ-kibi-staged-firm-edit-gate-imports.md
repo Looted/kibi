@@ -1,5 +1,5 @@
 ---
-title: Apart from the exceptions below, kibi check --staged must block a staged change inside a symbol…
+title: Apart from the exceptions below, kibi check --staged must block a staged change inside a symbol that implements a current firm requirement unless a matching keeps receipt exists for that requirement and symbol
 status: closed
 firmness: firm
 priority: must
