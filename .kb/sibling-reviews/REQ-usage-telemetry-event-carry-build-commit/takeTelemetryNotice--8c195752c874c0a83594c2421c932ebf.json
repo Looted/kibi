@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-usage-telemetry-event-carry-build-commit",
+  "sourceFile": "packages/agent-core/src/usage-telemetry.ts",
+  "symbol": "takeTelemetryNotice",
+  "verdict": "not_applicable",
+  "note": "This returns the first-run notice text only; it builds no event and reads no build commit.",
+  "statementHash": "sha256:a4ff5e4c7de38f2b82b804eac7a016f2634c55e258db9e905d5669bd3902c5ad",
+  "codeHash": "sha256:dded83e79ddae5f51efed79d0040720fcaa03f9c619b6b9adcbb81fd2ef1eded",
+  "recordedAt": "2027-01-01T12:10:42.733Z"
+}

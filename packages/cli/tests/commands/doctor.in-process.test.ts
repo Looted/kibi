@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as childProcess from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { doctorCommand } from "../../src/commands/doctor.js";
 import { engineStopCommand } from "../../src/commands/engine.js";
 import { initCommand } from "../../src/commands/init.js";
@@ -252,6 +253,9 @@ describe("doctorCommand", () => {
       "is SWI-Prolog 8.2, but 9.0 or newer is required",
     );
 
+    // Nor may Kibi find the installed Git outside PATH.
+    overrideGitLookup({ locations: () => [] });
+    restores.push(() => overrideGitLookup({}));
     restores.push(installFakeSwipl(new Error("not found")));
     await withCwd(cwd, () => doctorCommand({ format: "json" }));
     expect(io.logText()).toContain("Kibi could not find a usable SWI-Prolog");

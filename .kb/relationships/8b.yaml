@@ -762,3 +762,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2526ab68d6bc
+  - type: implements
+    from: SYM-src-cli-errors-install-git-hint
+    to: REQ-kibi-no-git-detection-never-inside-repository
+    created_at: 2027-01-01T12:08:20.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b5a605c3828
+  - type: covered_by
+    from: SYM-src-cli-errors-install-git-hint
+    to: TEST-kibi-no-git-unreadable-repository
+    created_at: 2027-01-01T12:08:20.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-194b2005b3e1
+  - type: implements
+    from: SYM-git-executable-is-executable-file
+    to: REQ-before-kibi-treats-git-missing-look
+    created_at: 2027-01-01T12:55:09.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3bf6134a6f5
+  - type: covered_by
+    from: SYM-git-executable-is-executable-file
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T12:55:09.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a201254f8bd0

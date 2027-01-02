@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { INSTALL_GIT_HINT } from "../../src/cli-errors.js";
 import * as agentInstructions from "../../src/commands/agent-instructions.js";
 import * as githubInit from "../../src/commands/github-init.js";
 import * as hookManagers from "../../src/commands/hook-managers.js";
@@ -293,11 +294,7 @@ describe("initCommand repository checks", () => {
   test("explains a branch it cannot resolve", async () => {
     const root = tempRoot();
     const cases: Array<[BranchErrorCode, string, string]> = [
-      [
-        "GIT_NOT_AVAILABLE",
-        "GIT_NOT_AVAILABLE",
-        "boom. Install Git or put it on PATH, then retry.",
-      ],
+      ["GIT_NOT_AVAILABLE", "GIT_NOT_AVAILABLE", `boom. ${INSTALL_GIT_HINT}`],
       [
         "GIT_REPOSITORY_UNREADABLE",
         "GIT_REPOSITORY_UNREADABLE",

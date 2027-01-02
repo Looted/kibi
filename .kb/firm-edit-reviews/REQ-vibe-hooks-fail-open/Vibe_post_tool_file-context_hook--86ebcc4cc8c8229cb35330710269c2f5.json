@@ -4,11 +4,12 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "The workspace still comes from the payload cwd and the file path is matched against that root, now also dropping files the workspace does not own; the whole hook stays inside its fail-open try.",
+  "note": "The Git lookup now runs first inside the hook's try block; it writes nothing, its errors are caught there, and workspace and path resolution are unchanged.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:d5c367647f5bda294b15b921a53dba7454b67906101cf11289ed0abc89102dcd",
+  "codeHash": "sha256:a1af7ee793519dc8a3a23a844cd56f221921eee3fe04986ffbdcdb95a59d77c3",
   "startLine": 1,
-  "endLine": 91,
-  "stripFrom": 91,
-  "recordedAt": "2026-12-23T17:42:17.631Z"
+  "endLine": 94,
+  "codeLines": 90,
+  "stripFrom": 53,
+  "recordedAt": "2027-01-01T14:17:21.937Z"
 }

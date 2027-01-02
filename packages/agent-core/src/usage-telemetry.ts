@@ -223,7 +223,6 @@ const REJECTED_CATEGORIES: ReadonlySet<string> = new Set([
   "source_format_invalid",
   "source_format_unsupported",
   "source_path_invalid",
-  "stdin_already_read",
   "supersede_dry_run_with_hash",
   "supersede_plan_blocked",
   "supersede_plan_hash_mismatch",
@@ -753,7 +752,7 @@ export function takeTelemetryNotice(env: Env = process.env): string | null {
     return null;
   }
   return [
-    "Kibi collects anonymous usage statistics (operation names, durations, error categories and versions) to improve Kibi.",
+    "Kibi collects anonymous usage statistics (operation names, durations, error categories, versions and the commit Kibi was built from) to improve Kibi.",
     "It never sends code, file paths, queries, KB content or repository names.",
     `Turn it off with \`kibi telemetry disable\` or KIBI_TELEMETRY=0. Details: ${TELEMETRY_DOCS_URL}`,
   ].join("\n");

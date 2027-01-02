@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b5cb66f5c85
+  - type: assumes
+    from: SCEN-kibi-git-found-outside-path
+    to: FACT-kibi-git-lookup-install-locations
+    created_at: 2027-01-01T12:04:43.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e466d9ef0f75

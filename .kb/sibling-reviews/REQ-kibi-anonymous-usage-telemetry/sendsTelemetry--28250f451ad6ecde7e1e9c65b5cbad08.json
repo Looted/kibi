@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "sendsTelemetry only selects which packed manifests get the build commit stamp; it sends nothing and adds no event field.",
   "statementHash": "sha256:957ce898e9c1a3d7eedcec2fb450fd1ec4cad26f10f2b61c0ee23e596b057850",
-  "codeHash": "sha256:f54d6d8887565d954df9951b606daf7b0a0033edd12a3bb3a3c6d8a74945ed53",
-  "recordedAt": "2027-01-01T01:04:42.443Z"
+  "codeHash": "sha256:a88d8420c78cdd7305318e00ed3dde08d3adb1156464150c9e1aaef5b6b0d4b4",
+  "recordedAt": "2027-01-01T12:10:42.733Z"
 }

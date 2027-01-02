@@ -276,7 +276,7 @@ describe("config and preference", () => {
     const e = env();
     expect(takeTelemetryNotice(e)).toBe(
       [
-        "Kibi collects anonymous usage statistics (operation names, durations, error categories and versions) to improve Kibi.",
+        "Kibi collects anonymous usage statistics (operation names, durations, error categories, versions and the commit Kibi was built from) to improve Kibi.",
         "It never sends code, file paths, queries, KB content or repository names.",
         `Turn it off with \`kibi telemetry disable\` or KIBI_TELEMETRY=0. Details: ${TELEMETRY_DOCS_URL}`,
       ].join("\n"),

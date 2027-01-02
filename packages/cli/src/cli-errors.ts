@@ -225,7 +225,23 @@ export class BranchResolutionFailure extends OperationError {
 }
 
 /** What to do about a Git that cannot run, after the reason. */
-export const INSTALL_GIT_HINT = "Install Git or put it on PATH, then retry.";
+const INSTALL_GIT_COMMANDS: Partial<Record<NodeJS.Platform, string>> = {
+  win32: "`winget install --id Git.Git -e --source winget`",
+  darwin: "`xcode-select --install` or `brew install git`",
+};
+
+/**
+ * What to do about a Git that Kibi could not find or run, written for the
+ * agent reading the refusal: it can do each step itself.
+ */
+export function installGitHint(platform: NodeJS.Platform): string {
+  const command =
+    INSTALL_GIT_COMMANDS[platform] ??
+    "the distribution's package manager, for example `sudo apt-get install git`";
+  return `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, install it yourself with ${command}. Then retry.`;
+}
+
+export const INSTALL_GIT_HINT = installGitHint(process.platform);
 
 function branchFailureDetail(
   attachment: BranchResolutionError,
