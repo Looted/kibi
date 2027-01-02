@@ -26,17 +26,17 @@ id: TEST-proof-checked-as-sent-ledger-fields
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c897b12aac424c5838d958fa
+    receipt_id: PR-98311244315cd5a9b252a511
     test_id: TEST-proof-checked-as-sent-ledger-fields
     scope: unit
     outcome: passed
-    code_snapshot: e6dc0b435666e1f45c9ab77324186be2997d2148add6d2ad85d0053b5413031a
+    code_snapshot: 39c10a59f1064ae4cb6e0b9b29aba252c44bb204d3bf57ec60546da8b5ce083e
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-02T01:40:05.937Z'
-    finished_at: '2027-01-02T01:40:41.045Z'
-    artifact_digest: 0cf7618e31f4918fb7d7f87a39b423acf74d493ba9b360c99279caed887cfbba
+    started_at: '2027-01-02T02:00:27.710Z'
+    finished_at: '2027-01-02T02:08:51.070Z'
+    artifact_digest: 413c830e2f6cb618f8e91146363dbd338dcdf725d06fa8c06edcaf30138fb4b2
     contract_hash: fcc528e1775889af70b5ea2a4948f6b88dca4fbe9a5afe402227e508e0847d6e
-    binding_hash: 22cbbded273c30ebde5e61576410e3cad672c764b2006411ab5836310a9fd8d1
+    binding_hash: b7fb5523f10a55a015c6282ac66537fe4d0db38426130da80d192747af6285da
     fingerprint: c301ea643e62cddfa19b400d9086cad1b4fd7620d79f09d57f04f5b28fe955be
     fingerprint_components:
       contract: fcc528e1775889af70b5ea2a4948f6b88dca4fbe9a5afe402227e508e0847d6e

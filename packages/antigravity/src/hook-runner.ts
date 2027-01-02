@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { pullRequestRefusal } from "@getkibi/agent-core/assumptions";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
@@ -1439,6 +1440,7 @@ function dispatchHook(
 
 export async function main(run: typeof runHook = runHook): Promise<void> {
   recordRoute("hook", "antigravity");
+  ensureGitOnPath();
   const raw = parseStdinJson(await readStdin());
   try {
     const result = await run(raw);

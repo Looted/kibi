@@ -4,12 +4,12 @@
   "sourceFile": "packages/agent-core/src/decision-guard.ts",
   "symbol": "firmStatementLines",
   "verdict": "keeps",
-  "note": "Only the import rule changed (develop's import-attribute fix); this code and what it imports are as reviewed before, and it still puts the doubt and the instruction to ask the person before the statement.",
+  "note": "The lead about doubt and recording contradicted still comes first; the note that mentions keeps follows only requirements that are not in doubt.",
   "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
-  "codeHash": "sha256:224583ff1fb87ba68bc19d4544e4dbfef9dfd2d9e6e0cbea5e13864cb13bf7a6",
+  "codeHash": "sha256:f4e3b6d5b84aa51177059c34e3d3d05f570f2232c4bfc8457a9e80fb40ba47e6",
   "importsHash": "sha256:be9e7a18a9497d185b0858497771e37516bd6db668eced5f36445d7a55dbe113",
-  "startLine": 227,
-  "endLine": 315,
+  "startLine": 235,
+  "endLine": 323,
   "codeLines": 85,
-  "recordedAt": "2027-01-01T04:08:04.526Z"
+  "recordedAt": "2027-01-01T06:53:35.918Z"
 }

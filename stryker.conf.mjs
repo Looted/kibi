@@ -762,6 +762,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/traceability/git-change-snapshot.ts": [
     "packages/cli/tests/traceability/git-change-snapshot-mutation.test.ts",
+    "packages/cli/tests/schema-objects/object-code.test.ts",
   ],
   "packages/cli/src/operations/modeling/logic-modeling.ts": [
     "packages/cli/tests/operations-mutation/modeling/logic-modeling.test.ts",
@@ -1429,6 +1430,17 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/plugins/schema-sources.ts": [
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
+    "packages/cli/tests/schema-objects/read.test.ts",
+  ],
+  "packages/cli/src/schema-objects/object-code.ts": [
+    "packages/cli/tests/schema-objects/object-code.test.ts",
+    "packages/cli/tests/schema-objects/routes.test.ts",
+  ],
+  "packages/cli/src/schema-objects/read.ts": [
+    "packages/cli/tests/schema-objects/read.test.ts",
+  ],
+  "packages/cli/src/schema-objects/tree.ts": [
+    "packages/cli/tests/schema-objects/tree.test.ts",
   ],
   "packages/cli/src/operations/proof/prolog-source-reader.ts": [
     "packages/cli/tests/operations-mutation/proof/prolog-source-reader.test.ts",
@@ -1487,9 +1499,11 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-coverage/check-staged.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
+    "packages/cli/tests/schema-objects/routes.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
+    "packages/cli/tests/operations/new-rule-contradiction.test.ts",
     "packages/cli/tests/public/operations/sibling-review.test.ts",
     "packages/cli/tests/credential-value-routes.test.ts",
     "packages/cli/tests/operations/assumption-inprocess.test.ts",

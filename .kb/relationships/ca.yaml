@@ -727,6 +727,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce4a9c9a2a11
+  - type: executable_for
+    from: SYM-schema-stub-rows
+    to: TEST-kibi-schema-tree-read
+    created_at: 2027-01-01T01:23:14.265Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c87bcb62687
   - type: covered_by
     from: SYM-pseudo-nulls-pseudo-null
     to: TEST-search-rerank-gating

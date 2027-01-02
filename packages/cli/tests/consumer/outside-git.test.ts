@@ -50,18 +50,28 @@ function cliEnv(root: string, overrides: NodeJS.ProcessEnv = {}) {
   });
 }
 
+/** Keeps the CLI under test from finding the installed Git outside PATH. */
+const GIT_ONLY_AT = path.join(
+  import.meta.dir,
+  "../helpers/git-locations-preload.ts",
+);
+
 function kibi(
   root: string,
   args: string[],
   input?: string,
   overrides: NodeJS.ProcessEnv = {},
 ) {
-  const result = spawnSync(process.execPath, [KIBI_CLI, ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: cliEnv(root, overrides),
-    ...(input === undefined ? {} : { input }),
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--preload", GIT_ONLY_AT, KIBI_CLI, ...args],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: cliEnv(root, overrides),
+      ...(input === undefined ? {} : { input }),
+    },
+  );
   return {
     status: result.status,
     stdout: String(result.stdout),
@@ -370,5 +380,28 @@ describe("Kibi outside a Git repository", () => {
     expect(upsert.envelope.status, JSON.stringify(upsert.envelope.error)).toBe(
       "success",
     );
+  });
+
+  test("a Git missing from PATH is found at an install location and used", () => {
+    const root = workspace();
+    const git = Bun.which("git") as string;
+    expect(spawnSync("git", ["init", "-q", "-b", "main", root]).status).toBe(0);
+    const env = { PATH: pathWithoutGit() };
+
+    // Nowhere to find it: the repository is refused, with the next steps.
+    const refused = json(root, ["status"], {}, env);
+    expect(refused.envelope.error?.code).toBe("GIT_NOT_AVAILABLE");
+    expect(refused.envelope.error?.message).toContain(
+      "ask the person once whether to install Git",
+    );
+
+    const found = json(
+      root,
+      ["status"],
+      {},
+      { ...env, KIBI_TEST_GIT_LOCATIONS: git },
+    );
+    expect(found.status, JSON.stringify(found.envelope.error)).toBe(0);
+    expect(found.envelope.data?.branch).toBe("main");
   });
 });

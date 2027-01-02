@@ -173,9 +173,19 @@ export function packCatalogPackages(
     for (const dir of dirs) {
       const cwd = join(repoRoot, "packages", dir);
       const original = originals.get(dir);
-      if (original !== undefined) {
-        const manifest = JSON.parse(original) as PackageManifest;
-        const commit = sendsTelemetry(manifest) ? buildCommit : undefined;
+      const manifest =
+        original === undefined
+          ? undefined
+          : (JSON.parse(original) as PackageManifest);
+      const commit =
+        manifest !== undefined && sendsTelemetry(manifest)
+          ? buildCommit
+          : undefined;
+      // A manifest that gets neither stamp is packed byte for byte as authored.
+      if (
+        manifest !== undefined &&
+        (commit !== undefined || options.devSuffix !== undefined)
+      ) {
         const packed = {
           ...stampDevVersion(manifest, stamped),
           ...(commit === undefined ? {} : { kibiBuildCommit: commit }),

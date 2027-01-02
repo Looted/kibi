@@ -4,8 +4,8 @@
   "sourceFile": "packages/agent-core/src/assumptions.ts",
   "symbol": "openAssumptions",
   "verdict": "not_applicable",
-  "note": "openAssumptions only reads already-recorded assumptions and never authors or records new assumption choices.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
-  "codeHash": "sha256:6385a80d4f4bb7ab53d934ba5e4eb29d6fb978df583f3ff0a2049144a45299c3",
-  "recordedAt": "2026-12-28T11:52:27.675Z"
+  "note": "openAssumptions only carries how the work is rolled back; this rule's behaviour is decided elsewhere and is unchanged.",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
+  "codeHash": "sha256:a0454cf52a9b003f044137940ac46b55745c3f37b187fdc2195e398ed28cbfd6",
+  "recordedAt": "2026-12-31T17:30:17.314Z"
 }

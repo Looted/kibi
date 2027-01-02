@@ -45,6 +45,7 @@ import {
   statedReason,
   statedRule,
   takeRuleNote,
+  unheldRuleNote,
   unlocatedSymbols,
 } from "../src/decision-guard";
 import {
@@ -853,7 +854,7 @@ describe("firmReviewInput", () => {
       `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
     );
     expect(lines[3]).toBe(
-      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. If this edit makes part of it false, the verdict is "changes": add side "make_change" and conflictQuestion to record it as an assumption the person settles before the pull request.',
+      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. If this edit makes part of it false, the verdict is "changes": add side "make_change" and conflictQuestion to record it as an assumption the person settles before the pull request.',
     );
     expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
     expect(lines).toHaveLength(5);
@@ -971,7 +972,7 @@ describe("firmReviewInput", () => {
       const out = lines(root);
       expect(out[0]).toStartWith("What the firm requirement says now.");
       expect(out[2]).toBe(
-        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed the file since. So the code has not drifted from REQ-a: its current behaviour predates the record and was made by ${codeSha}. Only the person can say which holds, and the request that prompted this edit does not settle it: it was made without knowing about this conflict. Your question names ${codeSha} and what it does. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, rollback: the commits that carry your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. A holds verdict here needs conflictQuestion (your question, naming ${codeSha}) and requestQuote (their reply to it).`,
+        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed the file since. So the code has not drifted from REQ-a: its current behaviour predates the record and was made by ${codeSha}. Only the person can say which holds, and the request that prompted this edit does not settle it: it was made without knowing about this conflict. Your question names ${codeSha} and what it does. Do not stop to wait for the answer: pick the side you recommend (keep the code, or make the requested change), record it with kb_review_firm_edit verdict "assumption" (side keep_code or make_change, conflictQuestion: your question, note: your recommendation, leave rollback out: Kibi works out how to undo your work), carry on, and end your final message with the question. Prefer keeping the code when the change would undo a security or data-safety choice. A holds verdict here needs conflictQuestion (your question, naming ${codeSha}) and requestQuote (their reply to it).`,
       );
       expect(out[1]).toContain("- REQ-a [statement version");
       expect(out[1]).not.toContain("in doubt");
@@ -2085,6 +2086,14 @@ describe("the notice after an edit of firm code", () => {
     ];
     expect(firmEditAfterNotice("src/a.ts", requirements, "INPUT")).toBe(
       `Kibi: this edit changed src/a.ts, which implements firm requirements, a rule the person set: REQ-a: A; REQ-b: B (+1 more).\n${review.replace("that rule,", "those rules,")}\nINPUT`,
+    );
+  });
+});
+
+describe("the note of a rule no commit holds yet", () => {
+  test("says writing it is the work", () => {
+    expect(unheldRuleNote("REQ-x")).toBe(
+      " Where the code does not yet do what REQ-x says because writing it is the change the person asked for, that is this change's work, not a contradiction: make the change and record keeps.",
     );
   });
 });

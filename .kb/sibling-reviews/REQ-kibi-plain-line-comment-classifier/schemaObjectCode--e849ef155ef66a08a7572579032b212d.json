@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-plain-line-comment-classifier",
+  "sourceFile": "packages/cli/src/schema-objects/object-code.ts",
+  "symbol": "schemaObjectCode",
+  "verdict": "not_applicable",
+  "note": "It hashes the definition a plugin reports and judges no edit, so it classifies no comment.",
+  "statementHash": "sha256:30bdc7b8f181b506bcd40c03af98e6cb884004188500ed8acd933f9c846a5a63",
+  "codeHash": "sha256:0c44eaa4083dae56d5ac75f9a8ea626549ab1c5152f4838b24eaf00f532569d6",
+  "recordedAt": "2027-01-01T10:40:26.703Z"
+}

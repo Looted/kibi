@@ -7,6 +7,6 @@
   "testId": "TEST-assumption-waits-before-merge",
   "note": "The steps say how to confirm or reverse each item, now including an unapproved requirement.",
   "statementHash": "sha256:9697dc228166cc1c8ac526da5b30bb70b2497ada6608c14c1d8f8e9648b00288",
-  "codeHash": "sha256:07802e9687d8b1b0eb0b3d1e398c5434070323e3f56d5607e8c8bd4b6844b3a8",
-  "recordedAt": "2026-12-26T15:03:09.899Z"
+  "codeHash": "sha256:03c303a6ada39d2f395e529a135287aadb5e89f6ce1e0464dcf23546b2d78d44",
+  "recordedAt": "2027-01-01T04:13:58.222Z"
 }

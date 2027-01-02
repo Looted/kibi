@@ -17,6 +17,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import {
   PLUGIN_OFFER_HOOK_ENV,
@@ -119,6 +120,8 @@ export async function startServer(): Promise<void> {
 
   // Load environment configuration
   loadDefaultEnvFile();
+  // After the env file, which may set PATH.
+  ensureGitOnPath();
 
   // Initialize diagnostic mode if --diagnostic-mode flag is present
   initializeDiagnosticMode();

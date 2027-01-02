@@ -5,9 +5,9 @@
   "symbol": "ASSUMPTIONS_DIR",
   "verdict": "keeps",
   "note": "Keeps .kb/assumptions as the canonical directory for assumption records.",
-  "statementHash": "sha256:bed85b39c9d6bc56f46c62b4c38b7417979a6cfe79c42cfc900cfd134f108398",
+  "statementHash": "sha256:9dd5101cc0575b9f59d92cbc1d327155b70d1b9338f66b7f7c2a6e3cb35d94d5",
   "codeHash": "sha256:b2bc56127e44f3747d615f09e30e662cf5ec92b60485e4622b8dc9ea83315bb5",
-  "startLine": 33,
-  "endLine": 51,
-  "recordedAt": "2026-12-28T12:09:41.288Z"
+  "startLine": 40,
+  "endLine": 58,
+  "recordedAt": "2026-12-31T17:37:19.492Z"
 }

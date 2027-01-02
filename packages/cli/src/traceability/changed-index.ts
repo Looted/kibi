@@ -174,14 +174,15 @@ function buildInTempDir(
  * in the git directory when writable so a split index still finds its
  * shared part, and falls back to a temp directory (with a scratch object
  * directory and alternates pointing at the real objects) when `.git` is
- * read-only.
+ * read-only. `source` names another index to copy than the real one.
  */
 export function prepareChangedIndex(
   workspaceRoot: string,
   paths?: readonly string[],
   git: GitRunner = defaultGit,
+  source?: string,
 ): ChangedIndex {
-  // The real index, whatever this process was started with.
+  // The real index, whatever this process was started with, unless `source`.
   const { GIT_INDEX_FILE: _inherited, ...env } = process.env;
   const gitPath = (name: string) =>
     path.resolve(
@@ -192,7 +193,10 @@ export function prepareChangedIndex(
       }).trim(),
     );
   try {
-    const realIndex = gitPath("index");
+    const realIndex =
+      source === undefined
+        ? gitPath("index")
+        : path.resolve(workspaceRoot, source);
     const indexFile = gitPath(
       `kibi-changed-index-${process.pid}-${Date.now()}`,
     );

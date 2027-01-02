@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-gate",
-  "note": "createCodeContradictionDiagnostics is still called unchanged, warning under an open assumption and blocking otherwise.",
-  "statementHash": "sha256:4bfe9cad8f326be5a113887e92c1d50e77fac9821051f9c6e7b4da0dbb777562",
-  "codeHash": "sha256:fc8cb0814b00f0d1e956f2c6f329241d2e250be6b6b2ae24991c02203f1e57e4",
-  "recordedAt": "2026-12-31T22:37:43.601Z"
+  "note": "createCodeContradictionDiagnostics is still called as before, warning under an open assumption and blocking otherwise.",
+  "statementHash": "sha256:2db820c80cbd0a65d9180ca424960a0684fcd6adfc3e3f92b9ae38ddf51a7feb",
+  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
+  "recordedAt": "2027-01-01T07:15:55.760Z"
 }

@@ -275,7 +275,7 @@ describe("createCliRuntime leftover proxy and lazy-engine branches", () => {
     });
     await expect(runtime.open(readSpec)).rejects.toMatchObject({
       code: "GIT_NOT_AVAILABLE",
-      message: expect.stringContaining("Install Git or put it on PATH"),
+      message: expect.stringContaining("whether to install Git"),
     });
     expect(events).toContain("terminate");
   });

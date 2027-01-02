@@ -465,6 +465,15 @@ object itself:
 Kibi does not yet watch a linked object: a migration that changes or drops it
 raises nothing by itself.
 
+### Reviewing an edit of a linked object
+
+`kibi review-firm-edit` takes a linked object as a symbol, with the record's
+migration as its `sourceFile`. The receipt binds to the object's definition,
+which the plugin reads from what a commit would hold: the index with
+`staged: true`, else the index with every change Git does not ignore added to
+it. Either way the files are read as Git stores them, so a review recorded before
+staging still counts.
+
 ## Search hints plugin
 
 `@getkibi/plugin-search-hints` implements `kibi.search-hints.v1` with the bundled,

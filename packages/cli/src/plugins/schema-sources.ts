@@ -24,7 +24,13 @@
 
 import { createHash } from "node:crypto";
 import type { Stats } from "node:fs";
-import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import {
+  lstatSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
 import path, { relative, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -99,6 +105,11 @@ const LINK_WORDING: Wording = {
   subject: "linking a schema object",
   several: "name as sourceFile a migration that only the meant entry runs",
   excluded: "name as sourceFile a migration that an entry runs",
+};
+
+const GATE_WORDING: Wording = {
+  ...LINK_WORDING,
+  subject: "the commit check",
 };
 
 function message(error: unknown): string {
@@ -414,10 +425,21 @@ function inspectSymlink(
     : undefined;
 }
 
+/** Where a link that leaves the repository points in a copy of a Git tree. */
+export const NOWHERE = ".kibi-outside-the-repository";
+
 /** Why links that lead nowhere are refused, and what to do about them. */
-function danglingProblem(found: Iterable<string>): string | undefined {
+function danglingProblem(
+  workspaceRoot: string,
+  found: Iterable<string>,
+): string | undefined {
   const links = [...new Set(found)].sort(naturalOrder);
   if (links.length === 0) return undefined;
+  const out = links.filter((link) =>
+    readlinkSync(path.join(workspaceRoot, link)).endsWith(NOWHERE),
+  );
+  if (out.length > 0)
+    return `these symbolic links leave the repository: ${out.join(", ")}. Make each a relative link inside it.`;
   const one = links.length === 1;
   return `${one ? "a symbolic link leads" : "symbolic links lead"} to no file, so what ${one ? "it stands" : "they stand"} for would be left out of the schema: ${links.join(", ")}. Restore ${one ? "the file" : "each file"}, or name ${one ? "the link" : "each link"} in an entry's "exclude".`;
 }
@@ -457,7 +479,7 @@ function findBrokenLink(
   // Named with every other .sql link that leads nowhere, to mend them at once.
   if (dangling.size === 0) return undefined;
   const others = danglingLinks(workspaceRoot, [`**/${SQL_FILE}`], exclude);
-  return danglingProblem([...dangling, ...others]);
+  return danglingProblem(workspaceRoot, [...dangling, ...others]);
 }
 
 function count(number: number, noun: string): string {
@@ -496,6 +518,7 @@ function unaccountedProblem(
   const left = every.filter((file) => !accounted.has(file));
   if (left.length === 0) return undefined;
   const dangling = danglingProblem(
+    workspaceRoot,
     left.filter((file) => !target(path.join(workspaceRoot, file))),
   );
   if (dangling !== undefined) return dangling;
@@ -1161,21 +1184,32 @@ async function readSchema(
         ),
       ].join("; "),
     );
+  return runEntry(workspaceRoot, workspaceRoot, reader, found, wording);
+}
+
+/** Run the migrations of one entry, which `root` holds, through `reader`. */
+async function runEntry(
+  root: string,
+  pluginRoot: string,
+  reader: QualifiedSchemaReader,
+  found: SchemaEntry,
+  wording: Wording,
+): Promise<SchemaRead> {
   const { dialect, extensions } = found.entry;
   const files: { path: string; content: string }[] = [];
   for (const file of found.files) {
-    const readFile = readMigrationFile(workspaceRoot, file);
+    const readFile = readMigrationFile(root, file);
     if ("problem" in readFile) return refusal(readFile.problem);
     files.push({ path: file, content: readFile.content });
   }
   const key = createHash("sha256")
     .update(JSON.stringify([reader.fingerprint, dialect, extensions, files]))
     .digest("hex");
-  const slot = JSON.stringify([workspaceRoot, found.entry.files]);
+  const slot = JSON.stringify([root, found.entry.files]);
   const latest = reads.get(slot);
   let read = latest?.key === key ? latest.read : undefined;
   if (read === undefined) {
-    read = loadSchemaReader(workspaceRoot, reader).then(async (provider) =>
+    read = loadSchemaReader(pluginRoot, reader).then(async (provider) =>
       validateSchemaSnapshotResult(
         await provider.snapshot({
           dialect,
@@ -1281,7 +1315,7 @@ export type MigrationSchema =
  * be there: fast-glob matches them over a folder tree that holds that path
  * alone, so no disk is read.
  */
-function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
+export function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
   const root = path.resolve(sep);
   const full = path.join(root, file);
   // A path that is not on the way to the file is a folder of nothing: a match
@@ -1330,6 +1364,63 @@ function takesPath(entry: ProjectSchemaConfig, file: string): boolean {
 }
 
 /**
+ * Whether the patterns of `entry`, less its exclude patterns, could run a file
+ * somewhere inside `folder`: fast-glob walks a tree that holds that folder
+ * alone, and what it asks of the folder's inside tells.
+ */
+export function reachesInto(
+  entry: ProjectSchemaConfig,
+  folder: string,
+): boolean {
+  const root = path.resolve(sep);
+  const full = path.join(root, folder);
+  let reached = false;
+  const within = (at: string) => at.startsWith(`${full}${sep}`);
+  const found = (at: string, name: string) => {
+    const here = path.resolve(at);
+    // rationale: equivalent, a method that answers nothing also says no.
+    // Stryker disable next-line ArrowFunction,BooleanLiteral
+    const no = () => false;
+    reached ||= within(here);
+    return {
+      name,
+      isFile: no,
+      isDirectory: () => `${full}${sep}`.startsWith(`${here}${sep}`),
+      isSymbolicLink: no,
+      isBlockDevice: no,
+      isCharacterDevice: no,
+      isFIFO: no,
+      isSocket: no,
+    };
+  };
+  const stats = (at: string) => found(at, path.basename(at));
+  const readdirSync = (at: string) => {
+    const here = path.resolve(at);
+    if (here === full || within(here)) {
+      reached = true;
+      return [];
+    }
+    const [name] = path.relative(here, full).split(sep) as [string];
+    return [found(path.join(here, name), name)];
+  };
+  fg.sync([...entry.files], {
+    cwd: root,
+    // rationale: equivalent, no submodule has the name a mutant adds.
+    // Stryker disable next-line ArrayDeclaration
+    ignore: [...DEFAULT_IGNORE, ...(entry.exclude ?? [])],
+    dot: true,
+    // rationale: equivalent, nothing is taken from what the walk lists.
+    // Stryker disable next-line BooleanLiteral
+    onlyFiles: false,
+    // rationale: equivalent, the walked tree holds no link.
+    // Stryker disable next-line BooleanLiteral
+    followSymbolicLinks: false,
+    fs: { lstatSync: stats, statSync: stats, readdirSync } as never,
+  });
+  return reached;
+}
+
+/**
  * The schema `file` is a migration of, for a link to one of its objects:
  * nothing when it is no migration of a `kibi.schemas` entry, so the file is
  * read as code and no plugin is loaded.
@@ -1367,4 +1458,59 @@ export async function readMigrationSchema(
         .flatMap((entry) => match(entry.files, entry.exclude)),
     ),
   };
+}
+
+/** Why one entry cannot be read; `plugin` when no reader may run it. */
+export type EntryRead =
+  | Readonly<{ ok: true; objects: readonly SchemaObjectV1[] }>
+  | Readonly<{ ok: false; reason: string; plugin: boolean }>;
+
+/**
+ * The schema one `kibi.schemas` entry builds from the files `root` holds, which
+ * may be a copy of a Git tree. The plugin is the one installed in `pluginRoot`,
+ * chosen by `plugins`. Nothing of the read is kept: a copy is gone after it.
+ */
+export async function readEntrySchema(input: {
+  root: string;
+  pluginRoot: string;
+  plugins: ProjectKibiConfig;
+  schemas: readonly ProjectSchemaConfig[];
+  entry: ProjectSchemaConfig;
+  match: MatchFiles;
+}): Promise<EntryRead> {
+  const { root, pluginRoot, entry, match } = input;
+  const reader = qualifiedSchemaReader(
+    pluginRoot,
+    input.plugins,
+    true,
+    GATE_WORDING,
+  );
+  if ("problem" in reader)
+    return { ok: false, reason: reader.problem, plugin: true };
+  const entries = input.schemas.map((each) => ({
+    entry: each,
+    files: match(each.files, each.exclude),
+  }));
+  // rationale: equivalent, a claimed file that no pattern finds adds nothing.
+  // Stryker disable next-line ArrayDeclaration
+  const claimed: string[] = [];
+  const problem =
+    patternProblem(root, entry, match) ??
+    unaccountedProblem(root, entries, match, claimed, GATE_WORDING);
+  if (problem !== undefined)
+    return { ok: false, reason: problem, plugin: false };
+  const run = runOrder(entry, match);
+  if ("problem" in run)
+    return { ok: false, reason: run.problem, plugin: false };
+  const read = await runEntry(
+    root,
+    pluginRoot,
+    reader,
+    { entry, files: run.files },
+    GATE_WORDING,
+  );
+  reads.delete(JSON.stringify([root, entry.files]));
+  return read.ok
+    ? { ok: true, objects: read.objects }
+    : { ok: false, reason: read.reason, plugin: false };
 }

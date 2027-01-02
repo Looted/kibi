@@ -82,7 +82,6 @@ describe("expected outcomes are rejections, not errors", () => {
       "source_format_invalid",
       "source_format_unsupported",
       "source_path_invalid",
-      "stdin_already_read",
       "supersede_dry_run_with_hash",
       "supersede_plan_blocked",
       "supersede_plan_hash_mismatch",
@@ -160,6 +159,8 @@ describe("expected outcomes are rejections, not errors", () => {
       "doctor",
       "xdoctor:git_hooks",
       "pending_sources",
+      // stdin has one reader per process: a second read is Kibi's fault.
+      "stdin_already_read",
     ]) {
       expect([category, telemetryOutcome("error", category)]).toEqual([
         category,

@@ -42,6 +42,10 @@
       "types": "./dist/decision-approvals.d.ts",
       "default": "./dist/decision-approvals.js"
     },
+    "./assumption-rollback": {
+      "types": "./dist/assumption-rollback.d.ts",
+      "default": "./dist/assumption-rollback.js"
+    },
     "./assumption-text": {
       "types": "./dist/assumption-text.d.ts",
       "default": "./dist/assumption-text.js"
@@ -141,6 +145,10 @@
     "./workspace-optin": {
       "types": "./dist/workspace-optin.d.ts",
       "default": "./dist/workspace-optin.js"
+    },
+    "./git-executable": {
+      "types": "./dist/git-executable.d.ts",
+      "default": "./dist/git-executable.js"
     },
     "./version-control": {
       "types": "./dist/version-control.d.ts",

@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c769e7202c3
+  - type: implements
+    from: SYM-usage-telemetry-take-telemetry-notice
+    to: REQ-first-run-telemetry-notice-name-commit
+    created_at: 2027-01-01T12:28:47.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20c9b6dca02b
+  - type: covered_by
+    from: SYM-usage-telemetry-take-telemetry-notice
+    to: TEST-kibi-anonymous-usage-telemetry-cli
+    created_at: 2027-01-01T12:28:47.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53bdcba8ac23

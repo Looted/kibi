@@ -755,3 +755,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1e8c5d6811f
+  - type: verified_by
+    from: SCEN-NEG-assumption-rollback-own-work
+    to: TEST-assumption-rollback-own-work
+    created_at: 2026-12-30T23:36:52.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0248f78ed19e
+  - type: assumes
+    from: SCEN-NEG-assumption-rollback-own-work
+    to: FACT-NEG-assumption-rollback-own-work
+    created_at: 2026-12-30T23:36:52.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdf89ebbb136

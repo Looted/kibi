@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a931d7575d49
+  - type: executable_for
+    from: SYM-cli-vcs-fixtures-cleanup
+    to: TEST-kibi-git-required
+    created_at: 2027-01-01T12:07:57.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de33ec7b13d7
+  - type: executable_for
+    from: SYM-cli-vcs-fixtures-cleanup
+    to: TEST-kibi-no-git-unreadable-repository
+    created_at: 2027-01-01T12:07:57.883Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bba2729f5eb5

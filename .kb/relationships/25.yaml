@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8e3d247ee16f
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-tree-read
+    to: FACT-NEG-kibi-schema-tree-read
+    created_at: 2027-01-01T01:33:45.493Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb93ceefd316
