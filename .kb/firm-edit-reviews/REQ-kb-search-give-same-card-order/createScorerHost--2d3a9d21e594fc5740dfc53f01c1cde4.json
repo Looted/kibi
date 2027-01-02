@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/host.ts",
+  "symbol": "createScorerHost",
+  "verdict": "keeps",
+  "note": "A batch of another build is refused before the queue with the same error, so the searcher scores it at once.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:03e633fb71d7390d1dbc0ac4968831c677b2b0186ecd8d163ab0612d6ebe6f6a",
+  "importsHash": "sha256:0b6cfc5a592ad6b6f746c93ed44825a7724330ec7ec86b1c95e8cd153a1a6550",
+  "startLine": 89,
+  "endLine": 231,
+  "codeLines": 131,
+  "recordedAt": "2027-01-02T01:26:59.441Z"
+}

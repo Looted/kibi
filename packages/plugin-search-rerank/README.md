@@ -4,6 +4,14 @@ This package provides the `kibi.search-rerank.v1` capability. After `kb_search` 
 
 A question of more than 96 of the model's tokens leaves too little room for a card's text, so such a search is neither reordered nor labelled. A loaded model that scores nothing for ten minutes is released and loaded again on the next search that needs it.
 
+A `kibi search` command ends after one search, so the model is kept by the Kibi engine that already runs for the workspace and branch: the first search after it starts loads the model there, and later commands, hook searches and MCP searches reuse it. No setting or agent host is involved. When there is no engine, it is of another version or plugin build, it refuses the batch, or it does not answer within five seconds, the search loads and scores in its own process, with the same scores.
+
+Costs and isolation:
+
+- **Memory.** The loaded model takes about 0.6 GB (measured on Linux x64). The engine holds it until ten minutes after the last batch it scored; a search that scores in its own process holds it only while that process runs, or for ten idle minutes in a long-running one.
+- **A child process.** The engine loads the model in a child process that it starts on the first batch and ends after those ten minutes or when it stops. The native runtime scores on the thread that calls it, so this keeps the engine's other requests from waiting for a batch, and a crash in the runtime fails only that batch.
+- **One batch at a time.** Batches wait in a queue. One that would not be scored within the five seconds is refused at once, and one whose asker is gone is dropped.
+
 It ships with Kibi and is on by default. It acts only where all of these hold, and otherwise the search answers as it did without it:
 
 - the meaning ranking of a search hints provider was fused in (a search with `hints: false`, or a project that declined the hints plugin, ranks by words alone);

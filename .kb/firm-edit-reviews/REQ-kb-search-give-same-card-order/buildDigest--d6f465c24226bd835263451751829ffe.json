@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/shared.ts",
+  "symbol": "buildDigest",
+  "verdict": "keeps",
+  "note": "Digests the plugin's own code for the scorer identity, so an engine holding another build is refused and the searching process scores with the code it runs.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:c92ba723f870116de51dc9649a10d4c28d17ac582823ec704f23611ba4b87377",
+  "startLine": 51,
+  "endLine": 65,
+  "codeLines": 13,
+  "recordedAt": "2026-12-31T23:19:47.950Z"
+}

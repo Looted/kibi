@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-weak-low-confidence-kb-search-decision",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "cardSubjectKeys",
+  "verdict": "keeps",
+  "note": "Still names the subject keys of the cards, at most eight without repeats; only keys of retired or superseded facts are left out.",
+  "statementHash": "sha256:d4711b58449afb0710b30d5a4063af03eb5a3ff2e75ed3d0bd930a69b302db7a",
+  "codeHash": "sha256:d6cae61b9362f5ab0d840eee453f5a9f4aa1c5c56c48efa577743f31b54da23f",
+  "importsHash": "sha256:7dd5411b927f276f1869cf6dc7de87b72a19f99c3933a4b76aeb11b7a54db915",
+  "startLine": 307,
+  "endLine": 336,
+  "recordedAt": "2027-01-01T21:46:39.414Z"
+}

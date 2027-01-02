@@ -512,6 +512,12 @@ ten leading cards and reorders them, unless the first stage already leads
 clearly. `queryAnalysis.rerank` carries the provider stamp, `applied` and any
 diagnostics.
 
+The engine that runs for the workspace and branch keeps the model loaded, so
+each CLI search does not load it again; the plugin's `createKibiPlugin` takes
+this as its `shared` option. When the engine is missing, of another version or
+late, the search scores in its own process. An engine holding another build
+of the plugin counts as another version.
+
 Neither the model (about 96 MB with its tokenizer) nor the ONNX runtime is part
 of the install. The first search downloads both in a background process into the
 user's cache (`$XDG_CACHE_HOME/kibi` or `~/.cache/kibi`) and answers without

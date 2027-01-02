@@ -56,6 +56,7 @@ import {
   validateKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
+import { scoreThroughEngine } from "../engine.js";
 import { type LoadPluginOptions, loadPluginPackage } from "./load-plugin.js";
 import { readProjectKibiConfig, servesKbDependency } from "./project-config.js";
 import { PluginResolutionError } from "./resolve-package.js";
@@ -350,12 +351,24 @@ async function defaultBundledSearchHints(): Promise<KibiPluginV1> {
   return validated;
 }
 
-/** The reranker plugin Kibi ships, loaded from the host's install. */
-async function defaultBundledSearchRerank(): Promise<KibiPluginV1> {
+/**
+ * The reranker plugin Kibi ships, loaded from the host's install. It scores in
+ * the engine running for the workspace, which keeps the model loaded between
+ * commands, and in this process when that fails.
+ */
+async function defaultBundledSearchRerank(
+  workspaceRoot: string,
+): Promise<KibiPluginV1> {
   const mod = (await import("@getkibi/plugin-search-rerank")) as {
-    kibiPlugin: KibiPluginV1;
+    createKibiPlugin(options: {
+      shared: (request: unknown) => Promise<unknown>;
+    }): KibiPluginV1;
   };
-  return validateKibiPlugin(mod.kibiPlugin);
+  return validateKibiPlugin(
+    mod.createKibiPlugin({
+      shared: (request) => scoreThroughEngine(workspaceRoot, request),
+    }),
+  );
 }
 
 function stampFor(
@@ -466,7 +479,8 @@ export class CapabilityRegistry {
     this.bundledSearchHints =
       options.bundledSearchHints ?? defaultBundledSearchHints;
     this.bundledSearchRerank =
-      options.bundledSearchRerank ?? defaultBundledSearchRerank;
+      options.bundledSearchRerank ??
+      (() => defaultBundledSearchRerank(options.workspaceRoot));
     this.readConfig = options.readConfig ?? readProjectKibiConfig;
     this.loadPlugin = options.loadPlugin ?? loadPluginPackage;
     this.loadPluginOptions = options.loadPluginOptions;

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-give-same-card-order",
+  "sourceFile": "packages/plugin-search-rerank/src/host.ts",
+  "symbol": "serveScoring",
+  "verdict": "keeps",
+  "note": "Still passes each batch to the same scoring service; send is now called without an optional check.",
+  "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
+  "codeHash": "sha256:4e96141226f91ba2e4956b6b533b7a5bcfff979c0eeae808aa19c4341a442585",
+  "importsHash": "sha256:68603c6162b577db1dc3fd1819c8acb6081aa98e1713cfdbbac786984db3f2df",
+  "startLine": 230,
+  "endLine": 245,
+  "recordedAt": "2027-01-02T00:46:17.816Z"
+}

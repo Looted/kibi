@@ -191,6 +191,8 @@ export type DecisionSearchResult = Readonly<{
   seeds: readonly AnswerSeed[];
   /** No card covers enough of the question to govern it. */
   weak: boolean;
+  /** Subject keys of the cards, on a weak or low confidence answer only. */
+  subjects?: string[];
   /** Top governing requirements are close and should be confirmed as candidates. */
   ambiguous: boolean;
   /** Corpus supersession map (superseded id -> superseding id). */
@@ -273,6 +275,64 @@ function calibrationFacts(
           : [],
     ),
   ].sort();
+}
+
+/** The most subject keys a weak answer names. */
+export const CARD_SUBJECT_LIMIT = 8;
+
+/** How the sentence naming a weak answer's subject keys starts. */
+export const CARD_SUBJECTS_LEAD =
+  "Subject keys of these cards, this knowledge base's own terms: ";
+
+/**
+ * The sentence a weak or low confidence answer carries: the knowledge base's
+ * own names for what the cards are about, which a question often says in
+ * other words. Empty when there are none.
+ */
+export function cardSubjectsNote(
+  subjects: readonly string[] | undefined,
+): string {
+  return subjects === undefined
+    ? ""
+    : `${CARD_SUBJECTS_LEAD}${subjects.join(", ")}. One may name your topic in other words: read that card with kb_query, or search again with its terms.`;
+}
+
+/** The relationships whose fact names what a decision is about. */
+const SUBJECT_RELATIONSHIPS: ReadonlySet<string> = new Set([
+  "constrains",
+  "requires_property",
+  "requires_predicate",
+]);
+
+/**
+ * The subject keys the knowledge base files these decisions under, in card
+ * order and without repeats: its own words for what the cards are about. A
+ * fact that is no longer current names nothing, as in retrieval.
+ */
+export function cardSubjectKeys(
+  ids: readonly string[],
+  entities: readonly CorpusEntity[],
+  edges: readonly CorpusEdge[],
+): string[] {
+  const byId = new Map(entities.map((entity) => [entity.id, entity]));
+  const superseded = new Set(
+    edges
+      .filter(({ relationship }) => relationship === "supersedes")
+      .map(({ to }) => to),
+  );
+  const keys = new Set<string>();
+  for (const id of ids)
+    for (const { relationship, from, to } of edges) {
+      if (from !== id || !SUBJECT_RELATIONSHIPS.has(relationship)) continue;
+      const fact = byId.get(to);
+      const status = String(fact?.status ?? "")
+        .trim()
+        .toLowerCase();
+      if (NON_CURRENT_STATUS.has(status) || superseded.has(to)) continue;
+      const key = fact?.subject_key;
+      if (typeof key === "string" && key !== "") keys.add(key);
+    }
+  return [...keys].slice(0, CARD_SUBJECT_LIMIT);
 }
 
 /** Every requirement, as a reranker calibrates on it. */
@@ -586,19 +646,30 @@ export async function searchDecisions(
     topGov.coverage - secondGov.coverage < CLEAR_COVERAGE_MARGIN &&
     topGov.score > 0 &&
     secondGov.score / topGov.score >= CLOSE_SCORE_RATIO;
+  const weak = seeds.length === 0;
+  const confidence = offset === 0 ? decision?.confidence : undefined;
+  // An answer that may miss the question names the cards' subjects, so that
+  // an asker who used other words can tell that a card is about its topic.
+  const subjects =
+    weak || confidence === "low confidence"
+      ? cardSubjectKeys(
+          cards.map((card) => card.id),
+          corpus.entities,
+          corpus.edges,
+        )
+      : [];
   return {
     cards,
     retrieval,
     meaning,
     fused: meaningScores !== undefined,
     seeds: offset === 0 ? seeds : [],
-    weak: seeds.length === 0,
+    weak,
     ambiguous,
     supersededBy,
     sources,
     decisionCount: index.cards.length,
-    ...(offset === 0 && decision?.confidence !== undefined
-      ? { confidence: decision.confidence }
-      : {}),
+    ...(confidence !== undefined ? { confidence } : {}),
+    ...(subjects.length > 0 ? { subjects } : {}),
   };
 }

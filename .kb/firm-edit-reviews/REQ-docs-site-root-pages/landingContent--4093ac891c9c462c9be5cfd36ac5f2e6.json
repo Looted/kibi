@@ -4,11 +4,11 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The merged landing page carries both the search-reranker sentence and the SQL object-link sentence in two FAQ answers; publishing branch and paths, the report location, rendering from docs/ and the link check are untouched.",
+  "note": "The merged landing page differs only in FAQ wording (the reranker kept by the engine, subject keys, develop's SQL sentence); the publish branch and root, the report path, rendering from docs/ and the link check are not touched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:471fac2818d04f40fd2e3c55002b9008b7588580d0f90defef585942f041491a",
+  "codeHash": "sha256:ddaf4b9f2c22a207508fa60651fdb7d48099df700577da8e50480b7c1afe1b2e",
   "importsHash": "sha256:ae06b4a167438143a0a7c6d7c6cf45fbc797c7b4c0caa4f9c9e9bc1be1410ed3",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2027-01-01T07:25:16.575Z"
+  "recordedAt": "2027-01-01T18:28:17.408Z"
 }

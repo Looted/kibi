@@ -4,11 +4,12 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only replaced hardcoded 120s PrologProcess timeout with getPrologTimeoutMs(); single-writer framed local engine protocol is unchanged.",
+  "note": "Still one engine per workspace and branch; score batches arrive over the framed protocol and touch no store; the scorer child process is not SWI-Prolog.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:177eeb976f2deb5282a0c67a895e02505b0e9492ba52727f68fc552d28cefd6c",
-  "startLine": 2738,
-  "endLine": 3625,
-  "codeLines": 801,
-  "recordedAt": "2026-12-28T11:29:40.839Z"
+  "codeHash": "sha256:aac7d79914af9bd2585a5b07902dc08e4e62a16cc5d902f69ac1f47cd2d6db0c",
+  "importsHash": "sha256:50fab8f7ffa170ac6ba787b660e5db87299ccb3b0dcad79948bba866109fac85",
+  "startLine": 2954,
+  "endLine": 3843,
+  "codeLines": 803,
+  "recordedAt": "2027-01-01T21:46:39.414Z"
 }

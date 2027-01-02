@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-weak-answer",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "cardSubjectsNote",
+  "verdict": "holds",
+  "testId": "TEST-search-subject-keys",
+  "note": "The sentence only offers the cards subject keys and never says nothing governs; the test asserts that wording on a weak answer.",
+  "statementHash": "sha256:0a6df9ebba62adab91cfeca80af809b95c2945861571ceeb63a8bc7b53dd4f08",
+  "codeHash": "sha256:303ec0a540c4c0d650585d41b820a710ccfa831c99f00917c302bc2c633af772",
+  "recordedAt": "2026-12-31T20:23:28.315Z"
+}

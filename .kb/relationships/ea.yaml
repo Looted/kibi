@@ -930,3 +930,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-040500eefb69
+  - type: constrains
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: FACT-search-weak-answer-subject
+    created_at: 2026-12-31T20:19:17.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a34c11d2bbb
+  - type: requires_property
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: FACT-search-weak-answer-names-card-subject-keys
+    created_at: 2026-12-31T20:19:17.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fecf139c340d
+  - type: requires_property
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: FACT-search-weak-answer-subject-keys-max
+    created_at: 2026-12-31T20:19:17.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7653cae9030f
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-search-weak-answer-names-subject-keys
+    created_at: 2026-12-31T20:19:17.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-116d9c988655
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-NEG-search-weak-answer-without-subject-keys
+    created_at: 2026-12-31T20:19:18.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bed6c77bf072
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-search-weak-answer-no-subject-keys
+    created_at: 2026-12-31T22:23:45.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55a2b389fa6e
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-search-weak-answer-one-subject-key
+    created_at: 2026-12-31T22:23:45.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6756ddef02a9
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-search-weak-answer-eight-subject-keys
+    created_at: 2026-12-31T22:23:45.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ccb94d3a699
+  - type: specified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: SCEN-NEG-search-weak-answer-nine-subject-keys
+    created_at: 2026-12-31T22:23:45.951Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2647ed3b1a19
+  - type: verified_by
+    from: REQ-weak-low-confidence-kb-search-decision
+    to: TEST-search-subject-keys
+    created_at: 2026-12-31T22:39:08.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e630ad4fc566

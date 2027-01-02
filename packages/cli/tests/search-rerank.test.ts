@@ -23,7 +23,11 @@ import {
 } from "@getkibi/plugin-sdk";
 
 import { checkSearchRerank } from "../src/commands/doctor.js";
-import { rerankRequirements, searchDecisions } from "../src/decision-search.js";
+import {
+  cardSubjectsNote,
+  rerankRequirements,
+  searchDecisions,
+} from "../src/decision-search.js";
 import { composeSearchRerank } from "../src/plugins/compose-search-rerank.js";
 import { allowsExternalSearchRerank } from "../src/plugins/external-allowlist.js";
 import type { LoadedPlugin } from "../src/plugins/load-plugin.js";
@@ -596,6 +600,7 @@ async function search(ensurePlugins: () => Promise<unknown>) {
     structured: result.structuredContent as unknown as {
       results: Array<{ entity: { id: string } }>;
       queryAnalysis: { rerank?: Record<string, unknown> };
+      notes?: string[];
     },
   };
 }
@@ -619,6 +624,40 @@ describe("kb_search with a reranker", () => {
       confidence: "weak",
     });
     expect(answered.text).toContain("Confidence (advisory): weak.");
+  });
+
+  test("names the cards' subject keys in a low confidence answer only", async () => {
+    const files = {
+      [path.join(root, ".kb", "facts", "FACT-export.md")]:
+        "---\nid: FACT-export\ntitle: Export format\nstatus: active\nfact_kind: subject\nsubject_key: export.file_format\ncanonical_key: export.file_format\n---\nThe format of an export.\n",
+      [path.join(root, ".kb", "relationships", "subject.yaml")]:
+        "relationships:\n  - type: constrains\n    from: REQ-alpha\n    to: FACT-export\n",
+    };
+    mkdirSync(path.join(root, ".kb", "facts"), { recursive: true });
+    for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
+    const labelled = (confidence: "governing" | "low confidence") =>
+      search(
+        registryOf(async () =>
+          resolution(
+            provider((input) => ({
+              state: "kept",
+              order: input.candidates.map(({ id }) => id),
+              confidence,
+            })),
+          ),
+        ),
+      );
+    try {
+      const note = cardSubjectsNote(["export.file_format"]);
+      const low = await labelled("low confidence");
+      expect(low.text).toContain(note);
+      expect(low.structured.notes).toContain(note);
+      const sure = await labelled("governing");
+      expect(sure.text).not.toContain("export.file_format");
+      expect(sure.structured.notes ?? []).not.toContain(note);
+    } finally {
+      for (const file of Object.keys(files)) rmSync(file, { force: true });
+    }
   });
 
   test("an unavailable or unloadable reranker leaves the answer as it was", async () => {

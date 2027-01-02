@@ -80539,6 +80539,242 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-header-language-by-content
+  - id: SYM-shared-with-shared-scorer
+    title: withSharedScorer
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T19:52:19.746Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-shared-create-scoring-service
+    title: createScoringService
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T19:52:22.954Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-test-search-rerank-shared-scorer
+    title: shared.test.ts
+    status: active
+    sourceFile: packages/plugin-search-rerank/tests/shared.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T19:54:00.050Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-rerank-shared-scorer
+  - id: SYM-test-kibi-engine-scoring
+    title: engine-score.test.ts
+    status: active
+    sourceFile: packages/cli/tests/engine-score.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T19:54:06.118Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-engine-scoring
+  - id: SYM-engine-types-engine-request
+    title: EngineRequest
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:36.214Z
+  - id: SYM-engine-scoring-type
+    title: EngineScoring
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:41.313Z
+  - id: SYM-shared-scorer-identity
+    title: SCORER_IDENTITY
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:45.812Z
+  - id: SYM-shared-score-request
+    title: ScoreRequest
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:50.158Z
+  - id: SYM-shared-score-reply
+    title: ScoreReply
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:54.467Z
+  - id: SYM-shared-shared-scorer
+    title: SharedScorer
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:03:58.755Z
+  - id: SYM-shared-retry-ms
+    title: SHARED_RETRY_MS
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:04:03.137Z
+  - id: SYM-index-create-kibi-plugin
+    title: createKibiPlugin
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:04:21.913Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-shared-create-scorer-pool
+    title: createScorerPool
+    status: active
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:04:26.387Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-engine-score-connect-ms
+    title: ENGINE_SCORE_CONNECT_MS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:07:19.371Z
+  - id: SYM-engine-score-timeout-ms
+    title: ENGINE_SCORE_TIMEOUT_MS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:07:23.995Z
+  - id: SYM-engine-score-through-engine
+    title: scoreThroughEngine
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:07:29.229Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-decision-search-card-subject-keys
+    title: cardSubjectKeys
+    sourceFile: packages/cli/src/decision-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:18:02.015Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-subject-keys
+      - type: implements
+        target: REQ-weak-low-confidence-kb-search-decision
+  - id: SYM-decision-search-card-subjects-note
+    title: cardSubjectsNote
+    sourceFile: packages/cli/src/decision-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:18:05.247Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-subject-keys
+      - type: implements
+        target: REQ-weak-low-confidence-kb-search-decision
+  - id: SYM-test-search-subject-keys
+    title: search-subject-keys.test.ts
+    status: active
+    sourceFile: packages/cli/tests/search-subject-keys.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:07.859Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-subject-keys
+  - id: SYM-decision-search-card-subject-limit
+    title: CARD_SUBJECT_LIMIT
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:24.108Z
+  - id: SYM-decision-search-card-subjects-lead
+    title: CARD_SUBJECTS_LEAD
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:28.622Z
+  - id: SYM-decision-search-subject-relationships
+    title: SUBJECT_RELATIONSHIPS
+    status: active
+    sourceFile: packages/cli/src/decision-search.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T20:19:33.226Z
+  - id: SYM-shared-build-digest
+    title: buildDigest
+    sourceFile: packages/plugin-search-rerank/src/shared.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-31T23:19:10.960Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
   - id: SYM-assumption-rollback-recorded-commits
     title: recordedCommits
     sourceFile: packages/agent-core/src/assumption-rollback.ts
@@ -81545,6 +81781,92 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2027-01-01T09:52:56.383Z
+  - id: SYM-host-create-scorer-host
+    title: createScorerHost
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:42:05.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-host-serve-scoring
+    title: serveScoring
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:42:09.589Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-scoring
+      - type: covered_by
+        target: TEST-search-rerank-shared-scorer
+      - type: implements
+        target: REQ-kb-search-give-same-card-order
+  - id: SYM-host-scorer-message
+    title: ScorerMessage
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:31.766Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-queue-share
+    title: QUEUE_SHARE
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:36.332Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-first-batch-estimate-ms
+    title: FIRST_BATCH_ESTIMATE_MS
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:40.830Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-stuck-batch-ms
+    title: STUCK_BATCH_MS
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:45.415Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-host-options
+    title: ScorerHostOptions
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:50.006Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-host
+    title: ScorerHost
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:54.650Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
+  - id: SYM-host-scorer-channel
+    title: ScorerChannel
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T21:43:59.425Z
+    sourceFile: packages/plugin-search-rerank/src/host.ts
   - id: SYM-test-kibi-git-found-outside-path
     title: Git lookup outside PATH suite
     status: active

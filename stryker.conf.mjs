@@ -736,6 +736,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/search-rerank.test.ts",
     "packages/cli/tests/plugins/registry-mutation.test.ts",
     "packages/cli/tests/plugins/bundled-search-hints.test.ts",
+    "packages/cli/tests/engine-score-daemon.test.ts",
   ],
   "packages/cli/src/plugins/source-analysis-service.ts": [
     "packages/cli/tests/plugins/source-analysis-service-units.test.ts",
@@ -1647,6 +1648,8 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/engine.ts": [
     "packages/cli/tests/engine-mutation.test.ts",
     "packages/cli/tests/engine-read-scheduling.test.ts",
+    "packages/cli/tests/engine-score.test.ts",
+    "packages/cli/tests/engine-score-daemon.test.ts",
   ],
 };
 

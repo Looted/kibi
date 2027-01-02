@@ -447,6 +447,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7fbfe38898c1
+  - type: implements
+    from: SYM-shared-with-shared-scorer
+    to: REQ-kb-search-give-same-card-order
+    created_at: 2026-12-31T19:52:22.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-142f57f22f9f
+  - type: covered_by
+    from: SYM-shared-with-shared-scorer
+    to: TEST-search-rerank-shared-scorer
+    created_at: 2026-12-31T19:55:57.077Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4957f6c13305
   - type: executable_for
     from: SYM-test-cli-consumer-sql-schema-object-links
     to: TEST-kibi-schema-object-link

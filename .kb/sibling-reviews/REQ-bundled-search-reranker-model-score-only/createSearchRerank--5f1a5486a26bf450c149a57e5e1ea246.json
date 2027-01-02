@@ -5,8 +5,8 @@
   "symbol": "createSearchRerank",
   "verdict": "holds",
   "testId": "TEST-search-rerank-gating",
-  "note": "A clear first stage is still kept and only the leading cards of an unclear one are reordered by rerankOrder.",
+  "note": "Only a comment was added; a clear first stage still keeps its order and other cards are still ordered by rerankOrder on model scores.",
   "statementHash": "sha256:a01b4d404f6285c3b8b367816993b109023cc5c899d86d13b5548b2822e3b129",
-  "codeHash": "sha256:dd74231d2335b32249781416706b9fad1c967818efa55015ab3d45386a3e6f42",
-  "recordedAt": "2026-12-31T14:15:22.605Z"
+  "codeHash": "sha256:5de428087965a44ea8c837dea67cb19c90860b44b379dbba4e30bd6c55fd365b",
+  "recordedAt": "2027-01-01T01:41:45.872Z"
 }

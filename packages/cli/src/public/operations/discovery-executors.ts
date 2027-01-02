@@ -37,6 +37,7 @@ import {
   type AnswerSeed,
   DECISION_CARD_LIMIT,
   type DecisionSearchResult,
+  cardSubjectsNote,
   searchDecisions,
 } from "../../decision-search.js";
 import { EngineClient } from "../../engine.js";
@@ -2133,6 +2134,7 @@ function decisionSearchText(options: {
     );
   if (found.retrieval.uncoveredTerms.length > 0)
     tail.push(`Not in any card: ${found.retrieval.uncoveredTerms.join(", ")}.`);
+  if (found.subjects) tail.push(cardSubjectsNote(found.subjects));
   if (found.retrieval.otherScopes.count > 0)
     tail.push(
       `${found.retrieval.otherScopes.count} more in other scopes (${found.retrieval.otherScopes.ids.join(", ")}).`,
@@ -2468,10 +2470,12 @@ async function executeDecisionSearch(
           : found.weak
             ? [weakDecisionNote(namesCode)]
             : undefined;
-  const weakNotes =
-    quarantineNotes.length > 0
-      ? [...(baseNotes ?? []), ...quarantineNotes]
-      : baseNotes;
+  const subjectsNote = cardSubjectsNote(found.subjects);
+  const answerNotes = [
+    ...(baseNotes ?? []),
+    ...(subjectsNote ? [subjectsNote] : []),
+    ...quarantineNotes,
+  ];
   return {
     content: [{ type: "text", text }],
     structuredContent: leadWithAnswer({
@@ -2494,7 +2498,7 @@ async function executeDecisionSearch(
         ...anchorAnalysis(shared.anchors),
       },
       ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),
-      ...(weakNotes ? { notes: weakNotes } : {}),
+      ...(answerNotes.length > 0 ? { notes: answerNotes } : {}),
       ...(others ? { otherRules: others.rules } : {}),
       ...(nextActions.length > 0 || others
         ? {

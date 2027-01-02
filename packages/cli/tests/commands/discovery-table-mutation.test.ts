@@ -4,6 +4,7 @@ import {
   renderCoverageTable,
   renderDiscoveryTable,
 } from "../../src/commands/discovery-table.js";
+import { cardSubjectsNote } from "../../src/decision-search.js";
 
 const render = (payload: unknown) => {
   const text = renderDiscoveryTable(payload);
@@ -806,6 +807,16 @@ describe("renderDiscoveryTable decision digest", () => {
         search({ queryAnalysis: { ...decision, uncoveredTerms } }),
       ).not.toContain("Not in any card");
     }
+  });
+
+  test("prints only the note that names the cards' subject keys", () => {
+    const note = cardSubjectsNote(["a.b"]);
+    const printed = search({
+      queryAnalysis: { unit: "decision" },
+      notes: ["Another note.", note],
+    });
+    expect(printed).toContain(note);
+    expect(printed).not.toContain("Another note.");
   });
 
   test("names the related hints by id, skipping empty and non-text ids, and says nothing without any", () => {
