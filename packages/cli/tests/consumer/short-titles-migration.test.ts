@@ -20,8 +20,7 @@ afterEach(() => {
 
 const STATEMENT =
   "The export job must write one report file for each tenant of the workspace, which the nightly run then uploads to the shared archive.";
-const TITLE =
-  "The export job must write one report file for each tenant of the workspace";
+const TITLE = STATEMENT.slice(0, -1);
 const CUT = "The export job must write one report file for each tenant of the…";
 const CLAIM = "A login is retried at most three times.";
 const FACT = ".kb/facts/FACT-retry.md";
@@ -59,7 +58,7 @@ function seed(ws: ConsumerWorkspace): string {
     type: "fact",
     id: "FACT-retry",
     properties: {
-      title: "Login Retry Max = 3",
+      title: "login_retry_max = 3",
       status: "active",
       fact_kind: "observation",
       claim_text: CLAIM,
@@ -142,13 +141,13 @@ describe("the commit gate on titles", () => {
       ws
         .read(FACT)
         .replaceAll("FACT-retry", "FACT-delay")
-        .replace(/^title:.*$/m, 'title: "Login Retry Delay = 5"'),
+        .replace(/^title:.*$/m, 'title: "login_retry_delay = 5"'),
     );
     ws.git("add", "-A");
     const added = ws.kibi(["check", "--staged"]);
     expect(added.status).toBe(1);
     expect(added.stdout).toContain(
-      'FACT-delay (.kb/facts/FACT-delay.md): the fact title names a key or a clause number ("Login Retry Delay = 5")',
+      'FACT-delay (.kb/facts/FACT-delay.md): the fact title names a key or a clause number ("login_retry_delay = 5")',
     );
     expect(added.stdout).not.toContain("FACT-retry (");
 
