@@ -20,6 +20,7 @@ const SVG_COPIES = [
 ] as const;
 
 const PNG_COPIES = [
+  "packages/claude/.claude-plugin/icon.png",
   "packages/claude/assets/logo.png",
   "packages/codex/assets/logo.png",
 ] as const;
