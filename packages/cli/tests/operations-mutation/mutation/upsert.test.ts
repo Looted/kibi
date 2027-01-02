@@ -28,6 +28,7 @@ import * as reasonNote from "../../../src/operations/mutation/reason-note.js";
 import { reasonFieldsMisplacedRefusal } from "../../../src/operations/mutation/reason-placement.js";
 import { MutationRollbackFailureError } from "../../../src/operations/mutation/saga.js";
 import * as siblingModule from "../../../src/operations/mutation/sibling-requirements.js";
+import * as similarModule from "../../../src/operations/mutation/similar-requirements.js";
 import * as sourceAuthoring from "../../../src/operations/mutation/source-authoring.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import * as compilerLock from "../../../src/operations/mutation/symbol-compiler-lock.js";
@@ -41,7 +42,6 @@ import {
 import * as validateModule from "../../../src/operations/mutation/validate-upsert.js";
 import * as warningsModule from "../../../src/operations/mutation/warnings.js";
 import * as lockModule from "../../../src/operations/mutation/workspace-mutation-lock.js";
-import * as discovery from "../../../src/public/operations/discovery-executors.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type {
   OperationContext,
@@ -565,18 +565,12 @@ describe("a committed upsert", () => {
           return ["quality"];
         },
       ),
-      spyOn(discovery, "executeSearch").mockImplementation((async (
-        ...args: unknown[]
-      ) => {
-        searches.push(args);
-        return searches.length === 1
-          ? {
-              structuredContent: {
-                results: [{ entity: { id: "REQ-b" } }, { entity: {} }, {}],
-              },
-            }
-          : {};
-      }) as never),
+      spyOn(similarModule, "similarRequirementIds").mockImplementation(
+        async (...args) => {
+          searches.push(args);
+          return ["REQ-b"];
+        },
+      ),
     );
     const ctx = context();
     const link = { type: "relates_to", from: "FACT-a", to: "FACT-b" };
@@ -603,12 +597,11 @@ describe("a committed upsert", () => {
     expect(judged[1]?.before).toStrictEqual(after);
     expect(judged[1]?.body).toBeUndefined();
     expect(judged[1]?.relationships).toStrictEqual([]);
-    expect(await judged[0]?.similar("Keys rotate.")).toEqual(["REQ-b", "", ""]);
-    expect(searches[0]).toStrictEqual([
-      { query: "Keys rotate.", type: "req", limit: 8, answer: false },
-      ctx,
-    ]);
-    expect(await judged[0]?.similar("Keys rotate.")).toEqual([]);
+    expect(await judged[0]?.similar?.("Keys rotate.")).toEqual(["REQ-b"]);
+    expect(searches).toStrictEqual([["Keys rotate.", ctx.workspaceRoot]]);
+    // A step of a plan searches for nothing.
+    await executeUpsert(fact(), ctx, { similarRules: false });
+    expect(judged[2]?.similar).toBeUndefined();
   });
 
   test("reads the change kind, quoted or padded, and warns about style only on create", async () => {

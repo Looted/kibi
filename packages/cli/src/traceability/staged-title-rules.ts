@@ -22,7 +22,10 @@ import {
   unapprovedFirmEdit,
 } from "../firm-decision-edit.js";
 import { DECISION_FIRM_EDITED_RULE } from "../public/operations/decision-firmness.js";
-import { readAuthoredEntity } from "../public/operations/entity-context.js";
+import {
+  isCurrentAuthoredEntity,
+  readAuthoredEntity,
+} from "../public/operations/entity-context.js";
 import { isCutTitle, isKeyShapedFactTitle } from "../utils/derive-title.js";
 
 export const TITLE_CUT_RULE = "requirement-title-cut";
@@ -58,7 +61,8 @@ function keyShapedTitleViolation(
   title: string,
   file: string,
 ): StagedTitleViolation | null {
-  if (staged.type !== "fact" || !isKeyShapedFactTitle(title)) return null;
+  if (staged.type !== "fact" || !isKeyShapedFactTitle(title, staged.data))
+    return null;
   return {
     rule: FACT_TITLE_KEY_SHAPED_RULE,
     entityId: staged.id,
@@ -75,9 +79,13 @@ function firmTitleViolation(
   base: StagedEntity | null,
   staged: StagedEntity,
   file: string,
+  superseded: ReadonlySet<string>,
 ): StagedTitleViolation | null {
   if (
     base === null ||
+    // Retired before and still retired: not guarded, as kibi check judges it.
+    (!isCurrentAuthoredEntity(base, superseded) &&
+      !isCurrentAuthoredEntity(staged, superseded)) ||
     base.type !== staged.type ||
     (staged.type !== "req" && staged.type !== "adr") ||
     isKibiRetitle(base, staged) ||
@@ -100,6 +108,8 @@ export function stagedTitleViolations(input: {
     oldPath?: string;
   }>[];
   readBase: (path: string) => string | null;
+  /** The ids a supersedes link replaces. */
+  superseded?: ReadonlySet<string>;
 }): StagedTitleViolation[] {
   const violations: StagedTitleViolation[] = [];
   for (const file of input.stagedFiles) {
@@ -118,7 +128,12 @@ export function stagedTitleViolations(input: {
     for (const violation of [
       cutTitleViolation(staged, title, file.path),
       keyShapedTitleViolation(staged, title, file.path),
-      firmTitleViolation(base, staged, file.path),
+      firmTitleViolation(
+        base,
+        staged,
+        file.path,
+        input.superseded ?? new Set(),
+      ),
     ])
       if (violation !== null) violations.push(violation);
   }

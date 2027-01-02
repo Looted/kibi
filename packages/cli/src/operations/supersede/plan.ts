@@ -635,14 +635,9 @@ export async function buildSupersedePlan(
       dropped: input.dropsReason !== undefined,
     });
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
-  const derived = deriveTitle(input.statement);
-  const title = input.title?.trim() ?? derived.title;
+  const title = input.title?.trim() ?? deriveTitle(input.statement);
   const long = titleLongWarning(to, title);
   if (long !== undefined) notes.push(long);
-  else if (input.title === undefined && derived.shortened)
-    notes.push(
-      `The title of ${to} is the statement shortened to "${derived.title}". If that does not name the rule, send title with this call.`,
-    );
   let newRequirement: UpsertInput = {
     type: "req",
     id: to,

@@ -1,5 +1,5 @@
 ---
-title: Every hook usage record must set its interface to hook
+title: Hook usage records whose interface is not hook = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records

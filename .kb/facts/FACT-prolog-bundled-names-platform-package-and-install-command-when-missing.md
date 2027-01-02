@@ -1,5 +1,5 @@
 ---
-title: Kibi must fail with the detected platform, the covering platform package, and the operating-system install command when no usable SWI-Prolog is found
+title: Names Platform Package And Install Command When Missing = true
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime

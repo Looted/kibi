@@ -5,10 +5,10 @@ subject_key: kibi.write.overlap_hints
 property_key: closest_requirements_listed
 operator: eq
 value_type: bool
-title: A requirement write lists the closest current requirements
+title: A new requirement lists the closest current requirements
 value_bool: true
-claim_key: CLAIM-DFAFA2E6297296AF
-claim_text: A requirement write must list up to three current requirements that search puts closest to its statement
+claim_key: CLAIM-95C8C774D4F6F1CF
+claim_text: A write that creates a requirement must list up to three current requirements closest to its statement or say the list was skipped for time
 text_ref: REQ-requirement-write-list-up-three-current
 origin:
   kind: agent

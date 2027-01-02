@@ -1,5 +1,5 @@
 ---
-title: In an Objective-C file, Kibi must report a class once for its @interface, class extension and @implementation, a category as Class(Category), a protocol as protocol.Name, a method by its whole selector (with + or - where its class has both), and a property and its getter as one symbol
+title: Objective-C declarations are named once = true
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

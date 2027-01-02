@@ -1,5 +1,5 @@
 ---
-title: Kibi must reject a swipl on PATH older than version 9.0
+title: Rejects Path Swipl Older Than 9 = true
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.swipl_version

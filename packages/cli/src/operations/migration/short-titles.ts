@@ -72,7 +72,7 @@ export function planShortTitles(workspaceRoot: string): RetitlePlan {
       }
       const title = words(data.title);
       const needed =
-        type === "req" ? isCutTitle(title) : isKeyShapedFactTitle(title);
+        type === "req" ? isCutTitle(title) : isKeyShapedFactTitle(title, data);
       if (!needed) continue;
       const skip = (reason: string) =>
         skipped.push({ path: file.relativePath, reason });
@@ -81,13 +81,9 @@ export function planShortTitles(workspaceRoot: string): RetitlePlan {
           ? words(data.semantic_text) ||
             requirementSemanticText(slice.suffix.replace(/^---.*\n?/, ""))
           : words(data.claim_text);
-      const next = deriveTitle(statement).title;
+      const next = deriveTitle(statement);
       if (next === "") {
         skip("it holds no text to take a title from");
-        continue;
-      }
-      if (type === "fact" && isKeyShapedFactTitle(next)) {
-        skip("its claim text also reads as a key and a value");
         continue;
       }
       const content = withTopLevelField(file.content, "title", next);

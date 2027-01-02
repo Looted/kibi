@@ -1,5 +1,5 @@
 ---
-title: 'The OpenCode Kibi Plugin must provide proactive, contextual guidance based on host-side file lifecycle events (create, edit, delete) and established E2E evidence'
+title: 'Property: guidance_source_policy(opencode.kibi_plugin) = file_lifecycle_events_plus_e2e_evidence'
 status: archived
 tags:
   - lane:strict

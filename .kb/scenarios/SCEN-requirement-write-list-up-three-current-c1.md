@@ -8,4 +8,4 @@ origin:
 id: SCEN-requirement-write-list-up-three-current-c1
 type: scenario
 ---
-Given a current requirement, when a requirement close to it is written, then the result names the existing one.
+Given a current requirement, when a requirement close to it is newly written, then the result names the existing one, or says the list was skipped for time.

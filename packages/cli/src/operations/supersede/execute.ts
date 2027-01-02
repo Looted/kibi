@@ -26,6 +26,8 @@ import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { quotable } from "../../public/operations/secret-echo.js";
 import type { OperationResult } from "../../public/operations/types.js";
+import { similarWarnings } from "../mutation/quality-warnings.js";
+import { similarRequirementIds } from "../mutation/similar-requirements.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
 import { normalizeSupersedeInput } from "./input.js";
 import {
@@ -48,6 +50,8 @@ export type SupersedePayload = {
   readonly written: boolean;
   readonly skippedEffects?: readonly string[];
   readonly applied?: Readonly<Record<string, unknown>>;
+  /** What to check about the applied replacement; never a refusal. */
+  readonly warnings?: readonly string[];
   readonly nextActions: readonly Readonly<Record<string, unknown>>[];
 };
 
@@ -73,6 +77,27 @@ export async function compileAfterSymbolRepoint(
     (error: unknown) =>
       error instanceof Error ? error.message : String(error),
   );
+}
+
+/**
+ * The current requirements the replacement may repeat. It advises a write that
+ * is already applied, so a failed read leaves the list out.
+ */
+async function similarToReplacement(
+  input: SupersedeInput,
+  context: OperationContext,
+): Promise<string[]> {
+  if (context.prolog === undefined) return [];
+  return similarWarnings(
+    {
+      id: input.to,
+      prolog: context.prolog,
+      relationships: [{ type: "supersedes", to: input.from }],
+      similar: (statement) =>
+        similarRequirementIds(statement, context.workspaceRoot),
+    },
+    input.statement,
+  ).catch((): string[] => []);
 }
 
 /**
@@ -166,11 +191,13 @@ async function supersede(
     Record<string, unknown>
   >;
   const placementFailure = await compileAfterSymbolRepoint(plan, context);
+  const warnings = await similarToReplacement(input, context);
   const payload: SupersedePayload = {
     outcome: "plan_applied",
     ...base,
     written: true,
     applied: result,
+    ...(warnings.length === 0 ? {} : { warnings }),
     nextActions: [
       ...(placementFailure === undefined
         ? []

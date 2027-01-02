@@ -1,5 +1,5 @@
 ---
-title: In C, C++ and C# files, Kibi must report unions, type aliases, typedef names, concepts, conversion functions, out-of-line and specialized types and functions, and C# enums, operators, conversions, indexers, delegates and events, and must keep the locator of a declaration it already reported
+title: C, C++ and C# left-out declarations reported = true
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

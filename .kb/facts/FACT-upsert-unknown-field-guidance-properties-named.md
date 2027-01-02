@@ -1,5 +1,5 @@
 ---
-title: The upsert validation error must name every unknown entity property
+title: Unknown entity properties the upsert error does not name = 0
 status: active
 text_ref: REQ-upsert-unknown-field-guidance
 tags:

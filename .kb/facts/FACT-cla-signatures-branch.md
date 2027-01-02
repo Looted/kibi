@@ -1,5 +1,5 @@
 ---
-title: The CLA workflow must store signatures on the cla-signatures branch, not on develop or master
+title: Stores Signatures On The cla-signatures Branch = true
 status: active
 text_ref: .github/workflows/cla.yml
 tags:

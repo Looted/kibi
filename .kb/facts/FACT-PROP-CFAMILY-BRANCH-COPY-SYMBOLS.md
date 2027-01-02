@@ -1,5 +1,5 @@
 ---
-title: 'In a C, C++ or C# file, Kibi must report declarations of one kind and locator in different branches of one #if as one symbol when no other declaration has that locator, except in a C or C++ file with a ??= that starts a line or a ??/ that ends one'
+title: 'Extra symbols for one locator declared in different branches of one #if in a C, C++ or C# file = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

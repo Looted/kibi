@@ -1,5 +1,5 @@
 ---
-title: raised_by_linked_leading_card = true
+title: shown among the three leading cards must raise a low confidence label to weak, one shown first must raise a weak label to governing when the no-rule probability is below 0.5
 status: active
 fact_kind: property_value
 subject_key: kibi.search.confidence_label

@@ -1,5 +1,5 @@
 ---
-title: The configuration check must reject malformed source metadata
+title: Spike config rejects malformed source metadata = true
 status: active
 text_ref: scripts/swipl-spike.py
 fact_kind: property_value

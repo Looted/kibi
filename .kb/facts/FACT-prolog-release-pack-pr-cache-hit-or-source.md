@@ -1,5 +1,5 @@
 ---
-title: A pull-request run of the release dry-run must restore a per-target SWI-Prolog archive when its cache key matches and must build that target from source when the key misses
+title: Pull Request Hit Restores And Miss Builds = true
 status: active
 text_ref: .github/workflows/swipl-build.yml
 tags:

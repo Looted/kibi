@@ -1,5 +1,5 @@
 ---
-title: 'For repository bootstrap, agent-facing guidance must route to the canonical kibi-bootstrap skill and kb_plan_bootstrap plan/apply contract'
+title: 'Property: bootstrap_guidance_routing(opencode.kibi_plugin.v1) = canonical_kibi_bootstrap_skill_and_kb_plan_bootstrap'
 status: active
 tags:
   - lane:strict

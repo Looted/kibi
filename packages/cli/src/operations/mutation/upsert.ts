@@ -19,7 +19,6 @@ import {
 import { readManifestWithCoordinateOverlay } from "../../extractors/manifest.js";
 import { extractManifestSymbolRecords } from "../../extractors/manifest.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
-import { executeSearch } from "../../public/operations/discovery-executors.js";
 import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
@@ -113,6 +112,7 @@ import {
   siblingRequirements,
   siblingStepsText,
 } from "./sibling-requirements.js";
+import { similarRequirementIds } from "./similar-requirements.js";
 import {
   readFileTimes,
   restoreFileTimes,
@@ -935,6 +935,11 @@ export type UpsertExecutionOptions = Readonly<{
    * transaction.
    */
   readonly deferCompiledCommit?: boolean;
+  /**
+   * False where one call writes many records (kb_apply_plan), so no step
+   * searches for the requirements a new one may repeat.
+   */
+  readonly similarRules?: boolean;
 }>;
 
 /**
@@ -1019,23 +1024,6 @@ export function refusedDryRun(
       skippedEffects: ["kb-write", "workspace-write"],
     } as unknown as UpsertPayload,
   };
-}
-
-/**
- * The requirements kb_search puts closest to a statement, best first. More
- * than are shown, since the write itself and replaced rules are left out.
- */
-async function similarRequirements(
-  statement: string,
-  context: OperationContext,
-): Promise<string[]> {
-  const found = await executeSearch(
-    { query: statement, type: "req", limit: 8, answer: false },
-    context,
-  );
-  return (found.structuredContent?.results ?? []).map((row) =>
-    String((row as { entity?: { id?: unknown } }).entity?.id ?? ""),
-  );
 }
 
 export async function executeUpsert(
@@ -1663,7 +1651,11 @@ export async function executeUpsert(
       body: input.document?.body,
       relationships: input.relationships ?? [],
       prolog: requireProlog(context),
-      similar: (statement) => similarRequirements(statement, context),
+      similar:
+        options.similarRules === false
+          ? undefined
+          : (statement) =>
+              similarRequirementIds(statement, context.workspaceRoot),
     });
     // What the requirement rests on: carried over, left out, or recorded only
     // in its reason. Also in nextActions, for clients that drop warnings.

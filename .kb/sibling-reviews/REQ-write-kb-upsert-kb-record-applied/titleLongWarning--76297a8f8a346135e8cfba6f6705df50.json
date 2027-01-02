@@ -3,10 +3,9 @@
   "requirementId": "REQ-write-kb-upsert-kb-record-applied",
   "sourceFile": "packages/cli/src/operations/mutation/quality-warnings.ts",
   "symbol": "titleLongWarning",
-  "verdict": "holds",
-  "testId": "TEST-kibi-write-quality-warnings",
-  "note": "It only returns advice text, so the write it is about is still applied.",
-  "statementHash": "sha256:c48096032799395ec67c302154b75fe482f2b755e840bdb46ebd27037adb9321",
+  "verdict": "not_applicable",
+  "note": "This only words the length warning; cut titles, key-shaped fact titles and bundled rules are judged elsewhere.",
+  "statementHash": "sha256:d24de038353bebd2ea636f9e4da4fc3b028ba69a63cf572cf9f749932cf0f1f3",
   "codeHash": "sha256:63b5858410cc77e7acf3b77442440c89c5a2bae562f336c4e6f74aa1af0ca1d8",
-  "recordedAt": "2027-01-01T17:14:34.503Z"
+  "recordedAt": "2027-01-02T01:10:18.006Z"
 }

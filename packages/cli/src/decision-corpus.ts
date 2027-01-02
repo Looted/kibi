@@ -28,7 +28,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { parseYaml as parseYaml } from "./utils/yaml-frontmatter.js";
+import { parseYaml } from "./utils/yaml-frontmatter.js";
 
 import { runtimeDirectory } from "./engine.js";
 
@@ -329,6 +329,20 @@ function writeCache(file: string, entries: Map<string, CacheEntry>): void {
 
 const loaded = new Map<string, DecisionCorpus>();
 
+/** A read that was given a time to finish by and did not. */
+export class SearchDeadlineError extends Error {
+  constructor() {
+    super("the search ran out of time");
+    this.name = "SearchDeadlineError";
+  }
+}
+
+/** Throws once `deadline`, a Date.now() value, has passed. */
+export function assertWithinDeadline(deadline: number | undefined): void {
+  if (deadline !== undefined && Date.now() >= deadline)
+    throw new SearchDeadlineError();
+}
+
 /**
  * Every entity and relationship of `<workspaceRoot>/.kb`. An entity file whose
  * front matter does not parse still contributes its readable fields and body
@@ -336,7 +350,10 @@ const loaded = new Map<string, DecisionCorpus>();
  * it); a file that cannot be read, or a shard that does not parse,
  * contributes nothing and search answers from the rest.
  */
-export function loadDecisionCorpus(workspaceRoot: string): DecisionCorpus {
+export function loadDecisionCorpus(
+  workspaceRoot: string,
+  deadline?: number,
+): DecisionCorpus {
   const files = listFiles(workspaceRoot);
   const stamps = files.map((file) => {
     try {
@@ -370,6 +387,7 @@ export function loadDecisionCorpus(workspaceRoot: string): DecisionCorpus {
   const entities: CorpusEntity[] = [];
   const edges: CorpusEdge[] = [];
   files.forEach((file, index) => {
+    assertWithinDeadline(deadline);
     const stamp = stamps[index] as string;
     let entry = cached.get(file.relative);
     if (entry === undefined || entry.stamp !== stamp) {

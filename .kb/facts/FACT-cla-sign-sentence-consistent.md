@@ -1,5 +1,5 @@
 ---
-title: The CLA sign sentence must be the same in the CLA workflow, CONTRIBUTING.md and CLA.md
+title: Sign Sentence Same In Workflow, CONTRIBUTING.md And CLA.md = true
 status: active
 text_ref: .github/workflows/cla.yml
 tags:

@@ -16,18 +16,16 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { effectiveFirmness } from "../../decision-firmness.js";
 import { requirementSemanticText } from "../../extractors/markdown.js";
 import { parseAtomList, toPrologAtom } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import {
   MAX_TITLE,
-  countSentences,
-  deriveTitle,
   isCutTitle,
   isKeyShapedFactTitle,
 } from "../../utils/derive-title.js";
+import { countSentences } from "../../utils/first-sentence.js";
 
 /**
  * Warnings about knowledge Kibi accepts but that reads badly later. Each
@@ -51,7 +49,10 @@ const SIMILAR_SHOWN = 3;
 const GATHERING_TAGS = new Set(["umbrella", "epic"]);
 
 /** Finds the ids of the requirements closest to a statement, best first. */
-export type SimilarSearch = (statement: string) => Promise<readonly string[]>;
+/** The ids closest to a statement, or null when the search ran out of time. */
+export type SimilarSearch = (
+  statement: string,
+) => Promise<readonly string[] | null>;
 
 export type QualityWarningInput = Readonly<{
   type: string;
@@ -65,7 +66,8 @@ export type QualityWarningInput = Readonly<{
   /** The relationships this write sends. */
   relationships: readonly Link[];
   prolog: Pick<PrologPort, "query">;
-  similar: SimilarSearch;
+  /** Searches for the requirements a new one may repeat; left out, none. */
+  similar?: SimilarSearch | undefined;
 }>;
 
 function text(value: unknown): string {
@@ -109,24 +111,13 @@ function titleWarnings(
     return [
       `title-cut: the title of ${input.id} is cut off ("${title}"). Give it a short title that is a whole phrase.`,
     ];
-  if (input.type === "fact" && isKeyShapedFactTitle(title))
+  if (input.type === "fact" && isKeyShapedFactTitle(title, input.after))
     return [
       `fact-title-key-shaped: the title of ${input.id} ("${title}") names a key or a clause number. Write the title from what the fact claims, in words.`,
     ];
   if (input.type !== "req") return [];
   const long = titleLongWarning(input.id, title);
-  if (long !== undefined) return [long];
-  const derived = deriveTitle(statement);
-  // A firm rule's title changes only on the person's words, so there is no
-  // step to suggest for one.
-  return derived.shortened &&
-    title === derived.title &&
-    effectiveFirmness("req", input.after.firmness, input.after.origin) !==
-      "firm"
-    ? [
-        `title-shortened: the title of ${input.id} is its statement shortened to "${title}". If that does not name the rule, send a short title: kb_upsert with properties.title.`,
-      ]
-    : [];
+  return long === undefined ? [] : [long];
 }
 
 function bundledWarnings(id: string, entity: Entity, statement: string) {
@@ -173,8 +164,17 @@ async function sharedProofWarnings(
   return warnings;
 }
 
-async function similarWarnings(
-  input: QualityWarningInput,
+/**
+ * The current requirements closest to a new one's statement, as one warning,
+ * or the warning that the search was left out for time.
+ */
+export async function similarWarnings(
+  input: Readonly<{
+    id: string;
+    prolog: Pick<PrologPort, "query">;
+    relationships: readonly Readonly<Record<string, unknown>>[];
+    similar: SimilarSearch;
+  }>,
   statement: string,
 ): Promise<string[]> {
   const superseded = new Set(
@@ -182,9 +182,12 @@ async function similarWarnings(
       .filter((link) => link.type === "supersedes")
       .map((link) => String(link.to)),
   );
-  const found = (await input.similar(statement)).filter(
-    (id) => id !== input.id && !superseded.has(id),
-  );
+  const ranked = await input.similar(statement);
+  if (ranked === null)
+    return [
+      `similar-requirements: skipped for time, so ${input.id} was not compared with the requirements already recorded. Run kb_search with its statement to see them.`,
+    ];
+  const found = ranked.filter((id) => id !== input.id && !superseded.has(id));
   if (found.length === 0) return [];
   const current = await input.prolog.query(
     `findall(R, (member(R, [${found.map(toPrologAtom).join(",")}]), kb:current_req(R)), Rs)`,
@@ -224,6 +227,10 @@ export async function qualityWarnings(
     ...titleWarnings(input, statement),
     ...(restated ? bundledWarnings(input.id, input.after, statement) : []),
     ...(await soft(sharedProofWarnings(input))),
-    ...(restated ? await soft(similarWarnings(input, statement)) : []),
+    ...(input.before === undefined && restated && input.similar
+      ? await soft(
+          similarWarnings({ ...input, similar: input.similar }, statement),
+        )
+      : []),
   ];
 }

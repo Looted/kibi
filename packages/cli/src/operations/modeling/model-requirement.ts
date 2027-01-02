@@ -13,10 +13,12 @@ import {
   providersNotRun,
 } from "../../plugins/provider-consultation.js";
 import {
+  type HeldFact,
   type StrictWriteSet,
-  buildStableRequirementIds,
   buildStrictWriteSet,
+  claimIds,
 } from "../../public/check-types.js";
+import { readAuthoredEntity } from "../../public/operations/entity-context.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { deriveTitle } from "../../utils/derive-title.js";
 import { firstSentence } from "../../utils/first-sentence.js";
@@ -170,6 +172,17 @@ async function alignmentNotRun(
  * The statement the authored requirement at `id` states: undefined without a
  * file, "" for a file that does not parse, which still holds its id.
  */
+/** Reads the authored facts of the workspace, to keep the ids they hold. */
+function heldFacts(workspaceRoot: string): HeldFact {
+  return (id) => {
+    const relative = factSourcePath(id);
+    const file = path.join(workspaceRoot, relative);
+    if (!existsSync(file)) return undefined;
+    const entity = readAuthoredEntity(readFileSync(file, "utf8"), relative);
+    return entity === null ? undefined : { ...entity.data, body: entity.body };
+  };
+}
+
 function authoredStatement(
   workspaceRoot: string,
   id: string,
@@ -208,7 +221,7 @@ async function derivedRequirementId(
   const taken = context?.prolog
     ? RECORD_DEPS.exists({ ...context, workspaceRoot })
     : undefined;
-  return freeRecordId(deriveTitle(statement).title, async (id) => {
+  return freeRecordId(deriveTitle(statement), async (id) => {
     const stated = authoredStatement(workspaceRoot, id);
     if (stated !== undefined) return statementKey(stated) !== key;
     return taken !== undefined && (await taken(id));
@@ -273,11 +286,13 @@ async function applyVocabularyAlignment(
   extracted: ExtractedClaim,
   claimKey: string,
   requirementId: string | undefined,
+  heldFact: HeldFact,
 ): Promise<AlignedWriteSet> {
   // rationale: buildStrictWriteSet reads an undefined requirementId as absent.
   // Stryker disable next-line ConditionalExpression
   const target = requirementId === undefined ? {} : { requirementId };
   const initial = buildStrictWriteSet({
+    heldFact,
     claim: extracted.claim,
     statement: extracted.statement,
     ...target,
@@ -335,6 +350,7 @@ async function applyVocabularyAlignment(
           ? outcome.property.propertyKey
           : extracted.claim.propertyKey;
       const rebuilt = buildStrictWriteSet({
+        heldFact,
         claim: {
           ...extracted.claim,
           subjectKey: subject.subjectKey,
@@ -574,6 +590,7 @@ async function logicModelResult(
     normalizeOptionalString(args.requirementId),
   );
   const fallbackWriteSet = buildStrictWriteSet({
+    heldFact: heldFacts(workspaceRoot),
     claim: extracted.claim,
     statement: extracted.statement,
   });
@@ -677,6 +694,7 @@ async function unresolvedConditionalResult(
     normalizeOptionalString(args.requirementId),
   );
   const writeSet = buildStrictWriteSet({
+    heldFact: heldFacts(workspaceRoot),
     claim: extracted.claim,
     statement: extracted.statement,
   });
@@ -848,13 +866,15 @@ export async function handleKbModelRequirement(
       context,
       workspaceRoot,
       extracted.statement,
-      buildStableRequirementIds(extracted.claim).reqId,
+      claimIds(extracted.claim, extracted.statement, heldFacts(workspaceRoot))
+        .reqId,
     ));
   const aligned = await applyVocabularyAlignment(
     context,
     extracted,
     claimKey,
     targetRequirementId,
+    heldFacts(workspaceRoot),
   );
   const writeSet = aligned.writeSet;
   const logicClaims = Array.from(

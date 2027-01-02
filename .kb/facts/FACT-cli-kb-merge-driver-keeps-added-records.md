@@ -1,5 +1,5 @@
 ---
-title: Kibi merge-driver must keep every record that either side of a merge added to the symbols manifest or a relationship shard
+title: Records added on either side that the merge drops = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.kb_merge_driver

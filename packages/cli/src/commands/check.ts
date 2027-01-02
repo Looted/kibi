@@ -1610,6 +1610,13 @@ export async function checkCommand(
         const titleFindings = stagedTitleViolations({
           stagedFiles: markdownFiles,
           readBase: readStagedBase,
+          superseded: new Set(
+            snapshotEntities.flatMap((result) =>
+              result.relationships
+                .filter((link) => link.type === "supersedes")
+                .map((link) => link.to),
+            ),
+          ),
         });
         if (titleFindings.length > 0) {
           printSnapshotResult({

@@ -23,14 +23,12 @@ const ABBREVIATION = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx)\.$/i;
 const NEXT_SENTENCE = /^\s+["'(“]?\p{Lu}/u;
 
 /**
- * The first sentence of prose, used to title a requirement. A sentence ends
- * at `.`, `!` or `?` followed by whitespace and an uppercase letter, or at
- * the end of the text, so the dot in a path (`src/match.c`), a dotted name
- * (`console.log`, `exec.Command`), a version (`v1.2`), an abbreviation or
- * backticks never cuts it. A closing dot is dropped.
+ * The positions of prose where a sentence ends: at `.`, `!` or `?` followed by
+ * whitespace and an uppercase letter, or at the end of the text, so the dot in
+ * a path (`src/match.c`), a dotted name (`console.log`, `exec.Command`), a
+ * version (`v1.2`), an abbreviation or backticks never ends one.
  */
-export function firstSentence(text: string): string {
-  const value = text.trim();
+function* sentenceEnds(value: string): Generator<number> {
   let quoted = false;
   for (const match of value.matchAll(/[`.!?]/g)) {
     const index = match.index;
@@ -42,10 +40,31 @@ export function firstSentence(text: string): string {
     // `value` is trimmed, so the rest is either empty or starts a word.
     const rest = value.slice(index + 1);
     if (rest !== "" && !NEXT_SENTENCE.test(rest)) continue;
-    const sentence = value.slice(0, index + 1);
     // Only a sentence ending in `.` can match ABBREVIATION.
-    if (ABBREVIATION.test(sentence)) continue;
-    return sentence.replace(/\.+$/, "").trim();
+    if (ABBREVIATION.test(value.slice(0, index + 1))) continue;
+    yield index;
   }
-  return value;
+}
+
+/**
+ * The first sentence of prose, used to title a requirement. A closing dot is
+ * dropped.
+ */
+export function firstSentence(text: string): string {
+  const value = text.trim();
+  const [end] = sentenceEnds(value);
+  return end === undefined
+    ? value
+    : value
+        .slice(0, end + 1)
+        .replace(/\.+$/, "")
+        .trim();
+}
+
+/** How many sentences prose has; a trailing part without a stop counts. */
+export function countSentences(text: string): number {
+  const value = text.replace(/\s+/g, " ").trim();
+  const ends = [...sentenceEnds(value)];
+  const rest = value.slice((ends.at(-1) ?? -1) + 1).trim();
+  return rest === "" ? ends.length : ends.length + 1;
 }

@@ -149,7 +149,7 @@ export function statementKey(statement: string): string {
 
 /** The title a requirement gets from its statement (see deriveTitle). */
 export function recordTitle(statement: string): string {
-  return deriveTitle(statement).title;
+  return deriveTitle(statement);
 }
 
 /**

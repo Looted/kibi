@@ -1,5 +1,5 @@
 ---
-title: 'A kb_check impact diagnostic must quote a requirement statement once, in its evidence, and must not repeat it in its message'
+title: 'Check requirement statements: statement quotes in an impact diagnostic message = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.check_requirement_statements

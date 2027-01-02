@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged title findings and the assumption rollback lookup are added checks; rules, rule selection, staged focus and non-zero exit with violations are unchanged.",
+  "note": "The staged title check now receives the ids a supersedes link replaces, so a retired decision is not guarded. Rules still run, restrict to chosen rules or staged changes, and a finding still exits non-zero with its message.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:c3aa5aa330254ed0302ffd893145d88cdbbeafb7641e7e0e0dd02818601c5c1c",
+  "codeHash": "sha256:27f8a52ced674c65035d62504a866eb6a2b90b1278ba9ab959ee5c5c1579d8cc",
   "importsHash": "sha256:c10ff714a671dc5287a7621a2c0a809de91288ef1f720a614c58e8cb03b4a37a",
   "startLine": 1086,
-  "endLine": 2513,
-  "codeLines": 1332,
-  "recordedAt": "2027-01-01T20:57:05.943Z"
+  "endLine": 2520,
+  "codeLines": 1339,
+  "recordedAt": "2027-01-02T01:10:24.760Z"
 }

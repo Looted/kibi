@@ -1,5 +1,5 @@
 ---
-title: For the scripts coverage shard, the runner must list every recursively discovered scripts/tests path matching the test/spec filename pattern
+title: Scripts shard enumerates matching script tests = true
 status: active
 fact_kind: property_value
 subject_key: kibi.testing.scripts_coverage_shard

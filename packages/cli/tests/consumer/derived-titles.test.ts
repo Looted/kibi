@@ -6,8 +6,8 @@ import {
 } from "./workspace.js";
 
 /**
- * The titles and ids Kibi derives, through the built CLI: a title is a whole
- * phrase of the statement, never cut with an ellipsis, and a modeled
+ * The titles and ids Kibi derives, through the built CLI: a title is the
+ * statement's first sentence, never cut or shortened, and a modeled
  * requirement is named from its words.
  */
 
@@ -20,8 +20,7 @@ afterEach(() => {
 
 const LONG =
   "The export job must write one report file for each tenant of the workspace, which the nightly run then uploads to the shared archive.";
-const SHORT =
-  "The export job must write one report file for each tenant of the workspace";
+const WHOLE = LONG.slice(0, -1);
 
 function data(ws: ConsumerWorkspace, operation: string, input: Json): Json {
   const result = ws.json([operation], input) as {
@@ -36,7 +35,7 @@ function data(ws: ConsumerWorkspace, operation: string, input: Json): Json {
 }
 
 describe("derived titles and ids", () => {
-  test("a long statement is titled with a whole phrase by record and supersede", () => {
+  test("a long statement is titled with its whole first sentence by record and supersede", () => {
     const ws = createConsumerWorkspace("kibi-titles-");
     workspace = ws;
     ws.write("src/export.ts", "export function exportReport(): void {}\n");
@@ -55,7 +54,7 @@ describe("derived titles and ids", () => {
         (data(ws, "query", { type: "req", id: entity }).entities as Json[])[0]
           ?.title,
       );
-    expect(titleOf(id)).toBe(SHORT);
+    expect(titleOf(id)).toBe(WHOLE);
     const input = {
       from: id,
       to: "REQ-export-report-per-tenant",
@@ -68,7 +67,9 @@ describe("derived titles and ids", () => {
       ...input,
       approvedPlanHash: preview.planHash,
     });
-    expect(titleOf("REQ-export-report-per-tenant")).toBe(SHORT);
+    expect(titleOf("REQ-export-report-per-tenant")).toBe(
+      WHOLE.replace("nightly", "weekly"),
+    );
   }, 300_000);
 
   test("kb_record takes the title the caller passes and names the id from it", () => {

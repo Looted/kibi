@@ -79,7 +79,7 @@ describe("title warnings", () => {
   });
 
   test("warns on a fact title that names a key or a clause", async () => {
-    for (const title of ["Max Age = 7", "Retention clause 2"])
+    for (const title of ["max_age = 7", "Retention clause 2"])
       expect(
         kinds(await warn({ type: "fact", id: "FACT-a", after: { title } })),
       ).toEqual(["fact-title-key-shaped"]);
@@ -89,35 +89,24 @@ describe("title warnings", () => {
         after: { title: "Orders are kept a week" },
       }),
     ).toEqual([]);
+    // A fact's own key spelled as words is a key too.
     expect(
-      await warn({ type: "adr", after: { title: "Max Age = 7" } }),
-    ).toEqual([]);
-  });
-
-  test("asks for a title when a default rule's was shortened, never for a firm one's", async () => {
-    const statement = `Keys must rotate yearly, ${"and be kept safe ".repeat(8)}always.`;
-    const title = "Keys must rotate yearly";
-    const long = `The key service must rotate every signing key of the workspace once a year, so ${"z".repeat(60)}.`;
-    const short =
-      "The key service must rotate every signing key of the workspace once a year";
-    const got = await warn({
-      after: { title: short, semantic_text: long, firmness: "default" },
-    });
-    expect(kinds(got)).toEqual(["title-shortened"]);
-    expect(got[0]).toContain("kb_upsert with properties.title");
+      kinds(
+        await warn({
+          type: "fact",
+          after: { title: "Max Age = 7", property_key: "max_age" },
+        }),
+      ),
+    ).toEqual(["fact-title-key-shaped"]);
     expect(
       await warn({
-        after: {
-          title: short,
-          semantic_text: long,
-          firmness: "firm",
-          origin: { kind: "human", ref: "rotate them" },
-        },
+        type: "fact",
+        after: { title: "Max Age = 7", claim_text: "Max Age = 7." },
       }),
     ).toEqual([]);
     expect(
-      kinds(await warn({ after: { title, semantic_text: statement } })),
-    ).not.toContain("title-shortened");
+      await warn({ type: "adr", after: { title: "max_age = 7" } }),
+    ).toEqual([]);
   });
 });
 
@@ -281,5 +270,25 @@ describe("similar requirements", () => {
         },
       }),
     ).toEqual([]);
+  });
+
+  test("compares only a new requirement, never a restated one", async () => {
+    let asked = 0;
+    const similar = async () => {
+      asked += 1;
+      return ["REQ-1"];
+    };
+    const before = { title: "Keys rotate", semantic_text: "Keys may rotate." };
+    await warn({ similar, before });
+    expect(asked).toBe(0);
+    await warn({ similar });
+    expect(asked).toBe(1);
+    expect(await warn({ similar: undefined })).toEqual([]);
+  });
+
+  test("says the list was left out for time and names kb_search", async () => {
+    expect(await warn({ similar: async () => null })).toEqual([
+      "similar-requirements: skipped for time, so REQ-a was not compared with the requirements already recorded. Run kb_search with its statement to see them.",
+    ]);
   });
 });

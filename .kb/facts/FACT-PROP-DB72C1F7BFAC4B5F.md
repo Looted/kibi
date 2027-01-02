@@ -1,5 +1,5 @@
 ---
-title: kibi-claude hooks must add at most one edit snippet per file per session and show each requirement in read and search rows at most once per session
+title: Max Knowledge Snippets Per File Per Session <= 1
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

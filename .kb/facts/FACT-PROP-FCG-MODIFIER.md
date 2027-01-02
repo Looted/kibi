@@ -1,5 +1,5 @@
 ---
-title: '**Modifier Pattern**: Lifecycle events are treated as modifiers layered on top of existing semantic risk classification, not as a standalone `RiskClass`'
+title: 'Property: lifecycle_modifier_pattern(opencode.kibi_plugin) = risk_modifiers_not_standalone_risk_class'
 status: archived
 tags:
   - lane:strict

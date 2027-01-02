@@ -182,3 +182,30 @@ describe("staged titles that say too little", () => {
     expect(violation?.message).toContain("run kibi migrate");
   });
 });
+
+describe("staged titles of retired firm decisions", () => {
+  const retired = (title: string, status = "deprecated") =>
+    doc(title).replace("status: open", `status: ${status}`);
+
+  test("lets a decision that was retired and stays retired be retitled", () => {
+    expect(judge(retired("Keys rotate"), retired("Other"))).toEqual([]);
+    expect(
+      stagedTitleViolations({
+        stagedFiles: [
+          { path: ".kb/requirements/REQ-a.md", content: doc("Other") },
+        ],
+        readBase: () => doc("Keys rotate"),
+        superseded: new Set(["REQ-a"]),
+      }),
+    ).toEqual([]);
+  });
+
+  test("still guards one the change retires or reopens", () => {
+    expect(judge(doc("Keys rotate"), retired("Other"))).toEqual([
+      "decision-firm-edited",
+    ]);
+    expect(judge(retired("Keys rotate"), doc("Other"))).toEqual([
+      "decision-firm-edited",
+    ]);
+  });
+});

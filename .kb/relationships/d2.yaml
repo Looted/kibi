@@ -790,3 +790,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ab949dbe3d12
+  - type: implements
+    from: SYM-decision-corpus-assert-within-deadline
+    to: REQ-requirement-write-list-up-three-current
+    created_at: 2027-01-02T01:16:27.822Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6df220ac6d5c
+  - type: covered_by
+    from: SYM-decision-corpus-assert-within-deadline
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-02T01:16:27.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07ac21c11069

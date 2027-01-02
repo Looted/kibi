@@ -1,5 +1,5 @@
 ---
-title: consults_only_chosen_provider = true
+title: A search rerank provider must be consulted only as the bundled plugin or a valid provider the project configured for kb_search
 status: active
 fact_kind: property_value
 subject_key: kibi.search.rerank

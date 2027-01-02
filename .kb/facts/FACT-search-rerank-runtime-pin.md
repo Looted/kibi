@@ -1,5 +1,5 @@
 ---
-title: unpacked_only_after_sha512 = true
+title: The search rerank plugin must unpack the ONNX runtime only from tarballs whose sha512 matches the pinned one
 status: active
 fact_kind: property_value
 subject_key: kibi.search_rerank.onnx_runtime

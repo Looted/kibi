@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-accept-own-retitle-firm-rule",
+  "sourceFile": "packages/cli/src/firm-decision-edit.ts",
+  "symbol": "isKibiRetitle",
+  "verdict": "keeps",
+  "note": "A cut title replaced by exactly the title derived from the unchanged statement, with nothing else changed, is still taken without approval; only the shape of deriveTitle's answer changed.",
+  "statementHash": "sha256:ee71160112b1b5907b610e6e084a345c211f6cd073e2980473b3fc44301b44c7",
+  "codeHash": "sha256:3a8d26bcff38a496c4079a5d532cc452c20e38fc08ccc751b1d33dff9a7a9628",
+  "importsHash": "sha256:cdc7c8831acdca743806a1b8015eef233416b51a8442d47fe4ebaf6410989e95",
+  "startLine": 176,
+  "endLine": 192,
+  "recordedAt": "2027-01-02T01:10:24.760Z"
+}

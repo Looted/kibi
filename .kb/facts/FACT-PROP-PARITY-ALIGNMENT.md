@@ -1,5 +1,5 @@
 ---
-title: 'The public operation surface stays aligned across MCP and the trusted project-local CLI'
+title: 'Property: surface_alignment_status(kibi.public_operation_surface) = maintained_across_peers'
 status: active
 tags:
   - lane:strict

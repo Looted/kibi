@@ -1,5 +1,5 @@
 ---
-title: Every hook usage record must preserve the host session identifier
+title: Hook usage records without the host session identifier = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records

@@ -1,5 +1,5 @@
 ---
-title: kb_record and supersede title a long statement with a whole rule
+title: kb_record and supersede title a long statement with its whole first sentence
 status: active
 expects: success
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-title-kibi-derives-statement-kb-record
 type: scenario
 ---
-Given a statement longer than a title, when kb_record writes it and kibi supersede replaces it, then each requirement is titled with the whole rule that stands before the explaining clause, or with the title the caller passes, trimmed.
+Given a statement longer than a title, when kb_record writes it and kibi supersede replaces it, then each requirement is titled with the whole first sentence, or with the title the caller passes, trimmed.

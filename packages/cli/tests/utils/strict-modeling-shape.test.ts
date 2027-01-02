@@ -6,6 +6,7 @@ import {
   type SemanticClaim,
   buildStableRequirementIds,
   buildStrictWriteSet,
+  claimIds,
   factSourcePath,
   isConventionalSubjectKey,
   modelRequirementClaims,
@@ -485,9 +486,10 @@ describe("modelRequirementClaims and fact paths", () => {
   });
 });
 
-describe("a shortened observation", () => {
+describe("an observation longer than its first sentence", () => {
   test("keeps the whole statement in the fact's body", () => {
-    const statement = `The export job must keep every report, which ${"the whole team reads ".repeat(6)}each week.`;
+    const statement =
+      "The export job must keep every report. The whole team reads them each week.";
     const low = (text: string) => {
       const set = buildStrictWriteSet({
         claim: claim({ confidence: 0.1 }),
@@ -504,5 +506,63 @@ describe("a shortened observation", () => {
     expect(
       "document" in (strictWriteSetToApplyPlan(low("Kept."))[0] ?? {}),
     ).toBe(false);
+  });
+});
+
+describe("the ids of a claim the knowledge base already holds", () => {
+  const value = claim({ operator: "eq", value: "application/json" });
+  const statement = "The endpoint must answer application/json.";
+  // The ids made from the readable token alone, as a fact written before holds.
+  const key = "docs-spec-md:auth.session:timeout:eq:application_json";
+  const earlier = id("FACT-PROP", `property:${key}`);
+  const held = (fact: Record<string, unknown>) => (asked: string) =>
+    asked === earlier ? fact : undefined;
+  const fact = {
+    subject_key: "auth.session",
+    property_key: "timeout",
+    operator: "eq",
+    value_type: "string",
+    value_string: "application/json",
+  };
+
+  test("are kept when the fact under the earlier id holds the same value", () => {
+    expect(claimIds(value, statement, held(fact)).propertyFactId).toBe(earlier);
+    const set = buildStrictWriteSet({
+      claim: value,
+      statement,
+      heldFact: held(fact),
+    });
+    expect(set.isStrict && set.propertyFact.id).toBe(earlier);
+    expect(set.isStrict && set.req.id).toBe(id("REQ-AUTO", `req:${key}`));
+  });
+
+  test("are new when none is held, or it holds another value", () => {
+    const minted = buildStableRequirementIds(value);
+    expect(minted.propertyFactId).not.toBe(earlier);
+    for (const heldFact of [
+      undefined,
+      held({ ...fact, value_string: "application_json" }),
+      () => undefined,
+    ])
+      expect(claimIds(value, statement, heldFact)).toEqual(minted);
+  });
+
+  test("keep an observation under the earlier id that states the same words", () => {
+    const observation = id("FACT-OBS", `observation:${key}`);
+    const words = (title: string) => (asked: string) =>
+      asked === observation ? { title } : undefined;
+    expect(claimIds(value, statement, words(statement)).observationFactId).toBe(
+      observation,
+    );
+    expect(
+      claimIds(value, statement, words("Something else.")).observationFactId,
+    ).not.toBe(observation);
+  });
+
+  test("are the same ids for a value the token tells apart", () => {
+    const plain = claim({ value: "abc" });
+    expect(claimIds(plain, statement, () => undefined)).toEqual(
+      buildStableRequirementIds(plain),
+    );
   });
 });

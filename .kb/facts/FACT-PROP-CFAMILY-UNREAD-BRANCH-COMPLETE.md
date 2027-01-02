@@ -1,5 +1,5 @@
 ---
-title: 'Kibi must report a C, C++ or C# file as partly analyzed when one of its #if branches parses in no reading'
+title: 'C, C++ and C# files with an unread #if branch reported as complete = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

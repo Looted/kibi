@@ -1,5 +1,5 @@
 ---
-title: The configuration check must report the pinned SWI-Prolog version, dependency versions, and required library list
+title: Spike config reports pinned dependencies and libraries = true
 status: active
 text_ref: scripts/swipl-spike.py
 fact_kind: property_value

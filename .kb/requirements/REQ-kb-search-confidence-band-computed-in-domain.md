@@ -1,5 +1,5 @@
 ---
-title: The kb_search confidence band must be computed from fitted band parameters and the scores that the…
+title: The kb_search confidence band must be computed from fitted band parameters and the scores that the searched knowledge base's own requirement titles get from requirements of other areas, or from a frozen prior while fewer than ten of those scores exist, and may then be raised by the code links of the leading cards
 status: open
 firmness: default
 required_evidence: tested

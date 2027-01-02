@@ -58,6 +58,8 @@ export interface StrictModelInput {
    * the claim.
    */
   requirementId?: string;
+  /** Reads a stored fact, so a claim already written keeps its ids. */
+  heldFact?: HeldFact | undefined;
 }
 
 type EntityProperties = Partial<
@@ -167,10 +169,16 @@ export function normalizePropertyKey(value: string): string {
 export function buildStableRequirementIds(
   claim: SemanticClaim,
 ): StableRequirementIds {
+  return stableIds(claim, normalizeStableValue(claim.value));
+}
+
+function stableIds(
+  claim: SemanticClaim,
+  normalizedValue: string,
+): StableRequirementIds {
   const normalizedSource = normalizeSourceKey(claim.source);
   const normalizedSubjectKey = normalizeSubjectKey(claim.subjectKey);
   const normalizedPropertyKey = normalizePropertyKey(claim.propertyKey);
-  const normalizedValue = normalizeStableValue(claim.value);
   const stableKey = [
     normalizedSource,
     normalizedSubjectKey,
@@ -192,10 +200,52 @@ export function buildStableRequirementIds(
   };
 }
 
+/** The stored front matter and body of a fact, by id; undefined when none. */
+export type HeldFact = (
+  factId: string,
+) => Readonly<Record<string, unknown>> | undefined;
+
+/**
+ * The ids of a claim in a knowledge base that may already hold it. A fact
+ * written when the id was made from the readable token alone keeps that id if
+ * it holds the same value, so modeling the claim again updates it; another
+ * value under that id gets the collision-safe one.
+ */
+export function claimIds(
+  claim: SemanticClaim,
+  statement: string,
+  heldFact?: HeldFact,
+): StableRequirementIds {
+  const minted = buildStableRequirementIds(claim);
+  if (heldFact === undefined) return minted;
+  const earlier = stableIds(claim, readableToken(claim.value));
+  if (earlier.stableKey === minted.stableKey) return minted;
+  const property = heldFact(earlier.propertyFactId);
+  if (property !== undefined) {
+    const holds = Object.entries({
+      subject_key: earlier.normalizedSubjectKey,
+      property_key: earlier.normalizedPropertyKey,
+      ...buildPropertyFactFields(claim),
+    }).every(
+      ([field, value]) =>
+        JSON.stringify(property[field]) === JSON.stringify(value),
+    );
+    if (holds) return earlier;
+  }
+  // An observation stores no typed value: its words say what it held.
+  const observation = heldFact(earlier.observationFactId);
+  const words = statement.trim();
+  return [observation?.title, observation?.body].some(
+    (text) => typeof text === "string" && text.trim() === words,
+  )
+    ? earlier
+    : minted;
+}
+
 export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
   const statement = normalizeStatement(input.statement);
   const confidence = normalizeConfidence(input.claim.confidence);
-  const minted = buildStableRequirementIds(input.claim);
+  const minted = claimIds(input.claim, statement, input.heldFact);
   const requirementId = input.requirementId?.trim();
   const ids = requirementId ? { ...minted, reqId: requirementId } : minted;
   const textRef = normalizeTextRef(input.claim.provenance, input.claim.source);
@@ -206,7 +256,7 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
   const sourcePaths = resolveEntitySourcePaths();
 
   if (confidence < STRICT_CONFIDENCE_THRESHOLD) {
-    const { title, shortened } = deriveTitle(statement);
+    const title = deriveTitle(statement);
     return {
       observationFact: {
         type: "fact",
@@ -230,8 +280,10 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
           property_key: ids.normalizedPropertyKey,
           canonical_key: ids.stableKey,
         },
-        // A shortened title does not hold the observation; the body does.
-        ...(shortened ? { body: `${statement}\n` } : {}),
+        // A first sentence does not hold a longer observation; the body does.
+        ...(title === statement.replace(/[.\s]+$/, "")
+          ? {}
+          : { body: `${statement}\n` }),
       },
       relationships: [],
       isStrict: false,
@@ -244,7 +296,7 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
     id: ids.reqId,
     properties: {
       id: ids.reqId,
-      title: deriveTitle(statement).title,
+      title: deriveTitle(statement),
       status: "open",
       source: buildEntitySourcePath(sourcePaths.requirements, ids.reqId),
       text_ref: textRef,
@@ -280,7 +332,7 @@ export function buildStrictWriteSet(input: StrictModelInput): StrictWriteSet {
     properties: {
       id: ids.propertyFactId,
       // The claim's own words, never "<key> = <value>".
-      title: deriveTitle(statement).title,
+      title: deriveTitle(statement),
       status: "active",
       source: buildEntitySourcePath(sourcePaths.facts, ids.propertyFactId),
       text_ref: textRef,
@@ -369,15 +421,10 @@ export function normalizeSourceKey(value: string): string {
 }
 
 /**
- * The value's part of a claim's stable key. Lowercasing and turning spaces and
- * underscores into one "_" is all an ordinary value needs. Any other character
- * is lost in that step ("a+b" and "a*b" both read "a_b", "^^" reads empty), so
- * such a value also carries a hash of what the token lost: the value with each
- * run of letters and digits written as "x". The letters stay out of the hash,
- * so a token never carries a hash of a password inside the value. "~" never
- * comes out of the normalization, so a hashed token cannot equal an ordinary one.
+ * A value as the lowercase token ids are made from. It does not tell every
+ * value apart: "a+b" and "a*b" both read "a_b", and "^^" reads empty.
  */
-function normalizeStableValue(
+function readableToken(
   value: string | number | boolean | readonly string[],
 ): string {
   if (typeof value === "number" || typeof value === "boolean")
@@ -392,15 +439,35 @@ function normalizeStableValue(
     .replace(/[^a-z0-9._-]/g, "_")
     .replace(/_+/g, "_")
     .replace(/^_|_$/g, "");
+  return normalized || "empty";
+}
 
+/**
+ * The value's part of a claim's stable key. Lowercasing and turning spaces and
+ * underscores into one "_" is all an ordinary value needs. Any other character
+ * is lost in that step ("a+b" and "a*b" both read "a_b", "^^" reads empty), so
+ * such a value also carries a hash of what the token lost: the value with each
+ * run of letters and digits written as "x". The letters stay out of the hash,
+ * so a token never carries a hash of a password inside the value. "~" never
+ * comes out of the normalization, so a hashed token cannot equal an ordinary one.
+ */
+function normalizeStableValue(
+  value: string | number | boolean | readonly string[],
+): string {
+  const normalized = readableToken(value);
+  if (typeof value === "number" || typeof value === "boolean")
+    return normalized;
+
+  const members =
+    typeof value === "string" ? [value] : [...new Set(value)].sort();
   const lossless = members.every((member) => /^[A-Za-z0-9._ -]*$/.test(member));
-  if (lossless && normalized) return normalized;
+  if (lossless && normalized !== "empty") return normalized;
 
   const lost = JSON.stringify(typeof value === "string" ? value : members)
     .replace(/[A-Za-z0-9]+/g, "x")
     .replace(/[ _]+/g, " ");
   const digest = createHash("sha256").update(lost).digest("hex");
-  return `${normalized || "empty"}~${digest.substring(0, 12)}`;
+  return `${normalized}~${digest.substring(0, 12)}`;
 }
 
 function normalizeStatement(statement: string): string {

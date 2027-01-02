@@ -1,5 +1,5 @@
 ---
-title: '**Scope**: Lifecycle reminders are only eligible in `root_active` or `hybrid_root_plus_vendored` postures'
+title: 'Property: reminder_scope_postures(opencode.kibi_plugin) = root_active_and_hybrid_root_plus_vendored'
 status: archived
 tags:
   - lane:strict

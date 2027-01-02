@@ -17,6 +17,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -384,5 +385,52 @@ describe("how the document is read", () => {
     const props = reqStep(await plan("REQ-esc")).properties;
     expect(props.title).toBe(TITLE);
     expect(props.status).toBe("open");
+  });
+});
+
+describe("modeling a claim again", () => {
+  const remodel = async () =>
+    (
+      await handleKbModelRequirement(
+        undefined,
+        {
+          text: "The endpoint must answer application/json.",
+          source: "docs/r.md",
+          subjectKey: "api.endpoint",
+          propertyKey: "content_type",
+          operator: "eq",
+          value: "application/json",
+        } as never,
+        dir,
+      )
+    ).applyPlan as Row[];
+  const propertyId = (steps: Row[]) =>
+    steps.find(
+      (step) => (step.properties as Row).fact_kind === "property_value",
+    )?.id as string;
+
+  test("keeps the ids of the fact an earlier formula wrote", async () => {
+    const key = "docs-r-md:api.endpoint:content_type:eq:application_json";
+    const earlier = `FACT-PROP-${createHash("sha256")
+      .update(`property:${key}`)
+      .digest("hex")
+      .substring(0, 16)
+      .toUpperCase()}`;
+    const fresh = propertyId(await remodel());
+    expect(fresh).not.toBe(earlier);
+    mkdirSync(path.join(dir, ".kb", "facts"), { recursive: true });
+    writeFileSync(
+      path.join(dir, ".kb", "facts", `${earlier}.md`),
+      frontMatter([
+        `id: ${earlier}`,
+        "fact_kind: property_value",
+        "subject_key: api.endpoint",
+        "property_key: content_type",
+        "operator: eq",
+        "value_type: string",
+        "value_string: application/json",
+      ]),
+    );
+    expect(propertyId(await remodel())).toBe(earlier);
   });
 });

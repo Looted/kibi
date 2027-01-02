@@ -1,5 +1,5 @@
 ---
-title: Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call
+title: Read, edit, search or Kibi call records without the prior Kibi use flag = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.telemetry.hook_usage_records

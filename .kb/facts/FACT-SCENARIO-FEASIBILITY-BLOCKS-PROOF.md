@@ -1,5 +1,5 @@
 ---
-title: The proof ladder must block each requirement specified by an infeasible scenario with the infeasible_scenario gap
+title: Requirements specified by an infeasible scenario that proof does not block = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.proof.requirement

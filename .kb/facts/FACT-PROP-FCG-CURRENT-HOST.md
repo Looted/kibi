@@ -1,5 +1,5 @@
 ---
-title: '**Current-Host Only**: Guidance is based on host-side event monitoring'
+title: 'Property: monitoring_scope(opencode.kibi_plugin) = host_side_events_only'
 status: archived
 tags:
   - lane:strict

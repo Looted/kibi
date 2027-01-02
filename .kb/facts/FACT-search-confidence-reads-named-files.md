@@ -1,5 +1,5 @@
 ---
-title: reads_links_of_named_files = true
+title: When a search names a file, a requirement implemented in that file
 status: active
 fact_kind: property_value
 subject_key: kibi.search.confidence_label

@@ -118,15 +118,13 @@ describe("kb_record title and id", () => {
     expect(recordTitle("v1.2 is the floor")).toBe("v1.2 is the floor");
   });
 
-  test("a title over the limit is shortened before a break, never at a word", () => {
-    const exact = "a".repeat(MAX_TITLE);
+  test("a long sentence is never shortened", () => {
     expect(MAX_TITLE).toBe(100);
-    expect(recordTitle(exact)).toBe(exact);
-    const rule = "Every signing key must be rotated each year";
-    expect(recordTitle(`${rule}; ${"word ".repeat(30)}end.`)).toBe(rule);
-    const whole = `${"word ".repeat(30)}end`;
-    expect(recordTitle(`${whole}.`)).toBe(whole);
-    expect(recordTitle(` ${"y".repeat(150)}`)).toBe("y".repeat(150));
+    for (const whole of [
+      `Every signing key must be rotated each year; ${"word ".repeat(30)}end`,
+      "y".repeat(150),
+    ])
+      expect(recordTitle(` ${whole}.`)).toBe(whole);
   });
 
   test("the id is REQ- and the first six words that are not filler", () => {

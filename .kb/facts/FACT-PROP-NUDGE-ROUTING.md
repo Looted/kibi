@@ -1,5 +1,5 @@
 ---
-title: 'The OpenCode plugin must route the agent to the canonical kibi-bootstrap skill and the kb_plan_bootstrap plan and apply contract for initial inference and seed'
+title: 'Property: routing_policy(opencode.plugin.onboarding_routing) = canonical_kibi_bootstrap_skill_and_plan_apply'
 status: active
 tags:
   - lane:strict

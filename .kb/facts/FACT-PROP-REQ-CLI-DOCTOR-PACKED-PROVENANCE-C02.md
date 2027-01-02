@@ -1,5 +1,5 @@
 ---
-title: The doctor must not emit the package-provenance-unresolved migration action when every probed Kibi package resolves to an installed manifest
+title: Package-provenance-unresolved actions when every probed package resolves = 0
 status: active
 tags:
   - strict-lane

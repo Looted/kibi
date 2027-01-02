@@ -1,5 +1,5 @@
 ---
-title: 'Every other result keeps the summary fields its own line does not already spell out'
+title: 'Search: results the answer does not quote that lack a summary field their line does not spell out = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search

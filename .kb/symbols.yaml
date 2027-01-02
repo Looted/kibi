@@ -80998,14 +80998,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T21:24:47.334Z
-  - id: SYM-derive-title-derived-title
-    title: DerivedTitle
-    status: active
-    sourceFile: packages/cli/src/utils/derive-title.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T21:24:55.335Z
   - id: SYM-quality-warnings-quality-warnings
     title: qualityWarnings
     sourceFile: packages/cli/src/operations/mutation/quality-warnings.ts
@@ -81014,19 +81006,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-31T21:52:51.309Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-write-quality-warnings
-      - type: implements
-        target: REQ-write-kb-upsert-kb-record-applied
-  - id: SYM-derive-title-count-sentences
-    title: countSentences
-    sourceFile: packages/cli/src/utils/derive-title.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T21:52:54.998Z
     relationships:
       - type: covered_by
         target: TEST-kibi-write-quality-warnings
@@ -81058,19 +81037,6 @@ symbols:
         target: TEST-kibi-write-quality-warnings
       - type: implements
         target: REQ-write-kb-upsert-kb-record-applied
-  - id: SYM-upsert-similar-requirements
-    title: similarRequirements
-    sourceFile: packages/cli/src/operations/mutation/upsert.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-31T21:53:49.386Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-write-quality-warnings
-      - type: implements
-        target: REQ-requirement-write-list-up-three-current
   - id: SYM-test-kibi-write-quality-warnings
     title: Write-time quality warnings consumer suite
     status: active
@@ -81934,3 +81900,155 @@ symbols:
         target: TEST-kibi-write-quality-warnings
       - type: implements
         target: REQ-write-gives-title-over-100-warned
+  - id: SYM-first-sentence-count-sentences
+    title: countSentences
+    status: active
+    sourceFile: packages/cli/src/utils/first-sentence.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:05:09.950Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-write-kb-upsert-kb-record-applied
+  - id: SYM-similar-requirements-similar-requirement-ids
+    title: similarRequirementIds
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/similar-requirements.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:05:16.147Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-requirement-write-list-up-three-current
+  - id: SYM-decision-corpus-search-deadline-error
+    title: SearchDeadlineError
+    status: active
+    sourceFile: packages/cli/src/decision-corpus.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:19.336Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-requirement-write-list-up-three-current
+  - id: SYM-decision-corpus-assert-within-deadline
+    title: assertWithinDeadline
+    status: active
+    sourceFile: packages/cli/src/decision-corpus.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:25.062Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-requirement-write-list-up-three-current
+  - id: SYM-quality-warnings-similar-warnings
+    title: similarWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/quality-warnings.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:30.915Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-write-quality-warnings
+      - type: implements
+        target: REQ-requirement-write-list-up-three-current
+  - id: SYM-first-sentence-first-sentence
+    title: firstSentence
+    status: active
+    sourceFile: packages/cli/src/utils/first-sentence.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:36.716Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-derived-titles-and-ids
+      - type: implements
+        target: REQ-title-kibi-derives-statement-kb-record
+  - id: SYM-similar-requirements-budget
+    title: SIMILAR_BUDGET_MS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/similar-requirements.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:42.413Z
+  - id: SYM-upsert-execution-options
+    title: UpsertExecutionOptions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:48.550Z
+  - id: SYM-supersede-execute-payload
+    title: SupersedePayload
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/execute.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:16:54.875Z
+  - id: SYM-derive-title-fact-title-source
+    title: FactTitleSource
+    status: active
+    sourceFile: packages/cli/src/utils/derive-title.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:17:01.151Z
+  - id: SYM-strict-modeling-strict-model-input
+    title: StrictModelInput
+    status: active
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:17:07.210Z
+  - id: SYM-strict-modeling-held-fact
+    title: HeldFact
+    status: active
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:17:13.185Z
+  - id: SYM-strict-modeling-build-stable-requirement-ids
+    title: buildStableRequirementIds
+    status: active
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:17:19.335Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-symbol-value-ids
+      - type: implements
+        target: REQ-modeled-claim-values-differ-only-symbols
+  - id: SYM-strict-modeling-claim-ids
+    title: claimIds
+    status: active
+    sourceFile: packages/cli/src/utils/strict-modeling.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-02T01:17:25.236Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-symbol-value-ids
+      - type: implements
+        target: REQ-modeled-claim-values-differ-only-symbols

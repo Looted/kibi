@@ -1,5 +1,5 @@
 ---
-title: Each linked predicate, property or subject fact in a kb_search answer must carry its typed claim, and the kb_query call that asks about it when the call sets fields to full
+title: kb_search answer facts without their typed claim, or without their kb_query ask call under fields full = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search

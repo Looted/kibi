@@ -109,7 +109,7 @@ describe("write-time quality warnings", () => {
       type: "fact",
       id: "FACT-export-note",
       properties: {
-        title: "Export retention = 7",
+        title: "export.retention = 7",
         status: "active",
         fact_kind: "observation",
       },
@@ -161,5 +161,31 @@ describe("write-time quality warnings", () => {
     expect(JSON.stringify(replaced.data)).toContain(
       "title-long: the title of REQ-export-weekly",
     );
+
+    // Applying a replacement lists what it may repeat, as a new write does.
+    const applied = ws.json(["supersede"], {
+      from: "REQ-export-long",
+      to: "REQ-export-weekly",
+      statement: "The export job must run weekly.",
+      title: long.replace("runs", "runs weekly"),
+      why: "A nightly export was read by nobody, so the work of six nights was wasted.",
+      origin: { kind: "agent" },
+      approvedPlanHash: replaced.data.planHash,
+    }) as { status: string; data: { warnings?: string[] } };
+    expect(applied.status).toBe("success");
+    expect(
+      of(applied.data.warnings ?? [], "similar-requirements")[0],
+    ).toContain(String(recorded.data.id));
+
+    // Restating one that exists compares it with nothing.
+    const restated = warnings(
+      ws,
+      requirement(
+        "REQ-export-weekly",
+        "The export job runs weekly",
+        "The export job must run every week.",
+      ),
+    );
+    expect(of(restated, "similar-requirements")).toEqual([]);
   }, 300_000);
 });

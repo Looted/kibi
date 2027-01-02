@@ -1,5 +1,5 @@
 ---
-title: Kibi must not leave out a part of a C or C++ file because of a macro when a declaration that it had read without an error outside the part would then be missing or have another locator
+title: C and C++ declarations outside a left out part that it loses or moves = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

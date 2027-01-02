@@ -1,5 +1,5 @@
 ---
-title: Kibi must answer a semantic claim whose subject or property key normalizes to no…
+title: Kibi must answer a semantic claim whose subject or property key normalizes to nothing with VALIDATION_FAILED
 status: open
 firmness: default
 origin:

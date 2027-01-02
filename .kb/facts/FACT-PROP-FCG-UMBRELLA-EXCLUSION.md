@@ -1,5 +1,5 @@
 ---
-title: '**Package Umbrella Exclusion**: Generic package-level umbrella test documents are insufficient to count as exact E2E evidence for a specific file or symbol'
+title: 'Property: package_umbrella_evidence(opencode.kibi_plugin.e2e_reminder) = insufficient_for_exact_file_or_symbol_evidence'
 status: archived
 tags:
   - lane:strict

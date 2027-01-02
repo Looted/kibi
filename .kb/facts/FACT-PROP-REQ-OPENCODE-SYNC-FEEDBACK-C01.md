@@ -1,5 +1,5 @@
 ---
-title: The OpenCode plugin must log every sync-related event as a structured log entry
+title: Sync-related events without a structured log entry = 0
 status: active
 tags:
   - strict-lane

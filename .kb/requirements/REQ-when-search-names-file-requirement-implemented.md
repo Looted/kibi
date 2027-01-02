@@ -1,5 +1,5 @@
 ---
-title: When a search names a file, a requirement implemented in that file and shown among the three…
+title: When a search names a file, a requirement implemented in that file and shown among the three leading cards must raise a low confidence label to weak, one shown first must raise a weak label to governing when the no-rule probability is below 0.5, and a file without such a link must never lower the label
 status: open
 firmness: firm
 origin:

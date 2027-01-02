@@ -15,7 +15,7 @@ tags:
   - lane:strict
   - fact:property_value
 text_ref: mcp://kibi/model-requirement
-title: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file
+title: The kibi-zcode hooks must invoke a hook runner that ships as a repository-tracked file, so a ZCode marketplace install that copies the repository without building starts every declared hook
 value_string: repository_tracked_bundle
 value_type: string
 origin:

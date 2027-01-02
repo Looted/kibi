@@ -1,5 +1,5 @@
 ---
-title: lowered_by_missing_link = false
+title: a file without such a link must never lower the label
 status: active
 fact_kind: property_value
 subject_key: kibi.search.confidence_label

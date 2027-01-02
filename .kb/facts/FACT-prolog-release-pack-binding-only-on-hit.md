@@ -1,5 +1,5 @@
 ---
-title: A pull-request dry run must drop the commit and run binding only when the restored archive's cache status says hit
+title: Pull Request Drops Run Binding Only On Cache Hit = true
 status: active
 text_ref: .github/workflows/swipl-build.yml
 tags:

@@ -1,5 +1,5 @@
 ---
-title: The CLA workflow must run the CLA check when a pull request is opened, updated or closed, and when a pull request comment is the CLA sign sentence or recheck, without checking out pull request code
+title: Runs On Pull Requests And Sign Comments Without Checkout = true
 status: active
 text_ref: .github/workflows/cla.yml
 tags:

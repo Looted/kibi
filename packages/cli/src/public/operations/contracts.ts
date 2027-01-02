@@ -810,6 +810,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       written: booleanValue,
       skippedEffects: stringArray,
       applied: recordValue,
+      warnings: stringArray,
       nextActions: recordArray,
     },
     ["outcome", "from", "to", "planHash", "status", "plan", "written"],

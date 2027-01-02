@@ -62,6 +62,7 @@ describe("planShortTitles", () => {
     const before = doc([
       "id: FACT-a",
       "title: Retry Max = 3",
+      "property_key: retry_max",
       "claim_text: A login is retried three times.",
       "status: active",
     ]);
@@ -80,10 +81,7 @@ describe("planShortTitles", () => {
   test("skips what it cannot write, and files without front matter", () => {
     const root = workspace({
       ".kb/facts/FACT-none.md": doc(["title: Rule clause 2"]),
-      ".kb/facts/FACT-shaped.md": doc([
-        "title: A = 1",
-        "claim_text: retries = 3",
-      ]),
+      ".kb/facts/FACT-shaped.md": doc(["title: A = 1", "claim_text: A = 1"]),
       ".kb/facts/FACT-multi.md": doc([
         "title: >-",
         "  A = 1",
@@ -93,6 +91,7 @@ describe("planShortTitles", () => {
       ".kb/facts/FACT-plain.md": "No front matter.\n",
     });
     const plan = planShortTitles(root);
+    // A fact titled by its own claim text is left as it is.
     expect(plan.targets).toEqual([]);
     expect(
       plan.skipped.map(({ path: file, reason }) => [file, reason]),
@@ -102,10 +101,6 @@ describe("planShortTitles", () => {
         "its title line cannot be rewritten in place",
       ],
       [".kb/facts/FACT-none.md", "it holds no text to take a title from"],
-      [
-        ".kb/facts/FACT-shaped.md",
-        "its claim text also reads as a key and a value",
-      ],
     ]);
   });
 });

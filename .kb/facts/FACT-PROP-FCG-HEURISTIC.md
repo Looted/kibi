@@ -1,5 +1,5 @@
 ---
-title: '**Heuristic Cues**: Heuristic E2E reminders may be used for exact path mentions in code but must remain soft-worded and clearly labeled as advisory'
+title: 'Property: heuristic_cue_policy(opencode.kibi_plugin.e2e_reminder) = advisory_soft_worded_clearly_labeled'
 status: archived
 tags:
   - lane:strict

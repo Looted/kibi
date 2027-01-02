@@ -1,5 +1,5 @@
 ---
-title: the build manifest must record that URL and SHA-256 in a prebuilt block
+title: build manifest records the installer URL and SHA-256 in a prebuilt block = true
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.win32_prebuilt

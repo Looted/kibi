@@ -1,101 +1,48 @@
 import { describe, expect, test } from "bun:test";
 import {
   MAX_TITLE,
-  countSentences,
   deriveTitle,
   isCutTitle,
   isKeyShapedFactTitle,
 } from "../../src/utils/derive-title.js";
-
-const title = (statement: string) => deriveTitle(statement).title;
+import { countSentences } from "../../src/utils/first-sentence.js";
 
 describe("deriveTitle", () => {
-  test("takes the first sentence whole when it fits, without its stop", () => {
-    expect(
-      deriveTitle("  Keys  must rotate\nyearly. Old ones expire."),
-    ).toEqual({
-      title: "Keys must rotate yearly",
-      shortened: false,
-    });
-    expect(title("Does it page? Yes.")).toBe("Does it page");
-    expect(title("No stop at all,;: ")).toBe("No stop at all");
-    expect(title("")).toBe("");
+  test("takes the first sentence whole, without its stop", () => {
+    expect(deriveTitle("  Keys  must rotate\nyearly. Old ones expire.")).toBe(
+      "Keys must rotate yearly",
+    );
+    expect(deriveTitle("Does it page? Yes.")).toBe("Does it page");
+    expect(deriveTitle("No stop at all,;: ")).toBe("No stop at all");
+    expect(deriveTitle("")).toBe("");
   });
 
-  test("a dot inside a word, abbreviation, bracket, backtick or quote ends no sentence", () => {
-    expect(title("v1.2 is the floor")).toBe("v1.2 is the floor");
-    expect(title("A limit, e.g. ten, must hold. Next.")).toBe(
-      "A limit, e.g. ten, must hold",
-    );
-    expect(title('Kibi (see a. b) must run `a. b` and "c. d". Next.')).toBe(
-      'Kibi (see a. b) must run `a. b` and "c. d"',
-    );
-  });
-
-  const workspace = "for each tenant of the whole workspace";
-
-  test("a long sentence ends before a break that leaves a whole rule", () => {
-    for (const rest of [
-      "; the nightly run then uploads it to the shared archive of the company.",
-      " — the nightly run then uploads it to the shared archive of the company.",
-      " – the nightly run then uploads it to the shared archive of the company.",
-      ", which the nightly run then uploads to the shared archive of the company.",
-      ", so the nightly run can upload it to the shared archive of the company.",
-      ", because the nightly run uploads it to the shared archive of the company.",
+  test("an abbreviation, a dotted name or backticks end no sentence", () => {
+    for (const statement of [
+      "Invoices for U.S. states must list the tax rate",
+      "Uploads must not exceed max. 5 MB",
+      "Form No. 5 must be kept",
+      "A limit, e.g. Ten, must hold",
+      "v1.2 is the floor",
+      "Kibi must run `a. B` once",
     ])
-      expect(
-        deriveTitle(`The export job must write one file ${workspace}${rest}`),
-      ).toEqual({
-        title: `The export job must write one file ${workspace}`,
-        shortened: true,
-      });
+      expect(deriveTitle(`${statement}. Next one.`)).toBe(statement);
   });
 
-  test("the longest such part that fits is taken", () => {
-    expect(
-      title(
-        `Logs must be kept; exports must be signed, which auditors check; ${"z".repeat(90)}.`,
-      ),
-    ).toBe("Logs must be kept; exports must be signed, which auditors check");
-  });
-
-  test("keeps the whole sentence rather than leave off what narrows it", () => {
-    const tail =
-      " the receiver has refused the message permanently with a code.";
-    for (const narrows of [
-      "; except when",
-      "; only while",
-      " — unless",
-      " — but not if",
-      " unless",
-      " when",
-      " if",
-      " that",
-      ",",
-      ":",
+  test("never shortens a sentence, so no exception is lost", () => {
+    for (const statement of [
+      "The server must reject requests larger than ten megabytes, so that memory stays bounded, unless the caller is an admin who passes the override flag",
+      "The export job must write one file for each tenant of the whole workspace; archived tenants are exempt from it",
+      "The nightly run must upload every report to the shared archive of the company, which does not apply to drafts",
     ]) {
-      const statement = `The scheduler must retry a failed delivery three times in total${narrows}${tail}`;
-      expect(deriveTitle(statement)).toEqual({
-        title: statement.slice(0, -1),
-        shortened: false,
-      });
+      expect(statement.length).toBeGreaterThan(MAX_TITLE);
+      expect(deriveTitle(`${statement}.`)).toBe(statement);
     }
   });
 
-  test("keeps the whole sentence when no part before a break says what is required", () => {
-    for (const statement of [
-      "The documentation page that new maintainers read first; it must list every supported runtime with its oldest supported version.",
-      `Keys must rotate; ${"the schedule is fixed ".repeat(6)}.`,
-      `The loader must read the manifest of the workspace (the file; its branch ${"q ".repeat(40)}) once.`,
-      `${"word ".repeat(30)}end.`,
-    ])
-      expect(deriveTitle(statement).shortened).toBe(false);
-    expect(title("x".repeat(150))).toBe("x".repeat(150));
-  });
-
   test("never carries an ellipsis", () => {
-    expect(title("Keys must rotate…")).toBe("Keys must rotate");
-    expect(title("Keys must rotate…. Next.")).toBe("Keys must rotate");
+    expect(deriveTitle("Keys must rotate…")).toBe("Keys must rotate");
+    expect(deriveTitle("Keys must rotate…. Next.")).toBe("Keys must rotate");
   });
 });
 
@@ -113,17 +60,58 @@ describe("title shapes", () => {
     expect(isCutTitle("Keys must rotate")).toBe(false);
   });
 
-  test("a key-shaped fact title names a value or a numbered clause", () => {
+  test("a key-shaped fact title is one identifier and a value, or a numbered name", () => {
     for (const shaped of [
-      "Max Retry = 3",
-      "Flag != false",
-      "Count >= 2",
-      "Count <= 2",
+      "max_upload_mb = 5",
+      "auth.password.length >= 12",
+      "retry-count != 3",
+      "cache/ttl < 60",
       "Mode == on",
-      "Manifest rule clause 4",
+      "Bootstrap contract clause 4",
+      "kibi.sync.extractors clause 12",
     ])
       expect(isKeyShapedFactTitle(shaped)).toBe(true);
-    expect(isKeyShapedFactTitle("A login is retried three times")).toBe(false);
-    expect(isKeyShapedFactTitle("The clause 4 limit holds")).toBe(false);
+    for (const words of [
+      "The password length must be >= 12 characters",
+      "A login is retried three times",
+      "The clause 4 limit holds",
+      "Uploads must obey clause 4",
+      "Keys rotate under clause 4",
+    ])
+      expect(isKeyShapedFactTitle(words)).toBe(false);
+  });
+
+  test("the fact's own property key spelled as words is a key too", () => {
+    const fact = { property_key: "mcp.registration_mode" };
+    expect(
+      isKeyShapedFactTitle("Mcp Registration Mode = consumer-local", fact),
+    ).toBe(true);
+    expect(isKeyShapedFactTitle("Registration is = optional", fact)).toBe(
+      false,
+    );
+    expect(isKeyShapedFactTitle("Max Age = 7")).toBe(false);
+  });
+
+  test("no title Kibi derives from claim text is refused", () => {
+    const keys = ["max_upload_mb", "auth.password.length", "Max Age", "x"];
+    const ops = ["=", "==", "!=", ">=", "<=", ">", "<"];
+    const values = ["5", "12 characters", "on", "clause 4"];
+    const claims = keys.flatMap((key) =>
+      ops.flatMap((op) =>
+        values.flatMap((value) => [
+          `${key} ${op} ${value}`,
+          `${key} ${op} ${value}. It holds.`,
+          `The ${key} must be ${op} ${value}.`,
+          `${key} clause 4`,
+        ]),
+      ),
+    );
+    for (const claim of claims)
+      expect(
+        isKeyShapedFactTitle(deriveTitle(claim), {
+          claim_text: claim,
+          property_key: "max_age",
+        }),
+      ).toBe(false);
   });
 });

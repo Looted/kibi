@@ -187,7 +187,7 @@ export function isKibiRetitle(
   const changed = decisionClaimChanges(before, after);
   return (
     changed.join() === "title" &&
-    after.data.title === deriveTitle(requirementStatement(after)).title
+    after.data.title === deriveTitle(requirementStatement(after))
   );
 }
 

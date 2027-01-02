@@ -1,5 +1,5 @@
 ---
-title: Every hook usage record must name the host agent that wrote it
+title: Hook usage records without the host agent = 0
 status: active
 tags:
   - lane:ontology

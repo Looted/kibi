@@ -1,5 +1,5 @@
 ---
-title: 'Kibi kb_check with impact diagnostics must report each current requirement that a changed behavioral symbol implements, with its statement and firmness, as a requirement_statement_unverified warning unless the requirement document changed in the same change'
+title: 'Check requirement statements: implemented requirements left without an unverified-statement warning = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.check_requirement_statements

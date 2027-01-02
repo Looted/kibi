@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-title-kibi-derives-statement-kb-record
 type: scenario
 ---
-Given a statement longer than a title, when kb_record or kibi supersede writes it, then no title ends in an ellipsis or stops inside the rule.
+Given a statement longer than a title, when kb_record or kibi supersede writes it, then no title ends in an ellipsis or leaves off a part of the first sentence.

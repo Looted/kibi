@@ -1,5 +1,5 @@
 ---
-title: Kibi must not lose a declaration by reading a C or C++ class head without its annotation macros, other than one named after a macro it left out
+title: C and C++ declarations lost by reading a class head without its macros = 0
 status: active
 fact_kind: property_value
 subject_key: kibi.plugin.cfamily_symbols

@@ -40,6 +40,7 @@ import {
 import {
   type CorpusEdge,
   type CorpusEntity,
+  assertWithinDeadline,
   loadDecisionCorpus,
 } from "./decision-corpus.js";
 import { tokenSourceHash } from "./search-token-cache.js";
@@ -145,6 +146,8 @@ export type DecisionSearchInput = Readonly<{
   meaning?: MeaningRanker;
   /** Reorders the leading cards; used only when a meaning ranking is fused. */
   reranker?: DecisionReranker;
+  /** A Date.now() value after which the search gives up. */
+  deadline?: number;
 }>;
 
 /** What a reranker did with the candidates; undefined leaves them as ranked. */
@@ -416,7 +419,8 @@ export async function searchDecisions(
   workspaceRoot: string,
   input: DecisionSearchInput,
 ): Promise<DecisionSearchResult> {
-  const corpus = loadDecisionCorpus(workspaceRoot);
+  const corpus = loadDecisionCorpus(workspaceRoot, input.deadline);
+  assertWithinDeadline(input.deadline);
   const {
     index,
     vectorEntities,
@@ -425,6 +429,7 @@ export async function searchDecisions(
     requirements,
     rerankFingerprint,
   } = prepare(workspaceRoot, corpus.entities, corpus.edges, corpus.signature);
+  assertWithinDeadline(input.deadline);
   const limit = input.limit ?? DECISION_CARD_LIMIT;
   const offset = input.offset ?? 0;
   const creditedMeaning = async (

@@ -1,5 +1,5 @@
 ---
-title: 'Both peers expose the same versioned operation catalog and structured contracts'
+title: 'Property: operation_catalog_parity(kibi.public_operation_surface) = same_versioned_catalog_and_contracts'
 status: active
 tags:
   - lane:strict

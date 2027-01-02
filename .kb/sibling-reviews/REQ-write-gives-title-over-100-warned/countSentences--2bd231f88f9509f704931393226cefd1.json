@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-gives-title-over-100-warned",
+  "sourceFile": "packages/cli/src/utils/first-sentence.ts",
+  "symbol": "countSentences",
+  "verdict": "not_applicable",
+  "note": "This only counts the sentences of a statement and never sees or judges a title or its length.",
+  "statementHash": "sha256:c5aa324ebf4b8207ec5e67ac1de001ac4fb8b0de028ad63b1d066c9f4e413329",
+  "codeHash": "sha256:fb65fd17b0c08488b3ad08bff6fdd0c2f68f6283a1934ca60225a3d3da518983",
+  "recordedAt": "2027-01-02T01:10:18.006Z"
+}

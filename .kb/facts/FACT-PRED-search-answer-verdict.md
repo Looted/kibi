@@ -1,5 +1,5 @@
 ---
-title: Each governing requirement in the search answer layer must carry a verdict of contradiction, infeasible, unknown, or none with the domain-contradiction and scenario-feasibility witnesses that name it
+title: Governing requirements in a search answer without a check verdict and its witnesses = 0
 status: active
 tags:
   - lane:ontology

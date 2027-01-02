@@ -1,5 +1,5 @@
 ---
-title: Kibi's install must not carry the ONNX runtime; the search rerank plugin downloads it on first…
+title: Kibi's install must not carry the ONNX runtime; the search rerank plugin downloads it on first use, like its model
 status: open
 firmness: firm
 origin:
