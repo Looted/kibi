@@ -687,6 +687,13 @@ relationships:
     id: rel-0a461f1b79f1
   - type: specified_by
     from: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    to: SCEN-kibi-firm-edit-schema-object-before-staging
+    created_at: 2027-01-01T16:49:13.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fec12a736555
+  - type: specified_by
+    from: REQ-kibi-firm-edit-gate-and-review-share-code-hash
     to: SCEN-kibi-schema-object-hash-before-staging
     created_at: 2027-01-01T16:24:58.418Z
     created_by: kibi/upsert

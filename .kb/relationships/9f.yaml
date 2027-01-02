@@ -633,3 +633,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68f1bdd14028
+  - type: implements
+    from: SYM-schema-tree-linked-names
+    to: REQ-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T21:02:01.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-750d48077888
+  - type: covered_by
+    from: SYM-schema-tree-linked-names
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T21:02:01.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6393dbe64867

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-staged-schema-object-gate",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/sql-schema-object-gate.test.ts"
+    ]
+  ]
+}

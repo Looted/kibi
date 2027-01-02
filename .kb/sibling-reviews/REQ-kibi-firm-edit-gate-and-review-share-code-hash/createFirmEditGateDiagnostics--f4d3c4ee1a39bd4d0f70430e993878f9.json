@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-kibi-staged-firm-edit-import-change",
-  "note": "The code hash still comes from symbolCodeHash, and the imports hash from symbolImportsHash, which the review calls too.",
+  "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; an object's hash comes from the one definition hash the review also uses.",
   "statementHash": "sha256:d9e3bd05611f1c276c23908b7987e0e92f08d6a15acb729c32e57df6375bc7be",
-  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
-  "recordedAt": "2027-01-01T07:15:55.760Z"
+  "codeHash": "sha256:232e410178da54a36869f5b717f501efe233502830a3bb82824b87ff863bdd7e",
+  "recordedAt": "2027-01-01T22:16:06.752Z"
 }

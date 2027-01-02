@@ -713,3 +713,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-587e33ad8176
+  - type: constrains
+    from: REQ-kibi-staged-schema-object-gate
+    to: FACT-SUBJ-kibi-schema-object-gate
+    created_at: 2027-01-01T16:23:38.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d75e8ae7ac47
+  - type: requires_property
+    from: REQ-kibi-staged-schema-object-gate
+    to: FACT-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:38.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a2946ddb81c
+  - type: specified_by
+    from: REQ-kibi-staged-schema-object-gate
+    to: SCEN-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:38.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-997699bc927e
+  - type: specified_by
+    from: REQ-kibi-staged-schema-object-gate
+    to: SCEN-NEG-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:38.800Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-106ed565755f
+  - type: verified_by
+    from: REQ-kibi-staged-schema-object-gate
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:38.818Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b61f642262a3
+  - type: requires_property
+    from: REQ-kibi-staged-schema-object-gate
+    to: FACT-kibi-staged-schema-object-gate-failed-blocks
+    created_at: 2027-01-01T20:48:08.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ce5fc6377bd

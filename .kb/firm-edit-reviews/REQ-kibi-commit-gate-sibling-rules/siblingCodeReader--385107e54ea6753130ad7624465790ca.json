@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "siblingCodeReader",
+  "verdict": "keeps",
+  "note": "A linked schema object is read as its definition hash, so its verdicts are still required and go stale when it changes.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:f9fdadbf6142f734ed00cc044005d102b03bec4cf62300a916ba21aabf41d65b",
+  "importsHash": "sha256:4ff371c11371a45167f9195ec8250c01ee3d94ced36734acc54d7525922712e3",
+  "startLine": 684,
+  "endLine": 728,
+  "recordedAt": "2027-01-01T16:40:54.235Z"
+}

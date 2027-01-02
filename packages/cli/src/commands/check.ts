@@ -72,6 +72,7 @@ import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import { createDeadReceiptDiagnostics } from "../public/impact/dead-receipts.js";
 import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import {
+  type FirmEditGateOptions,
   createFirmEditGateDiagnostics,
   firmEditReviewPlan,
   treeAssumptions,
@@ -104,6 +105,11 @@ import {
 } from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
+import {
+  judgeStagedSchemas,
+  mergesSchemas,
+  withSchemaChanges,
+} from "../schema-objects/gate.js";
 import { collectDecisions } from "../signoff/collect.js";
 import {
   DECISION_APPROVALS_DIR,
@@ -1356,7 +1362,8 @@ export async function checkCommand(
         if (
           stagedInventory.length === 0 &&
           !mergeInheritsKnowledge(snapshot.mergeInherited) &&
-          droppedByMerge(readHeadKnowledge).length === 0
+          droppedByMerge(readHeadKnowledge).length === 0 &&
+          !mergesSchemas(snapshot)
         ) {
           printSnapshotResult({
             format: options.format,
@@ -1937,6 +1944,17 @@ export async function checkCommand(
             treeAssumptions(snapshot.readGit, snapshot.headTree),
           ),
         );
+        // A linked object of a SQL schema is code no source analyzer reads:
+        // its migrations are run, as the base and the commit hold them.
+        const schemaGate = await judgeStagedSchemas({
+          workspaceRoot: process.cwd(),
+          snapshot,
+          knowledge: snapshotEntities,
+          readBaseKnowledge: () => readBaseKnowledgeForSnapshot(snapshot),
+        });
+        baselineNotes.push(...schemaGate.notes);
+        const firmEditDiagnostics = (options: FirmEditGateOptions) =>
+          createFirmEditGateDiagnostics(withSchemaChanges(schemaGate, options));
         stagedKibiDiagnostics.push(
           ...createSymbolGranularityDiagnostics({
             sourceSymbolsByFile: snapshotSymbolsByFile,
@@ -1961,7 +1979,7 @@ export async function checkCommand(
             symbolsManifestPath,
           ),
           ...createStagedEntityIdStyleDiagnostics(markdownFiles),
-          ...createFirmEditGateDiagnostics(
+          ...firmEditDiagnostics(
             await stagedFirmEditGateOptions({
               sourceFiles,
               // A deleted file, one renamed to a path that is not source, and
@@ -2078,7 +2096,9 @@ export async function checkCommand(
               ),
             ),
             renames: renamedFilesOf(snapshot.inventory),
+            edited: schemaGate.edited,
             codeHash: siblingCodeReader({
+              schema: schemaGate,
               readFile: (file) =>
                 readTreeFile(snapshot.headTree)(file) ?? undefined,
               declarationsOf: (file, content) =>
@@ -2100,6 +2120,7 @@ export async function checkCommand(
               readTreeFile(snapshot.headTree)(reviewPath) ?? undefined,
             ...siblingReviewListing(snapshot),
             hasUnstagedChanges: (file) => {
+              if (schemaGate.unstaged.has(file)) return true;
               try {
                 return (
                   snapshot
@@ -2113,6 +2134,9 @@ export async function checkCommand(
             },
           })),
         );
+
+        // Last, so a refusal a sibling verdict's hash earned is listed too.
+        stagedKibiDiagnostics.push(...schemaGate.diagnostics());
 
         stagedKibiDiagnostics.push(
           ...(await createDeadReceiptDiagnostics(

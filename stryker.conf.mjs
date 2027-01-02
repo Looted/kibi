@@ -1430,15 +1430,21 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/plugins/schema-sources.ts": [
     "packages/cli/tests/proofs/sql-schema-reader.test.ts",
     "packages/cli/tests/schema-objects/read.test.ts",
+    "packages/cli/tests/schema-objects/gate.test.ts",
   ],
   "packages/cli/src/schema-objects/object-code.ts": [
     "packages/cli/tests/schema-objects/object-code.test.ts",
     "packages/cli/tests/schema-objects/routes.test.ts",
   ],
+  "packages/cli/src/schema-objects/gate.ts": [
+    "packages/cli/tests/schema-objects/gate.test.ts",
+  ],
   "packages/cli/src/schema-objects/read.ts": [
     "packages/cli/tests/schema-objects/read.test.ts",
+    "packages/cli/tests/schema-objects/gate.test.ts",
   ],
   "packages/cli/src/schema-objects/tree.ts": [
+    "packages/cli/tests/schema-objects/gate.test.ts",
     "packages/cli/tests/schema-objects/tree.test.ts",
   ],
   "packages/cli/src/operations/proof/prolog-source-reader.ts": [
@@ -1489,6 +1495,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
   ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
+    "packages/cli/tests/schema-objects/gate.test.ts",
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
     "packages/cli/tests/public/impact/firm-edit-import-change.test.ts",
     "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",

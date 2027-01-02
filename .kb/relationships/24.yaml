@@ -601,6 +601,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-829e7967024e
+  - type: implements
+    from: SYM-gate-judge-staged-schemas
+    to: REQ-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:46.557Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32da1b6e05a2
+  - type: covered_by
+    from: SYM-gate-judge-staged-schemas
+    to: TEST-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T16:23:46.587Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bf141836658
   - type: assumes
     from: SCEN-NEG-search-rerank-provider
     to: FACT-NEG-search-rerank-provider-c01

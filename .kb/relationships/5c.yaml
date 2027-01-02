@@ -748,3 +748,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e79efc50e5c7
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-schema-object-gate
+    to: FACT-NEG-kibi-staged-schema-object-gate
+    created_at: 2027-01-01T19:57:21.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a90d844637cf

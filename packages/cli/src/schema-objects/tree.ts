@@ -73,9 +73,9 @@ function listTree(git: TreeReader, tree: string): Listed[] {
 }
 
 /**
- * Where `file` leads once every link on its way is followed, and each folder a
- * `..` leaves on that way. A `..` after a link leaves where the link leads,
- * not the folder the link is in.
+ * Where `file` leads once every link on its way is followed, and each link and
+ * each folder a `..` leaves on that way. A `..` after a link leaves where the
+ * link leads, not the folder the link is in.
  */
 function followed(
   file: string,
@@ -99,11 +99,52 @@ function followed(
       if (target === undefined) continue;
       if (links === 0) break;
       links -= 1;
+      passed.push(done.join("/"));
       done.pop();
       rest = [...target.split("/"), ...rest];
     }
   }
   return [...passed, done.join("/")];
+}
+
+/** The links of a tree listing, by path, and where each points. */
+function linkTargets(git: TreeReader, listed: Listed[]): Map<string, string> {
+  const links = listed.filter((entry) => entry.mode === SYMLINK);
+  const blobs = git.readBlobs(links.map((entry) => entry.oid));
+  return new Map(
+    links.map((entry) => [
+      entry.file,
+      (blobs.get(entry.oid) as Buffer).toString("utf8"),
+    ]),
+  );
+}
+
+/**
+ * Every name the links of `tree` give a file of it: its own, and each one that
+ * leads through a link to it.
+ */
+export function linkedNames(
+  git: TreeReader,
+  tree: string,
+): (file: string) => string[] {
+  const targets = linkTargets(git, listTree(git, tree));
+  const links = [...targets.keys()].map(
+    (link) => [link, followed(link, targets)] as const,
+  );
+  // Each link names a file once on a way, so links that loop come to an end.
+  const named = (file: string, used: ReadonlySet<string>): string[] => [
+    file,
+    ...links
+      .filter(([link]) => !used.has(link))
+      .flatMap(([link, passed]) =>
+        passed
+          .filter((at) => file === at || file.startsWith(`${at}/`))
+          .flatMap((at) =>
+            named(link + file.slice(at.length), new Set([...used, link])),
+          ),
+      ),
+  ];
+  return (file) => named(file, new Set());
 }
 
 /**
@@ -122,14 +163,7 @@ function writeTree(
 ): string[] {
   const all = listTree(git, tree);
   const listed = all.filter((entry) => entry.mode !== SUBMODULE);
-  const links = listed.filter((entry) => entry.mode === SYMLINK);
-  const blobs = git.readBlobs(links.map((entry) => entry.oid));
-  const targets = new Map(
-    links.map((entry) => [
-      entry.file,
-      (blobs.get(entry.oid) as Buffer).toString("utf8"),
-    ]),
-  );
+  const targets = linkTargets(git, listed);
   const taken = (file: string) =>
     schemas.some((schema) => takesPath(schema, file));
   const leadsTo = (from: readonly string[]) =>

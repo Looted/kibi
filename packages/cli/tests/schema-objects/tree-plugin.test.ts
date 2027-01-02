@@ -98,18 +98,20 @@ describe("a schema read from a Git tree", () => {
   }, 300_000);
 
   // A link through a linked folder, and a `..` after a link, which is
-  // followed from where the link leads.
+  // followed from where the link leads and not cancelled in the text.
   test.each([
-    [["db/*"], "real/policy.txt", "real", "current", "current/policy.txt"],
-    [["db/*.sql"], "x.sql", "v1", "cur", "cur/../x.sql"],
+    ["db/*", "real/policy.txt", "shared/current", "real", "shared/current"],
+    ["db/*.sql", "x.sql", "links/cur", "../shared/v1", "links/cur/.."],
   ])(
-    "follows a link of %p to %s, as the disk read does",
-    async (files, target, folder, linked, through) => {
-      const entry = configure(files, ["shared/**"]);
+    "follows a link of %s to shared/%s, as the disk read does",
+    async (files, target, link, to, through) => {
+      const entry = configure([files], ["shared/**"]);
       write(`shared/${target}`, POLICY);
-      write(`shared/${folder}/keep`, "");
-      symlinkSync(folder, path.join(root, "shared", linked));
-      symlinkSync(`../shared/${through}`, path.join(root, "db/2.sql"));
+      write("shared/v1/keep", "");
+      mkdirSync(path.join(root, "links"));
+      symlinkSync(to, path.join(root, link));
+      const file = path.basename(target);
+      symlinkSync(`../${through}/${file}`, path.join(root, "db/2.sql"));
       const { disk, tree } = await both(entry);
       expect(names(disk)).toContain("policy documents.p");
       expect(tree).toEqual(disk);

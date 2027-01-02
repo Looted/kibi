@@ -26,6 +26,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import {
+  entryMigrations,
   reachesInto,
   readEntrySchema,
 } from "../../src/plugins/schema-sources.js";
@@ -326,6 +327,32 @@ test("a link that leaves the repository is to be made relative inside it", async
     reason: expect.stringContaining(
       "these symbolic links leave the repository: db/002.sql, db/003.sql. Make each a relative link inside it.",
     ),
+  });
+});
+
+describe("the migrations one entry runs", () => {
+  const run = () =>
+    entryMigrations(root, [ENTRY], ENTRY, (patterns, exclude) =>
+      matchWorkspaceFiles(root, patterns, exclude),
+    );
+
+  test("are its files in order, each with its text", () => {
+    write("db/002.sql", "two");
+    expect(run()).toEqual([
+      {
+        path: "db/001.sql",
+        content: rows(["table a", "a(x)"], ["table b", "b(x)"]),
+      },
+      { path: "db/002.sql", content: "two" },
+    ]);
+  });
+
+  test("are untold where one cannot be read, or the entry is refused", () => {
+    writeFileSync(`${root}/db/002.sql`, Buffer.from([0xff, 0xfe, 0x00]));
+    expect(run()).toBeUndefined();
+    rmSync(`${root}/db/002.sql`);
+    write("loose.sql", "x");
+    expect(run()).toBeUndefined();
   });
 });
 

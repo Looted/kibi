@@ -5,8 +5,8 @@
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "holds",
   "testId": "TEST-firm-edit-keeps-attests-statement",
-  "note": "Swapped-import symbols join the same firm_edit_unreviewed finding, which still shows each statement with its version and what keeps means.",
+  "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; the finding still shows each statement with its version.",
   "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
-  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
-  "recordedAt": "2027-01-01T07:15:55.760Z"
+  "codeHash": "sha256:232e410178da54a36869f5b717f501efe233502830a3bb82824b87ff863bdd7e",
+  "recordedAt": "2027-01-01T22:16:06.752Z"
 }

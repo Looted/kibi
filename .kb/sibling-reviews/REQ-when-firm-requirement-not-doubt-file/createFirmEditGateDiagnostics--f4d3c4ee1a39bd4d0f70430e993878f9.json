@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "createFirmEditGateDiagnostics",
   "verdict": "not_applicable",
-  "note": "createFirmEditGateDiagnostics builds the gate findings from the options it is given; it is no part of the pre-edit note or its history line.",
+  "note": "createFirmEditGateDiagnostics appends what changed to a listed symbol; it writes no pre-edit note and reads no file history.",
   "statementHash": "sha256:d7f819a4929d00788f34fff056cf6ef5c7992bf0ea24afabdb66e573cc437a9d",
-  "codeHash": "sha256:8cdb5e557a4280cbdc5c5ecd8ccedf0d52e0f13962f896120e097cd5a3bb4e8f",
-  "recordedAt": "2027-01-01T07:15:55.760Z"
+  "codeHash": "sha256:232e410178da54a36869f5b717f501efe233502830a3bb82824b87ff863bdd7e",
+  "recordedAt": "2027-01-01T22:16:06.752Z"
 }
