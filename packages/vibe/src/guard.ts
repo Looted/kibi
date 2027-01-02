@@ -82,7 +82,7 @@ import {
 export { firmEditAfterNotice };
 
 /** The hook scripts record the route they were entered through. */
-export { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
+export { ensureGitForKibiProject } from "@getkibi/agent-core/hook-engine";
 export { recordRoute } from "@getkibi/agent-core/route-trace";
 
 /** Vibe's file-writing tools, with or without the `file_system.` prefix. */

@@ -193,6 +193,14 @@
     "./mcp-launcher": {
       "types": "./dist/mcp-launcher.d.ts",
       "default": "./dist/mcp-launcher.js"
+    },
+    "./git-index": {
+      "types": "./dist/git-index.d.ts",
+      "default": "./dist/git-index.js"
+    },
+    "./git-repository-files": {
+      "types": "./dist/git-repository-files.d.ts",
+      "default": "./dist/git-repository-files.js"
     }
   },
   "files": ["dist", "CHANGELOG.md", "!dist/**/*.tsbuildinfo"],

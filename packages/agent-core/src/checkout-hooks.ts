@@ -26,10 +26,18 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { ensureGitOnPath } from "./git-executable.js";
+import {
+  gitMissingIn,
+  locateRepository,
+  readHeadBranch,
+  repositoryWithoutMarker,
+} from "./git-repository-files.js";
 import type { TelemetryVcs } from "./usage-telemetry.js";
 import {
   type NoGitReason,
   findRepositoryMarker,
+  gitMissingAdvisory,
+  gitMissingRefusal,
   noGitAdvisory,
 } from "./version-control.js";
 
@@ -116,15 +124,38 @@ export function workspaceWithoutGit(workspaceRoot: string): NoGitReason | null {
     });
   let probe = ask();
   // Git may be installed without being on this process's PATH.
-  if (probe.error !== undefined && ensureGitOnPath() !== null) probe = ask();
+  const missing = (probe.error as NodeJS.ErrnoException | undefined)?.code;
+  if (missing === "ENOENT") {
+    ensureGitOnPath();
+    probe = ask();
+  }
   if (probe.status === 0) return null;
   if (findRepositoryMarker(workspaceRoot) !== null) return null;
+  if (
+    probe.error !== undefined &&
+    repositoryWithoutMarker(workspaceRoot) !== null
+  )
+    return null;
   return probe.error === undefined ? "not_a_repository" : "git_unavailable";
+}
+
+/** The note for a repository whose Git executable cannot be found. */
+function gitMissingNote(workspaceRoot: string): string {
+  try {
+    const repository = locateRepository(workspaceRoot);
+    return gitMissingAdvisory(
+      process.env.KIBI_BRANCH?.trim() || readHeadBranch(repository),
+    );
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return `${gitMissingRefusal(reason)} Add Git's folder to PATH, or ask the person once whether to install Git and, if they agree, install it.`;
+  }
 }
 
 /**
  * The one session-start note about this checkout's version control, or null:
- * the no-Git advisory outside a repository, else the missing-hooks note.
+ * the no-Git advisory outside a repository, the warning for a repository
+ * without a Git executable, else the missing-hooks note.
  */
 export function checkoutSessionNote(workspaceRoot: string): string | null {
   if (!fs.existsSync(path.join(workspaceRoot, ".kb", "manifest.json")))
@@ -134,6 +165,7 @@ export function checkoutSessionNote(workspaceRoot: string): string | null {
     const branch = process.env.KIBI_BRANCH?.trim();
     return noGitAdvisory(noGit, branch ? branch : undefined);
   }
+  if (gitMissingIn(workspaceRoot)) return gitMissingNote(workspaceRoot);
   return missingHooksNote(workspaceRoot);
 }
 

@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-208b15656cf8
+  - type: implements
+    from: SYM-git-index-git-index-unreadable
+    to: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    created_at: 2027-01-01T13:41:13.756Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf6b17807ff7
+  - type: covered_by
+    from: SYM-git-index-git-index-unreadable
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:41:13.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4356a2e7fe2f

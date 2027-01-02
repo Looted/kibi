@@ -388,12 +388,10 @@ describe("Kibi outside a Git repository", () => {
     expect(spawnSync("git", ["init", "-q", "-b", "main", root]).status).toBe(0);
     const env = { PATH: pathWithoutGit() };
 
-    // Nowhere to find it: the repository is refused, with the next steps.
-    const refused = json(root, ["status"], {}, env);
-    expect(refused.envelope.error?.code).toBe("GIT_NOT_AVAILABLE");
-    expect(refused.envelope.error?.message).toContain(
-      "ask the person once whether to install Git",
-    );
+    // Nowhere to find it: the branch comes from the repository's own files.
+    const missing = json(root, ["status"], {}, env);
+    expect(codes(missing.envelope)).toContain("git_not_found");
+    expect(missing.envelope.data?.notChecked).toBeDefined();
 
     const found = json(
       root,
@@ -403,5 +401,7 @@ describe("Kibi outside a Git repository", () => {
     );
     expect(found.status, JSON.stringify(found.envelope.error)).toBe(0);
     expect(found.envelope.data?.branch).toBe("main");
+    expect(codes(found.envelope)).not.toContain("git_not_found");
+    expect(found.envelope.data?.notChecked).toBeUndefined();
   });
 });

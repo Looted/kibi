@@ -135,6 +135,28 @@ function stopReminder(shown: readonly string[], total: number): string {
 }
 
 /**
+ * Put an installed Git on PATH for a hook run or a plugin, only once its
+ * payload names a Kibi project: elsewhere Kibi leaves the host's PATH alone.
+ */
+export function ensureGitForKibiProject(
+  payload: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): void {
+  const record = Object(payload) as Record<string, unknown>;
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+  // The folder names the hosts send, best first.
+  const named = [
+    record.cwd,
+    first(record.workspace_roots),
+    first(record.workspaceRoots),
+    first(record.workspacePaths),
+    env.CLAUDE_PROJECT_DIR,
+  ].find((value) => typeof value === "string" && value.trim() !== "");
+  if (resolveKibiWorkspace(named as string | undefined, env).optedIn)
+    ensureGitOnPath();
+}
+
+/**
  * One lifecycle engine for the host hook adapters: it tracks the source files
  * a session edits, warns about direct `.kb/` writes and reminds once about
  * edits no later impact check covered. It is silent outside a Kibi workspace,

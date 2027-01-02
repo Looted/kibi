@@ -868,6 +868,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-d3d670cf169a
   - type: implements
+    from: SYM-version-control-git-missing-refusal
+    to: REQ-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:34:50.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-108b48b9b809
+  - type: covered_by
+    from: SYM-version-control-git-missing-refusal
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:34:50.199Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-def0a248869c
+  - type: implements
     from: SYM-schema-sources-reaches-into
     to: REQ-schema-read-git-tree-take-migrations
     created_at: 2027-01-01T01:17:32.354Z

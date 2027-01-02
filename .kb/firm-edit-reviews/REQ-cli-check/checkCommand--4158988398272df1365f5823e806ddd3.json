@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The command still runs the chosen or staged rules and fails with violation logs; it only hands the gate the way to read an assumption's rollback.",
+  "note": "Still runs the rules and exits non-zero on violations; it now also names checks that could not run without Git.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:a81621ee8d0203dd7bee2bac09a824212f92188a9092cd04d7ceaef6fc9fb172",
-  "importsHash": "sha256:7621aa1007887735e2fd509792f075d9618784947c451f9c25c17152ffaa742f",
-  "startLine": 1085,
-  "endLine": 2494,
-  "codeLines": 1316,
-  "recordedAt": "2027-01-01T14:45:11.685Z"
+  "codeHash": "sha256:89bb6392a9dc7ad874decd7ca0779938ef1c09598e8baee262354a5109480350",
+  "importsHash": "sha256:55ec2b2356a8e13e2fbfa05e1fb392fc6baa4a9685425fe9ecd50e616336af3c",
+  "startLine": 1088,
+  "endLine": 2503,
+  "codeLines": 1321,
+  "recordedAt": "2027-01-01T22:18:24.937Z"
 }

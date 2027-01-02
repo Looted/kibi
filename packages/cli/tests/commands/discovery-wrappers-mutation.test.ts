@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
 import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
 import { describeOtherRules } from "@getkibi/agent-core/read-context";
+import { notCheckedLine } from "@getkibi/agent-core/version-control";
 import { coverageCommand } from "../../src/commands/coverage.js";
 import * as discovery from "../../src/commands/discovery-shared.js";
 import { gapsCommand } from "../../src/commands/gaps.js";
@@ -133,6 +134,27 @@ describe("statusCommand", () => {
       ["json", { branch: "main" }, "status ok"],
       [undefined, { branch: "dev" }, "Status unavailable"],
     ]);
+  });
+});
+
+describe("statusCommand where Git is missing", () => {
+  test("says which checks did not run under the table, not in JSON", async () => {
+    stubOperation(
+      result("status", { branch: "main" }),
+      result("status", { branch: "main", notChecked: [{ check: "x" }] }),
+      result("status", { branch: "main", notChecked: [{ check: "x" }] }),
+    );
+    stubPrint();
+    const hint = spyOn(
+      migrateHint,
+      "printSchemaMigrationHint",
+    ).mockImplementation(() => {});
+    restores.push(() => hint.mockRestore());
+    await statusCommand({});
+    await statusCommand({ format: "json" });
+    expect(logs).toStrictEqual([]);
+    await statusCommand({});
+    expect(logs).toStrictEqual([notCheckedLine()]);
   });
 });
 

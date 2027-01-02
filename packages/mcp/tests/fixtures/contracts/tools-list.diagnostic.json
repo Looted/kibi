@@ -846,6 +846,14 @@
                 "properties": {},
                 "type": "object"
               },
+              "notChecked": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "notices": {
                 "items": {
                   "additionalProperties": {},
@@ -4733,6 +4741,15 @@
                   },
                   "nextActions": {
                     "items": {},
+                    "type": "array"
+                  },
+                  "notChecked": {
+                    "description": "Present when no git executable can be found: the checks that were not run. Never report them as passed.",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
                     "type": "array"
                   },
                   "omittedViolations": {

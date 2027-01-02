@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-before-kibi-treats-git-missing-look",
+  "sourceFile": "packages/cli/src/utils/git-repository-context.ts",
+  "symbol": "resolveGitRepository",
+  "verdict": "keeps",
+  "note": "gitMissing is set only after the existing lookup ran and git --version still failed with ENOENT",
+  "statementHash": "sha256:3c49cc9d2f24513cbc26e2f76bd80fb796cd89e2c6145bd1abb55a3e4d7e3227",
+  "codeHash": "sha256:69487b15a0a80e661cc1828d81a7f27da8256f8bea279f4d993e86f88e662939",
+  "importsHash": "sha256:ab375b23234dedaf9dc573aa6ec68f763da652d80b7882d9be190c8a673939e1",
+  "startLine": 169,
+  "endLine": 329,
+  "codeLines": 148,
+  "recordedAt": "2027-01-01T13:41:20.787Z"
+}

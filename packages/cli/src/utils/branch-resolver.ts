@@ -29,9 +29,12 @@ import {
   statSync,
 } from "node:fs";
 import * as path from "node:path";
+import { gitMissingIn } from "@getkibi/agent-core/git-repository-files";
 import {
   type NoGitReason,
   findRepositoryMarker,
+  gitMissingAdvisory,
+  gitMissingRefusal,
   noGitAdvisory,
 } from "@getkibi/agent-core/version-control";
 import { getBranchOverride } from "../env.js";
@@ -46,6 +49,11 @@ export type BranchResolutionSuccess = {
   branch: string;
   /** Present when the workspace is outside any Git repository. */
   noGit?: NoGitReason;
+  /**
+   * Set in a repository whose Git executable cannot be found: the branch was
+   * read from the repository's files, or KIBI_BRANCH named it.
+   */
+  gitMissing?: true;
 };
 export type BranchResolutionError = { error: string; code: BranchErrorCode };
 export type BranchResolutionResult =
@@ -84,6 +92,16 @@ export type BranchAttachment = {
    * KIBI_BRANCH names the store). Git attachments never carry it.
    */
   noGit?: NoGitAttachment;
+  /**
+   * Present only in a repository whose Git executable cannot be found. The
+   * store is the branch's own; checks that need Git are not run.
+   */
+  gitMissing?: GitMissingAttachment;
+};
+
+export type GitMissingAttachment = {
+  /** The warning for the agent: what happened and how to fix it. */
+  readonly notice: string;
 };
 
 export type NoGitAttachment = {
@@ -224,9 +242,10 @@ export function resolveActiveBranch(
       };
     }
     const noGit = explicitWorkspaceWithoutGit(workspaceRoot);
-    return noGit === null
-      ? { branch: envBranch }
-      : { branch: envBranch, noGit };
+    if (noGit !== null) return { branch: envBranch, noGit };
+    return gitMissingIn(workspaceRoot)
+      ? { branch: envBranch, gitMissing: true }
+      : { branch: envBranch };
   }
 
   // 2. Try to get the current git branch
@@ -309,6 +328,17 @@ export function resolveActiveBranch(
       const vcs = defaultDeps.probeVcs(workspaceRoot);
       if (vcs.kind === "none")
         return { branch: NO_GIT_KB_BRANCH, noGit: vcs.reason };
+      if (vcs.kind === "git_missing") {
+        // The name came from a file, not from Git: hold it to Git's rules.
+        return isValidBranchName(vcs.branch)
+          ? { branch: vcs.branch, gitMissing: true }
+          : {
+              error: gitMissingRefusal(
+                `HEAD names the invalid branch '${vcs.branch}'`,
+              ),
+              code: "GIT_NOT_AVAILABLE",
+            };
+      }
       if (vcs.kind === "unresolved") {
         return {
           error: vcs.reason,
@@ -567,8 +597,13 @@ export function resolveBranchAttachment(
       code: "AMBIGUOUS_ATTACHMENT",
     };
   }
+  const gitMissing =
+    active.gitMissing === true
+      ? { gitMissing: { notice: gitMissingAdvisory(active.branch) } }
+      : {};
   if (existsSync(legacyPath)) {
     return {
+      ...gitMissing,
       gitBranch: active.branch,
       kbBranch: active.branch,
       storePath: legacyPath,
@@ -594,6 +629,7 @@ export function resolveBranchAttachment(
     storePath: exactPath,
     kind: explicit ? "explicit_override" : active.noGit ? "no_git" : "exact",
     migrationRequired: false,
+    ...gitMissing,
   };
   if (active.noGit !== undefined) {
     attachment.noGit = {

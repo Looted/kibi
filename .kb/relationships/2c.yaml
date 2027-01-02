@@ -524,3 +524,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7aa55fa3ca8b
+  - type: constrains
+    from: REQ-kibi-git-missing-refuses-unknown-branch
+    to: FACT-SUBJ-kibi-git-missing-branch-reading
+    created_at: 2027-01-01T13:31:52.477Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b820ff7523e
+  - type: requires_property
+    from: REQ-kibi-git-missing-refuses-unknown-branch
+    to: FACT-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:31:52.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3fce45d06cca
+  - type: specified_by
+    from: REQ-kibi-git-missing-refuses-unknown-branch
+    to: SCEN-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:31:52.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3c64fd22f97
+  - type: specified_by
+    from: REQ-kibi-git-missing-refuses-unknown-branch
+    to: SCEN-NEG-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:31:52.537Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-438b9a3146ea
+  - type: verified_by
+    from: REQ-kibi-git-missing-refuses-unknown-branch
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:31:52.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dfdb95fab37d

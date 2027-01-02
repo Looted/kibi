@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -11,6 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import {
   defaultResolveChildCommand,
   gitCommonDirectory,
@@ -184,6 +186,47 @@ describe("gitCommonDirectory", () => {
     const sub = path.join(repo, "sub");
     mkdirSync(sub);
     expect(gitCommonDirectory(sub)).toBe(path.join(repo, ".git"));
+  });
+
+  test("finds a Git installed after the server started", () => {
+    const repo = tempDir();
+    const git = Bun.which("git") as string;
+    spawnSync(git, ["init", "-q", repo]);
+    const savedPath = process.env.PATH;
+    process.env.PATH = tempDir();
+    overrideGitLookup({ locations: () => [git] });
+    try {
+      expect(gitCommonDirectory(repo)).toBe(path.join(repo, ".git"));
+      expect(process.env.PATH).toEndWith(path.dirname(git));
+    } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
+  });
+
+  test("reads repository files only where Git cannot be found", () => {
+    const repo = tempDir();
+    const git = Bun.which("git") as string;
+    spawnSync(git, ["init", "-q", "-b", "main", repo]);
+    // Git is there and refuses this repository: its files are not read.
+    const config = path.join(repo, ".git", "config");
+    const readable = readFileSync(config, "utf8");
+    writeFileSync(config, "[core\n");
+    expect(gitCommonDirectory(repo)).toBeNull();
+    writeFileSync(config, readable);
+    const savedPath = process.env.PATH;
+    process.env.PATH = tempDir();
+    overrideGitLookup({ locations: () => [] });
+    try {
+      expect(gitCommonDirectory(repo)).toBe(path.join(repo, ".git"));
+      expect(gitCommonDirectory(tempDir())).toBeNull();
+      // A repository its files do not describe is not guessed at.
+      rmSync(path.join(repo, ".git", "objects"), { recursive: true });
+      expect(gitCommonDirectory(repo)).toBeNull();
+    } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
   });
 
   test("is null outside a repository", () => {

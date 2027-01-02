@@ -17,8 +17,10 @@
 */
 
 import {
+  GIT_MISSING_NOT_CHECKED,
   NO_GIT_UNAVAILABLE_FEATURES,
   type NoGitReason,
+  gitMissingAdvisory,
   noGitAdvisory,
 } from "@getkibi/agent-core/version-control";
 import {
@@ -55,10 +57,44 @@ export type NoGitRepositoryDiagnostic = {
   };
 };
 
-/** The advisory diagnostic for an attachment outside Git, else undefined. */
+export const GIT_NOT_FOUND_CODE = "git_not_found";
+
+export type GitMissingDiagnostic = {
+  readonly code: typeof GIT_NOT_FOUND_CODE;
+  readonly severity: "warning";
+  readonly message: string;
+  readonly detail: {
+    readonly versionControl: "git_missing";
+    readonly kbBranch: string;
+    readonly storePath: string;
+    readonly notChecked: typeof GIT_MISSING_NOT_CHECKED;
+  };
+};
+
+/** What a result says about an attachment's version control. */
+export type VersionControlDiagnostic =
+  | NoGitRepositoryDiagnostic
+  | GitMissingDiagnostic;
+
+/**
+ * The advisory diagnostic for an attachment outside Git, or in a repository
+ * whose Git executable cannot be found; else undefined.
+ */
 export function noGitRepositoryDiagnostic(
   attachment: BranchAttachment | undefined,
-): NoGitRepositoryDiagnostic | undefined {
+): VersionControlDiagnostic | undefined {
+  if (attachment?.gitMissing !== undefined)
+    return {
+      code: GIT_NOT_FOUND_CODE,
+      severity: "warning",
+      message: attachment.gitMissing.notice,
+      detail: {
+        versionControl: "git_missing",
+        kbBranch: attachment.kbBranch,
+        storePath: attachment.storePath,
+        notChecked: GIT_MISSING_NOT_CHECKED,
+      },
+    };
   const noGit = attachment?.noGit;
   if (noGit === undefined) return undefined;
   return {
@@ -84,10 +120,17 @@ export function noGitRepositoryDiagnostic(
  */
 export function noGitDiagnosticOfResult(
   data: unknown,
-): NoGitRepositoryDiagnostic | undefined {
+): VersionControlDiagnostic | undefined {
   const detail = (
-    data as { versionControl?: NoGitRepositoryDiagnostic["detail"] } | null
+    data as { versionControl?: VersionControlDiagnostic["detail"] } | null
   )?.versionControl;
+  if (detail?.versionControl === "git_missing")
+    return {
+      code: GIT_NOT_FOUND_CODE,
+      severity: "warning",
+      message: gitMissingAdvisory(detail.kbBranch),
+      detail,
+    };
   if (detail?.versionControl !== "none") return undefined;
   return {
     code: NO_GIT_REPOSITORY_CODE,

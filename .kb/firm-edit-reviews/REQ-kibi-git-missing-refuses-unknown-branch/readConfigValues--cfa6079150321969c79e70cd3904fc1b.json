@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-refuses-unknown-branch",
+  "sourceFile": "packages/agent-core/src/git-repository-files.ts",
+  "symbol": "readConfigValues",
+  "verdict": "keeps",
+  "note": "A subsection is marked by undefined instead of an empty string; the same core and extensions values are read.",
+  "statementHash": "sha256:ca42258563801c6432fef1c64354d9bcd95ba29e6d86232d4d0bfb60bacf1bc2",
+  "codeHash": "sha256:ff6887b3c891b1b6e4c027915edcbba72fa0a6f1bbc39f45668d44e8aea28dfb",
+  "importsHash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "startLine": 121,
+  "endLine": 158,
+  "codeLines": 37,
+  "recordedAt": "2027-01-02T00:17:14.832Z"
+}

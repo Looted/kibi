@@ -1,4 +1,5 @@
 import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
+import { notCheckedLine } from "@getkibi/agent-core/version-control";
 import type { StatusPayload } from "../public/operations/discovery-executors.js";
 import { executeOperation } from "../public/operations/runtime-types.js";
 import { statusSpec } from "../public/operations/specs/discovery.js";
@@ -27,6 +28,10 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
   // The table shows fields, not the text: print the plugin offer under it,
   // as the operation computed it for its workspace. (JSON carries
   // pluginOffers.)
+  const notChecked = (result.structuredContent as StatusPayload | undefined)
+    ?.notChecked;
+  if (options.format !== "json" && notChecked !== undefined)
+    console.log(notCheckedLine());
   const offered = (result.structuredContent as StatusPayload | undefined)
     ?.pluginOffers;
   if (options.format !== "json" && offered !== undefined) {

@@ -28,44 +28,51 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 import {
-  matchWorkspaceFiles,
+  type ReferenceExtract,
+  validateReferenceExtractionResult,
+} from "@getkibi/plugin-sdk";
+import {
+  REFERENCE_PLUGIN_PACKAGE,
+  proofReferenceExtractorLoader,
+} from "../../plugins/proof-reference-extractors.js";
+import { readSqlSchema } from "../../plugins/schema-sources.js";
+import {
   type SourceCodeEvaluation,
   type SourceCodeEvaluator,
   type SourceEntity,
   type SourceRoute,
   type SourceSpec,
   type UnresolvedReference,
+  matchWorkspaceFiles,
   unresolvedReason,
 } from "../../public/proof-sources.js";
-import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
+import { trackedWithoutGit } from "../../vcs/workspace-vcs.js";
 import {
-  REFERENCE_PLUGIN_PACKAGE,
-  proofReferenceExtractorLoader,
-} from "../../plugins/proof-reference-extractors.js";
-import {
-  codeLanguage,
   PLUGIN_REFERENCE_LANGUAGE_NAMES,
+  codeLanguage,
   pluginReferenceLanguage,
   unsupportedLanguageReason,
 } from "./code-languages.js";
+import { TS_RESOLVE_HOOKS, runCodeEvaluator } from "./code-runner.js";
 import { createShadowRowFilter } from "./java-package-shadow.js";
-import { runCodeEvaluator, TS_RESOLVE_HOOKS } from "./code-runner.js";
 import { PROLOG_SOURCE_READER } from "./prolog-source-reader.js";
-import { readSqlSchema } from "../../plugins/schema-sources.js";
 
 type TypeScriptApi = typeof import("typescript");
 type Node = import("typescript").Node;
 
-const NODE_BUILTINS = new Set(builtinModules.filter((name) => !name.startsWith("_")));
-
+const NODE_BUILTINS = new Set(
+  builtinModules.filter((name) => !name.startsWith("_")),
+);
 
 function globList(value: unknown): string[] {
   if (typeof value === "string") return [value];
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string")
+    : [];
 }
 
 /**
@@ -80,7 +87,9 @@ const KIBI_TYPESCRIPT: readonly (() => unknown)[] = [
   () => createRequire(import.meta.url)("typescript"),
   () => (createRequire(import.meta.url)("ts-morph") as { ts?: unknown }).ts,
   () => {
-    const builtin = createRequire(import.meta.url).resolve("@getkibi/plugin-builtin");
+    const builtin = createRequire(import.meta.url).resolve(
+      "@getkibi/plugin-builtin",
+    );
     return (createRequire(builtin)("ts-morph") as { ts?: unknown }).ts;
   },
 ];
@@ -89,7 +98,11 @@ const KIBI_TYPESCRIPT: readonly (() => unknown)[] = [
 export const typeScriptInstalls = {
   /** Where TypeScript's parser is looked for, in order. */
   attempts(workspaceRoot: string): (() => unknown)[] {
-    return [() => createRequire(path.join(workspaceRoot, "package.json"))("typescript"), ...KIBI_TYPESCRIPT];
+    return [
+      () =>
+        createRequire(path.join(workspaceRoot, "package.json"))("typescript"),
+      ...KIBI_TYPESCRIPT,
+    ];
   },
 };
 
@@ -97,7 +110,8 @@ export function loadTypeScript(workspaceRoot: string): TypeScriptApi | null {
   for (const attempt of typeScriptInstalls.attempts(workspaceRoot)) {
     try {
       const ts = attempt();
-      if (typeof Object(ts).createSourceFile === "function") return ts as TypeScriptApi;
+      if (typeof Object(ts).createSourceFile === "function")
+        return ts as TypeScriptApi;
     } catch {
       // try the next install
     }
@@ -126,7 +140,8 @@ export function extractScriptReferences(
     text: node.getText(source).replace(/\s+/g, " ").slice(0, 80),
   });
   const literal = (node: Node | undefined): string | null =>
-    node !== undefined && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+    node !== undefined &&
+    (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
       ? node.text
       : null;
   // The expression under parentheses, `!`, `as T`, `<T>x`, `satisfies T`,
@@ -143,7 +158,10 @@ export function extractScriptReferences(
       ts.isAwaitExpression(node)
     )
       return unwrapped(node.expression);
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.CommaToken)
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.CommaToken
+    )
       return unwrapped(node.right);
     return node;
   };
@@ -160,7 +178,8 @@ export function extractScriptReferences(
       const left = chain(node.expression);
       return left === null || key === null ? null : `${left}.${key}`;
     }
-    if (ts.isMetaProperty(node)) return `${ts.tokenToString(node.keywordToken)}.${node.name.text}`;
+    if (ts.isMetaProperty(node))
+      return `${ts.tokenToString(node.keywordToken)}.${node.name.text}`;
     const inner = unwrapped(node);
     return inner === node ? null : chain(inner);
   };
@@ -173,14 +192,16 @@ export function extractScriptReferences(
       parent = parent.parent;
     }
     return (
-      (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+      (ts.isPropertyAccessExpression(parent) ||
+        ts.isElementAccessExpression(parent)) &&
       parent.expression === current
     );
   };
   // The node an expression stands in, above its casts and parentheses.
   const outer = (node: Node): Node => {
     let current = node;
-    while (unwrapped(current.parent) !== current.parent) current = current.parent;
+    while (unwrapped(current.parent) !== current.parent)
+      current = current.parent;
     return current;
   };
   const extract = spec.extract;
@@ -190,8 +211,12 @@ export function extractScriptReferences(
   const ENV_OBJECTS = new Set(["process.env", "import.meta.env", "Bun.env"]);
   // A Node built-in under its `node:` name is the same module.
   const moduleName = (specifier: string): string =>
-    specifier.startsWith("node:") && NODE_BUILTINS.has(specifier.slice(5)) ? specifier.slice(5) : specifier;
-  const spellings = (specifier: string): string[] => [...new Set([specifier, moduleName(specifier)])];
+    specifier.startsWith("node:") && NODE_BUILTINS.has(specifier.slice(5))
+      ? specifier.slice(5)
+      : specifier;
+  const spellings = (specifier: string): string[] => [
+    ...new Set([specifier, moduleName(specifier)]),
+  ];
 
   // What each local name stands for: `import { execSync as run } from
   // "child_process"` makes run child_process.execSync, `const { env } =
@@ -218,10 +243,19 @@ export function extractScriptReferences(
     }
     // globalThis.process is process.
     const parts = current.split(".");
-    while (parts.length > 1 && GLOBAL_OBJECTS.has(parts[0] as string) && !names.has(parts[0] as string)) parts.shift();
+    while (
+      parts.length > 1 &&
+      GLOBAL_OBJECTS.has(parts[0] as string) &&
+      !names.has(parts[0] as string)
+    )
+      parts.shift();
     return parts.join(".");
   };
-  const LOADERS = new Set(["require", "module.require", "process.getBuiltinModule"]);
+  const LOADERS = new Set([
+    "require",
+    "module.require",
+    "process.getBuiltinModule",
+  ]);
   const REQUIRE_FACTORIES = new Set(["createRequire", "module.createRequire"]);
   // A call that loads a module: require("m"), import("m"),
   // process.getBuiltinModule("m"), createRequire(url)("m"). Undefined when the
@@ -233,12 +267,16 @@ export function extractScriptReferences(
     const isLoader =
       call.expression.kind === ts.SyntaxKind.ImportKeyword ||
       LOADERS.has(canonical(String(chain(target)))) ||
-      (ts.isCallExpression(target) && REQUIRE_FACTORIES.has(canonical(String(chain(target.expression)))));
+      (ts.isCallExpression(target) &&
+        REQUIRE_FACTORIES.has(canonical(String(chain(target.expression)))));
     if (!isLoader) return undefined;
     const value = literal(call.arguments[0]);
     return { specifier: value === null ? null : moduleName(value) };
   };
-  const bindPattern = (pattern: import("typescript").BindingName, from: string): void => {
+  const bindPattern = (
+    pattern: import("typescript").BindingName,
+    from: string,
+  ): void => {
     if (ts.isIdentifier(pattern)) {
       names.set(pattern.text, from);
       bound = true;
@@ -248,11 +286,16 @@ export function extractScriptReferences(
     for (const element of pattern.elements) {
       if (element.dotDotDotToken) continue;
       const property = element.propertyName ?? element.name;
-      if (ts.isIdentifier(property) || ts.isStringLiteral(property)) bindPattern(element.name, `${from}.${property.text}`);
+      if (ts.isIdentifier(property) || ts.isStringLiteral(property))
+        bindPattern(element.name, `${from}.${property.text}`);
     }
   };
   const collect = (node: Node): void => {
-    if (ts.isImportDeclaration(node) && node.importClause && !node.importClause.isTypeOnly) {
+    if (
+      ts.isImportDeclaration(node) &&
+      node.importClause &&
+      !node.importClause.isTypeOnly
+    ) {
       const from = literal(node.moduleSpecifier);
       if (from !== null) {
         const mod = moduleName(from);
@@ -269,7 +312,10 @@ export function extractScriptReferences(
           for (const element of bindings.elements) {
             if (element.isTypeOnly) continue;
             const imported = (element.propertyName ?? element.name).text;
-            names.set(element.name.text, imported === "default" ? mod : `${mod}.${imported}`);
+            names.set(
+              element.name.text,
+              imported === "default" ? mod : `${mod}.${imported}`,
+            );
             // rationale: a named import other than default is a member, never a bare built-in module, so
             // also marking it a module name changes nothing.
             // Stryker disable next-line ConditionalExpression
@@ -277,7 +323,10 @@ export function extractScriptReferences(
           }
         }
       }
-    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+    } else if (
+      ts.isImportEqualsDeclaration(node) &&
+      ts.isExternalModuleReference(node.moduleReference)
+    ) {
       const from = literal(node.moduleReference.expression);
       if (from !== null) {
         names.set(node.name.text, moduleName(from));
@@ -295,7 +344,10 @@ export function extractScriptReferences(
           // Stryker disable next-line ConditionalExpression
           if (ts.isIdentifier(node.name)) moduleNames.add(node.name.text);
         }
-      } else if (ts.isCallExpression(init) && REQUIRE_FACTORIES.has(canonical(String(chain(init.expression))))) {
+      } else if (
+        ts.isCallExpression(init) &&
+        REQUIRE_FACTORIES.has(canonical(String(chain(init.expression))))
+      ) {
         // const req = createRequire(import.meta.url): req loads modules. (What
         // a pattern takes from it is never a loader or a global.)
         bindPattern(node.name, "require");
@@ -361,14 +413,34 @@ export function extractScriptReferences(
     const binds = (binding: import("typescript").BindingName): boolean =>
       ts.isIdentifier(binding)
         ? binding.text === name
-        : binding.elements.some((element) => !ts.isOmittedExpression(element) && binds(element.name));
-    for (let current: Node | undefined = node.parent; current !== undefined; current = current.parent) {
-      if (ts.isFunctionLike(current) && current.parameters.some((parameter) => binds(parameter.name))) return true;
+        : binding.elements.some(
+            (element) =>
+              !ts.isOmittedExpression(element) && binds(element.name),
+          );
+    for (
+      let current: Node | undefined = node.parent;
+      current !== undefined;
+      current = current.parent
+    ) {
+      if (
+        ts.isFunctionLike(current) &&
+        current.parameters.some((parameter) => binds(parameter.name))
+      )
+        return true;
       if (ts.isBlock(current) || ts.isSourceFile(current)) {
         for (const statement of current.statements) {
-          if (ts.isVariableStatement(statement) && statement.declarationList.declarations.some((d) => !bindingDeclarations.has(d) && binds(d.name)))
+          if (
+            ts.isVariableStatement(statement) &&
+            statement.declarationList.declarations.some(
+              (d) => !bindingDeclarations.has(d) && binds(d.name),
+            )
+          )
             return true;
-          if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name?.text === name)
+          if (
+            (ts.isFunctionDeclaration(statement) ||
+              ts.isClassDeclaration(statement)) &&
+            statement.name?.text === name
+          )
             return true;
         }
       }
@@ -380,14 +452,18 @@ export function extractScriptReferences(
     const top = outer(node);
     const parent = top.parent;
     return !(
-      (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+      (ts.isPropertyAccessExpression(parent) ||
+        ts.isElementAccessExpression(parent)) &&
       parent.expression === top
     );
   };
   const calledAs = (node: Node): boolean => {
     const top = outer(node);
     const parent = top.parent;
-    return (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === top;
+    return (
+      (ts.isCallExpression(parent) || ts.isNewExpression(parent)) &&
+      parent.expression === top
+    );
   };
   // The initializer of a declaration whose names are followed above.
   const followed = (node: Node): boolean => {
@@ -409,13 +485,17 @@ export function extractScriptReferences(
   // never is). `a || b` and `a ?? b` yield the value itself, so they hand it on.
   const tested = (top: Node, parent: Node): boolean =>
     // The only expression an if, while or do holds is its condition.
-    ts.isIfStatement(parent) || ts.isWhileStatement(parent) || ts.isDoStatement(parent) ||
+    ts.isIfStatement(parent) ||
+    ts.isWhileStatement(parent) ||
+    ts.isDoStatement(parent) ||
     (ts.isForStatement(parent) && parent.condition === top) ||
     (ts.isConditionalExpression(parent) && parent.condition === top) ||
-    (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) ||
+    (ts.isPrefixUnaryExpression(parent) &&
+      parent.operator === ts.SyntaxKind.ExclamationToken) ||
     (ts.isBinaryExpression(parent) &&
       (COMPARISONS.has(parent.operatorToken.kind) ||
-        (parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && parent.left === top)));
+        (parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+          parent.left === top)));
   // `typeof window` only asks for the kind of the value, `"Notification" in
   // window` only asks whether a global other than process exists, and
   // `if (view)` only asks whether it is there: none hands the object on, so
@@ -425,25 +505,43 @@ export function extractScriptReferences(
     const parent = top.parent;
     if (ts.isTypeOfExpression(parent) || tested(top, parent)) return true;
     // The object on the left of `in` is no literal key, so it is not a query.
-    if (GLOBAL_OBJECTS.has(name) && ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.InKeyword) {
+    if (
+      GLOBAL_OBJECTS.has(name) &&
+      ts.isBinaryExpression(parent) &&
+      parent.operatorToken.kind === ts.SyntaxKind.InKeyword
+    ) {
       const key = literal(parent.left);
       return key !== null && key !== "process" && key !== "Bun";
     }
     return false;
   };
   // Code built from text runs anything.
-  const DYNAMIC_CODE = new Set(["eval", "Function", "vm.runInThisContext", "vm.runInNewContext", "vm.runInContext", "vm.compileFunction", "vm.Script", "vm.SourceTextModule"]);
+  const DYNAMIC_CODE = new Set([
+    "eval",
+    "Function",
+    "vm.runInThisContext",
+    "vm.runInNewContext",
+    "vm.runInContext",
+    "vm.compileFunction",
+    "vm.Script",
+    "vm.SourceTextModule",
+  ]);
   // rationale: no identifier spells the placeholder a mutated list would start with.
   // Stryker disable next-line ArrayDeclaration
   const catchNames: string[] = [];
   const visit = (node: Node): void => {
-    if (ts.isCatchClause(node) && node.variableDeclaration && ts.isIdentifier(node.variableDeclaration.name)) {
+    if (
+      ts.isCatchClause(node) &&
+      node.variableDeclaration &&
+      ts.isIdentifier(node.variableDeclaration.name)
+    ) {
       catchNames.push(node.variableDeclaration.name.text);
       ts.forEachChild(node, visit);
       catchNames.pop();
       return;
     }
-    const reads = extract === "env" || extract === "calls" || extract === "imports";
+    const reads =
+      extract === "env" || extract === "calls" || extract === "imports";
     if (reads && (ts.isCallExpression(node) || ts.isNewExpression(node))) {
       const name = canonical(String(chain(node.expression)));
       if (DYNAMIC_CODE.has(name)) unresolved.push(at(node));
@@ -454,14 +552,19 @@ export function extractScriptReferences(
         const top = outer(node);
         const parent = top.parent;
         // A call is never a member's name, so it is the object read.
-        const member = ts.isPropertyAccessExpression(parent) ? parent.name.text : null;
+        const member = ts.isPropertyAccessExpression(parent)
+          ? parent.name.text
+          : null;
         const direct =
           extract === "calls" &&
           module.specifier !== null &&
           member !== null &&
           calledAs(parent);
         if (direct) members.push(`${module.specifier}.${member}`);
-        else if (module.specifier === null || (extract === "env" && module.specifier === "process"))
+        else if (
+          module.specifier === null ||
+          (extract === "env" && module.specifier === "process")
+        )
           unresolved.push(at(node));
         else if (extract === "calls" && NODE_BUILTINS.has(module.specifier))
           // A built-in module used in place: any of its members may be called.
@@ -479,11 +582,20 @@ export function extractScriptReferences(
           unresolved.push(at(node));
           return;
         }
-        if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+        if (
+          ts.isPropertyAccessExpression(node) ||
+          ts.isElementAccessExpression(node)
+        ) {
           const name = canonical(String(chain(node.expression)));
           if (ENV_OBJECTS.has(name)) {
             if (ts.isPropertyAccessExpression(node)) {
-              if (!(name === "import.meta.env" && VITE_BUILTINS.has(node.name.text))) members.push(node.name.text);
+              if (
+                !(
+                  name === "import.meta.env" &&
+                  VITE_BUILTINS.has(node.name.text)
+                )
+              )
+                members.push(node.name.text);
             } else {
               const value = literal(node.argumentExpression);
               if (value === null) unresolved.push(at(node));
@@ -492,16 +604,31 @@ export function extractScriptReferences(
             return;
           }
         }
-        if (ts.isCallExpression(node) && canonical(String(chain(node.expression))) === "Deno.env.get") {
+        if (
+          ts.isCallExpression(node) &&
+          canonical(String(chain(node.expression))) === "Deno.env.get"
+        ) {
           const value = literal(node.arguments[0]);
           if (value === null) unresolved.push(at(node));
           else members.push(value);
           return;
         }
-        if (ts.isVariableDeclaration(node) && node.initializer && !ts.isIdentifier(node.name)) {
+        if (
+          ts.isVariableDeclaration(node) &&
+          node.initializer &&
+          !ts.isIdentifier(node.name)
+        ) {
           const written = chain(unwrapped(node.initializer));
-          const from = String(written === null ? loaded(node.initializer)?.specifier : canonical(written));
-          if (ENV_OBJECTS.has(from) || from === "process" || GLOBAL_OBJECTS.has(from)) {
+          const from = String(
+            written === null
+              ? loaded(node.initializer)?.specifier
+              : canonical(written),
+          );
+          if (
+            ENV_OBJECTS.has(from) ||
+            from === "process" ||
+            GLOBAL_OBJECTS.has(from)
+          ) {
             readPattern(node.name, from);
             return;
           }
@@ -509,7 +636,9 @@ export function extractScriptReferences(
         // The environment object, process or the global object handed on can
         // be read under any name.
         if (
-          (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isMetaProperty(node)) &&
+          (ts.isIdentifier(node) ||
+            ts.isPropertyAccessExpression(node) ||
+            ts.isMetaProperty(node)) &&
           !declares(node) &&
           !inType(node) &&
           maximal(node) &&
@@ -520,15 +649,20 @@ export function extractScriptReferences(
           const handedOn =
             !queried(node, name) &&
             (ENV_OBJECTS.has(name) ||
-            (name === "process" && !readsAProperty(node)) ||
-            (GLOBAL_OBJECTS.has(name) && !readsAProperty(node)));
+              (name === "process" && !readsAProperty(node)) ||
+              (GLOBAL_OBJECTS.has(name) && !readsAProperty(node)));
           if (handedOn) {
             unresolved.push(at(node));
             return;
           }
         }
         // So can import.meta itself, when it is handed on instead of read.
-        if (ts.isMetaProperty(node) && chain(node) === "import.meta" && !readsAProperty(node) && !followed(node)) {
+        if (
+          ts.isMetaProperty(node) &&
+          chain(node) === "import.meta" &&
+          !readsAProperty(node) &&
+          !followed(node)
+        ) {
           unresolved.push(at(node));
           return;
         }
@@ -540,7 +674,10 @@ export function extractScriptReferences(
           if (value !== null) members.push(...spellings(value));
           break;
         }
-        if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+        if (
+          ts.isImportEqualsDeclaration(node) &&
+          ts.isExternalModuleReference(node.moduleReference)
+        ) {
           const value = literal(node.moduleReference.expression);
           if (value !== null) members.push(...spellings(value));
           break;
@@ -582,9 +719,12 @@ export function extractScriptReferences(
               if (bound !== null) listed.push(bound[1] as string);
             }
             members.push(...new Set(listed));
-          } else if (ts.isElementAccessExpression(target)) unresolved.push(at(target));
+          } else if (ts.isElementAccessExpression(target))
+            unresolved.push(at(target));
         } else if (
-          (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+          (ts.isIdentifier(node) ||
+            ts.isPropertyAccessExpression(node) ||
+            ts.isElementAccessExpression(node)) &&
           maximal(node) &&
           !calledAs(node) &&
           !declares(node) &&
@@ -598,10 +738,13 @@ export function extractScriptReferences(
             if (!followed(node)) {
               // A built-in module handed on: any of its members may be called. (A
               // dotted chain never names a bare built-in.)
-              if (moduleNames.has(head) && NODE_BUILTINS.has(name)) members.push(`${name}.*`);
+              if (moduleNames.has(head) && NODE_BUILTINS.has(name))
+                members.push(`${name}.*`);
               // An imported function used as a value is listed as called.
-              else if (name.includes(".") || written !== name) members.push(...new Set([written, name]));
-            } else if (name !== written && name.includes(".")) members.push(name);
+              else if (name.includes(".") || written !== name)
+                members.push(...new Set([written, name]));
+            } else if (name !== written && name.includes("."))
+              members.push(name);
           }
         }
         break;
@@ -611,7 +754,13 @@ export function extractScriptReferences(
           const written = chain(node.expression);
           if (written === null) break;
           const listed = [...new Set([written, canonical(written)])];
-          if (listed.some((name) => name === callee || (!callee.includes(".") && name.endsWith(`.${callee}`)))) {
+          if (
+            listed.some(
+              (name) =>
+                name === callee ||
+                (!callee.includes(".") && name.endsWith(`.${callee}`)),
+            )
+          ) {
             const value = literal(node.arguments[0]);
             if (value === null) unresolved.push(at(node));
             else members.push(value);
@@ -625,21 +774,33 @@ export function extractScriptReferences(
           // throw new ForbiddenError(...) names the class; throw
           // createForbiddenError(...) names the factory.
           const name =
-            ts.isNewExpression(thrown) || ts.isCallExpression(thrown) ? chain(thrown.expression) : null;
+            ts.isNewExpression(thrown) || ts.isCallExpression(thrown)
+              ? chain(thrown.expression)
+              : null;
           if (name !== null) members.push(name);
-          else if (!(ts.isIdentifier(thrown) && catchNames.includes(thrown.text))) unresolved.push(at(node));
+          else if (
+            !(ts.isIdentifier(thrown) && catchNames.includes(thrown.text))
+          )
+            unresolved.push(at(node));
         }
         break;
       }
       case "property": {
         if (ts.isPropertyAssignment(node)) {
           const name = node.name;
-          if ((ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === key) {
+          if (
+            (ts.isIdentifier(name) || ts.isStringLiteral(name)) &&
+            name.text === key
+          ) {
             const value = literal(node.initializer);
             if (value === null) unresolved.push(at(node));
             else members.push(value);
           }
-        } else if (ts.isShorthandPropertyAssignment(node) && node.name.text === key) unresolved.push(at(node));
+        } else if (
+          ts.isShorthandPropertyAssignment(node) &&
+          node.name.text === key
+        )
+          unresolved.push(at(node));
         break;
       }
     }
@@ -649,20 +810,30 @@ export function extractScriptReferences(
   // `const { PORT } = process.env` reads PORT, `const { env: { HOST } } =
   // process` reads HOST; a rest element or a computed key could read any.
   // Never called with a plain name, which binds the object itself (followed through names).
-  const readPattern = (pattern: import("typescript").BindingName, from: string): void => {
+  const readPattern = (
+    pattern: import("typescript").BindingName,
+    from: string,
+  ): void => {
     if (!ts.isObjectBindingPattern(pattern)) {
       unresolved.push(at(pattern));
       return;
     }
     for (const element of pattern.elements) {
       const property = element.propertyName ?? element.name;
-      if (element.dotDotDotToken || !(ts.isIdentifier(property) || ts.isStringLiteral(property))) {
+      if (
+        element.dotDotDotToken ||
+        !(ts.isIdentifier(property) || ts.isStringLiteral(property))
+      ) {
         unresolved.push(at(element));
         continue;
       }
       const path = canonical(`${from}.${property.text}`);
       if (ENV_OBJECTS.has(from)) members.push(property.text);
-      else if (ENV_OBJECTS.has(path) || path === "process" || GLOBAL_OBJECTS.has(path)) {
+      else if (
+        ENV_OBJECTS.has(path) ||
+        path === "process" ||
+        GLOBAL_OBJECTS.has(path)
+      ) {
         if (!ts.isIdentifier(element.name)) readPattern(element.name, path);
       }
     }
@@ -1049,15 +1220,27 @@ const EXTRACT_WHAT: Readonly<Record<string, string>> = {
   property: "property values",
 };
 
-async function readReferences(workspaceRoot: string, spec: SourceSpec): Promise<SourceCodeEvaluation> {
-  const files = matchWorkspaceFiles(workspaceRoot, globList(spec.files), globList(spec.ignore));
+async function readReferences(
+  workspaceRoot: string,
+  spec: SourceSpec,
+): Promise<SourceCodeEvaluation> {
+  const files = matchWorkspaceFiles(
+    workspaceRoot,
+    globList(spec.files),
+    globList(spec.ignore),
+  );
   if (files.length === 0)
-    return { ok: false, reason: `no file matches ${globList(spec.files).join(", ")}` };
+    return {
+      ok: false,
+      reason: `no file matches ${globList(spec.files).join(", ")}`,
+    };
   const other = files.filter((file) => {
     const language = codeLanguage(file);
     return language !== "js" && language !== "python" && language !== "prolog";
   });
-  const unknown = other.filter((file) => pluginReferenceLanguage(file) === null);
+  const unknown = other.filter(
+    (file) => pluginReferenceLanguage(file) === null,
+  );
   if (unknown.length > 0)
     return {
       ok: false,
@@ -1077,10 +1260,16 @@ async function readReferences(workspaceRoot: string, spec: SourceSpec): Promise<
     if (ts === null)
       return {
         ok: false,
-        reason: "Kibi reads TypeScript and JavaScript references with the TypeScript parser; install typescript in the workspace",
+        reason:
+          "Kibi reads TypeScript and JavaScript references with the TypeScript parser; install typescript in the workspace",
       };
     for (const file of scripts) {
-      const found = extractScriptReferences(ts, file, readFileSync(path.join(workspaceRoot, file), "utf8"), spec);
+      const found = extractScriptReferences(
+        ts,
+        file,
+        readFileSync(path.join(workspaceRoot, file), "utf8"),
+        spec,
+      );
       members.push(...found.members);
       unresolved.push(...found.unresolved);
     }
@@ -1091,13 +1280,35 @@ async function readReferences(workspaceRoot: string, spec: SourceSpec): Promise<
       workspaceRoot,
       python[0] as string,
       { python: PYTHON_REFERENCES },
-      [JSON.stringify({ extract: spec.extract, callee: spec.callee, key: spec.key, files: python })],
-      (parsed) => parsed !== null && typeof parsed === "object" && "ok" in (parsed as object),
+      [
+        JSON.stringify({
+          extract: spec.extract,
+          callee: spec.callee,
+          key: spec.key,
+          files: python,
+        }),
+      ],
+      (parsed) =>
+        parsed !== null &&
+        typeof parsed === "object" &&
+        "ok" in (parsed as object),
     );
     if (!run.ok)
-      return { ok: false, reason: `Kibi could not run Python to read ${python[0]}${run.failure ? `: ${run.failure}` : ""}` };
-    const value = run.value as { ok: boolean; members?: string[]; unresolved?: UnresolvedReference[]; error?: string };
-    if (!value.ok) return { ok: false, reason: `Kibi could not parse ${value.error ?? "a Python file"}` };
+      return {
+        ok: false,
+        reason: `Kibi could not run Python to read ${python[0]}${run.failure ? `: ${run.failure}` : ""}`,
+      };
+    const value = run.value as {
+      ok: boolean;
+      members?: string[];
+      unresolved?: UnresolvedReference[];
+      error?: string;
+    };
+    if (!value.ok)
+      return {
+        ok: false,
+        reason: `Kibi could not parse ${value.error ?? "a Python file"}`,
+      };
     members.push(...(value.members ?? []));
     unresolved.push(...(value.unresolved ?? []));
   }
@@ -1121,7 +1332,13 @@ async function readReferences(workspaceRoot: string, spec: SourceSpec): Promise<
   }
   if (unresolved.length > 0)
     // readSource admits only the extracts named here.
-    return { ok: false, reason: unresolvedReason(EXTRACT_WHAT[String(spec.extract)] as string, unresolved) };
+    return {
+      ok: false,
+      reason: unresolvedReason(
+        EXTRACT_WHAT[String(spec.extract)] as string,
+        unresolved,
+      ),
+    };
   return { ok: true, members };
 }
 
@@ -1136,11 +1353,20 @@ async function readPluginReferences(
   workspaceRoot: string,
   files: readonly string[],
   spec: SourceSpec,
-): Promise<{ ok: true; members: string[]; unresolved: UnresolvedReference[] } | { ok: false; reason: string }> {
-  const { extractors, problems } = await proofReferenceExtractorLoader.load(workspaceRoot);
+): Promise<
+  | { ok: true; members: string[]; unresolved: UnresolvedReference[] }
+  | { ok: false; reason: string }
+> {
+  const { extractors, problems } =
+    await proofReferenceExtractorLoader.load(workspaceRoot);
   // Callers pass only files a reference reader covers (unknown ones are refused first).
-  const languages = [...new Set(files.map((file) => pluginReferenceLanguage(file) as string))];
-  const unread = files.filter((file) => !extractors.some((extractor) => extractor.supports({ path: file })));
+  const languages = [
+    ...new Set(files.map((file) => pluginReferenceLanguage(file) as string)),
+  ];
+  const unread = files.filter(
+    (file) =>
+      !extractors.some((extractor) => extractor.supports({ path: file })),
+  );
   if (unread.length > 0) {
     const shown = `${unread.slice(0, 3).join(", ")}${unread.length > 3 ? ` and ${unread.length - 3} more` : ""}`;
     const why = problems.length > 0 ? ` (${problems.join("; ")})` : "";
@@ -1154,14 +1380,16 @@ async function readPluginReferences(
   const shadowRows = createShadowRowFilter(workspaceRoot);
   for (const file of files) {
     // Every file has one: an unread file was refused above.
-    const extractor = extractors.find((candidate) => candidate.supports({ path: file })) as (typeof extractors)[number];
-    let result;
+    const extractor = extractors.find((candidate) =>
+      candidate.supports({ path: file }),
+    ) as (typeof extractors)[number];
+    let result: ReturnType<typeof validateReferenceExtractionResult>;
     try {
       result = validateReferenceExtractionResult(
         await extractor.extract({
           path: file,
           content: readFileSync(path.join(workspaceRoot, file), "utf8"),
-          extract: spec.extract as import("@getkibi/plugin-sdk").ReferenceExtract,
+          extract: spec.extract as ReferenceExtract,
           ...(typeof spec.callee === "string" ? { callee: spec.callee } : {}),
           ...(typeof spec.key === "string" ? { key: spec.key } : {}),
           timeoutMs: PLUGIN_READ_TIMEOUT_MS,
@@ -1173,10 +1401,15 @@ async function readPluginReferences(
         reason: `Kibi could not read ${file}: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
-    if (result.status !== "ok") return { ok: false, reason: `Kibi could not read ${file}: ${result.message}` };
+    if (result.status !== "ok")
+      return {
+        ok: false,
+        reason: `Kibi could not read ${file}: ${result.message}`,
+      };
     members.push(...result.members);
     // A row about a name another file may bind stays only if one does.
-    for (const row of shadowRows(file, result.unresolved)) unresolved.push({ file, line: row.line, text: row.text });
+    for (const row of shadowRows(file, result.unresolved))
+      unresolved.push({ file, line: row.line, text: row.text });
   }
   // Terraform merges `override.tf` and `*_override.tf` files of a folder
   // into the blocks of its other files, so their values replace what a file
@@ -1190,15 +1423,27 @@ async function readPluginReferences(
       names = readdirSync(path.join(workspaceRoot, folder));
     } catch {
       // A folder Kibi cannot list may hold overrides.
-      unresolved.push({ file, line: 1, text: `${folder} cannot be listed for override files` });
+      unresolved.push({
+        file,
+        line: 1,
+        text: `${folder} cannot be listed for override files`,
+      });
       continue;
     }
     for (const name of names) {
       const override = folder === "." ? name : `${folder}/${name}`;
       if (/(?:^|_)override\.tf(?:\.json)?$/i.test(name))
-        unresolved.push({ file, line: 1, text: `${override} may override values of this folder's blocks` });
+        unresolved.push({
+          file,
+          line: 1,
+          text: `${override} may override values of this folder's blocks`,
+        });
       else if (/\.tofu(?:\.json)?$/i.test(name))
-        unresolved.push({ file, line: 1, text: `${override} may replace or override this folder's .tf files under OpenTofu` });
+        unresolved.push({
+          file,
+          line: 1,
+          text: `${override} may replace or override this folder's .tf files under OpenTofu`,
+        });
       // Terragrunt writes the files a `generate` block names into the folder
       // it runs in (an override among them), also from a config it includes.
       else if (/^terragrunt\.hcl(?:\.json)?$/i.test(name)) {
@@ -1210,7 +1455,11 @@ async function readPluginReferences(
         }
         // `generate "x" {`, `generate x {`, `"generate": [...]` in JSON.
         if (/(?:^|[\s{,[])"?(?:generate|include)\b(?!_)/m.test(text))
-          unresolved.push({ file, line: 1, text: `${override} may generate files that override this folder's blocks` });
+          unresolved.push({
+            file,
+            line: 1,
+            text: `${override} may generate files that override this folder's blocks`,
+          });
       }
     }
   }
@@ -1253,17 +1502,24 @@ export function csharpProjectUsings(workspaceRoot: string): string[] {
   try {
     // The listing ends with a NUL, so its last name is empty: read as the
     // workspace folder, it fails and is skipped below.
-    tracked = execFileSync("git", ["ls-files", "-z", "--", "*.cs", "*.csproj", "*.props"], {
-      cwd: workspaceRoot,
-      encoding: "utf8",
-      // rationale: only keeps git's complaints about a folder outside a repository off the terminal.
-      // Stryker disable next-line ArrayDeclaration,StringLiteral
-      stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 64 * 1024 * 1024,
-    }).split("\0");
+    tracked = execFileSync(
+      "git",
+      ["ls-files", "-z", "--", "*.cs", "*.csproj", "*.props"],
+      {
+        cwd: workspaceRoot,
+        encoding: "utf8",
+        // rationale: only keeps git's complaints about a folder outside a repository off the terminal.
+        // Stryker disable next-line ArrayDeclaration,StringLiteral
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    ).split("\0");
   } catch {
-    // Outside a repository nothing is tracked.
-    return [];
+    // Outside a repository nothing is tracked; without a Git executable the
+    // index still says what is.
+    const indexed = trackedWithoutGit(workspaceRoot);
+    if (indexed === null) return [];
+    tracked = [...indexed].filter((file) => /\.(cs|csproj|props)$/.test(file));
   }
   const usings = new Set<string>();
   for (const file of tracked) {
@@ -1274,14 +1530,18 @@ export function csharpProjectUsings(workspaceRoot: string): string[] {
       continue;
     }
     if (/\.cs$/i.test(file)) {
-      for (const match of text.matchAll(/^\s*global\s+using\s+(?:static\s+)?(?:(\w+)\s*=\s*)?([\w.:]+)\s*;/gm))
+      for (const match of text.matchAll(
+        /^\s*global\s+using\s+(?:static\s+)?(?:(\w+)\s*=\s*)?([\w.:]+)\s*;/gm,
+      ))
         usings.add((match[2] as string).replace(/^global::/, ""));
       continue;
     }
-    for (const match of text.matchAll(/<Using\s+Include="([^"]+)"/g)) usings.add(match[1] as string);
+    for (const match of text.matchAll(/<Using\s+Include="([^"]+)"/g))
+      usings.add(match[1] as string);
     if (/<ImplicitUsings>\s*(?:enable|true)\s*<\/ImplicitUsings>/i.test(text)) {
       for (const name of CSHARP_IMPLICIT_USINGS) usings.add(name);
-      if (/Sdk="Microsoft\.NET\.Sdk\.Web"/.test(text)) for (const name of CSHARP_WEB_IMPLICIT_USINGS) usings.add(name);
+      if (/Sdk="Microsoft\.NET\.Sdk\.Web"/.test(text))
+        for (const name of CSHARP_WEB_IMPLICIT_USINGS) usings.add(name);
     }
   }
   // `global using global::;` names nothing.
@@ -1308,17 +1568,27 @@ function runPrologReader(
     file,
     { prolog: PROLOG_SOURCE_READER },
     [JSON.stringify(plan)],
-    (parsed) => parsed !== null && typeof parsed === "object" && "ok" in (parsed as object),
+    (parsed) =>
+      parsed !== null &&
+      typeof parsed === "object" &&
+      "ok" in (parsed as object),
   );
   if (!run.ok)
-    return { ok: false, reason: `Kibi could not run SWI-Prolog to read ${file}${run.failure ? `: ${run.failure}` : ""}` };
+    return {
+      ok: false,
+      reason: `Kibi could not run SWI-Prolog to read ${file}${run.failure ? `: ${run.failure}` : ""}`,
+    };
   const value = run.value as PrologRead;
-  if (!value.ok) return { ok: false, reason: value.error ?? `Kibi could not read ${file}` };
+  if (!value.ok)
+    return { ok: false, reason: value.error ?? `Kibi could not read ${file}` };
   return { ok: true, value };
 }
 
 /** The prolog reader: one argument of every fact with a functor, in file order. */
-function readPrologTerms(workspaceRoot: string, spec: SourceSpec): SourceCodeEvaluation {
+function readPrologTerms(
+  workspaceRoot: string,
+  spec: SourceSpec,
+): SourceCodeEvaluation {
   const file = String(spec.file);
   const read = runPrologReader(workspaceRoot, file, {
     mode: "terms",
@@ -1328,7 +1598,11 @@ function readPrologTerms(workspaceRoot: string, spec: SourceSpec): SourceCodeEva
     arg: spec.arg,
   });
   if (!read.ok) return read;
-  return { ok: true, members: read.value.members ?? [], sequence: read.value.sequence ?? [] };
+  return {
+    ok: true,
+    members: read.value.members ?? [],
+    sequence: read.value.sequence ?? [],
+  };
 }
 
 // Built on first use so TS_RESOLVE_HOOKS is initialized.
@@ -1602,7 +1876,10 @@ except Exception as error:
     print(json.dumps({"ok": False, "error": type(error).__name__ + ": " + str(error)}))
 `;
 
-function evaluateModule(workspaceRoot: string, spec: SourceSpec): SourceCodeEvaluation {
+function evaluateModule(
+  workspaceRoot: string,
+  spec: SourceSpec,
+): SourceCodeEvaluation {
   const file = String(spec.file);
   const absolute = path.resolve(workspaceRoot, file);
   const plan = {
@@ -1612,24 +1889,36 @@ function evaluateModule(workspaceRoot: string, spec: SourceSpec): SourceCodeEval
     export: spec.export,
     exports: spec.exports,
     framework: spec.framework,
-    names_from: globList(spec.names_from).map((name) => path.resolve(workspaceRoot, name)),
+    names_from: globList(spec.names_from).map((name) =>
+      path.resolve(workspaceRoot, name),
+    ),
   };
   const run = runCodeEvaluator(
     workspaceRoot,
     file,
     { js: jsModuleEvaluator(), python: PYTHON_MODULE_EVALUATOR },
     [JSON.stringify(plan)],
-    (parsed) => parsed !== null && typeof parsed === "object" && "ok" in (parsed as object),
+    (parsed) =>
+      parsed !== null &&
+      typeof parsed === "object" &&
+      "ok" in (parsed as object),
   );
   if (!run.ok)
-    return { ok: false, reason: `Kibi could not load ${file}${run.failure ? `: ${run.failure}` : ""}` };
+    return {
+      ok: false,
+      reason: `Kibi could not load ${file}${run.failure ? `: ${run.failure}` : ""}`,
+    };
   const value = run.value as {
     ok: boolean;
     error?: string;
     entities?: SourceEntity[];
     routes?: SourceRoute[];
   };
-  if (!value.ok) return { ok: false, reason: `Kibi could not read ${file}: ${value.error ?? "unknown error"}` };
+  if (!value.ok)
+    return {
+      ok: false,
+      reason: `Kibi could not read ${file}: ${value.error ?? "unknown error"}`,
+    };
   return {
     ok: true,
     ...(value.entities ? { entities: value.entities } : {}),
@@ -1638,14 +1927,22 @@ function evaluateModule(workspaceRoot: string, spec: SourceSpec): SourceCodeEval
 }
 
 /** The CLI's evaluator for source readers that need code. */
-export const evaluateSourceCode: SourceCodeEvaluator = async (workspaceRoot, spec) => {
+export const evaluateSourceCode: SourceCodeEvaluator = async (
+  workspaceRoot,
+  spec,
+) => {
   if (spec.reader === "references") return readReferences(workspaceRoot, spec);
   if (spec.reader === "prolog") return readPrologTerms(workspaceRoot, spec);
   if (spec.reader === "schema" && spec.format === "sql")
-    return readSqlSchema(workspaceRoot, [spec.files].flat().map(String), (files, exclude) =>
-      matchWorkspaceFiles(workspaceRoot, files, exclude),
+    return readSqlSchema(
+      workspaceRoot,
+      [spec.files].flat().map(String),
+      (files, exclude) => matchWorkspaceFiles(workspaceRoot, files, exclude),
     );
   if (spec.reader === "schema" && spec.format !== "drizzle")
-    return { ok: false, reason: `format ${String(spec.format)} is read without code` };
+    return {
+      ok: false,
+      reason: `format ${String(spec.format)} is read without code`,
+    };
   return evaluateModule(workspaceRoot, spec);
 };

@@ -225,20 +225,23 @@ export class BranchResolutionFailure extends OperationError {
 }
 
 /** What to do about a Git that cannot run, after the reason. */
-const INSTALL_GIT_COMMANDS: Partial<Record<NodeJS.Platform, string>> = {
-  win32: "`winget install --id Git.Git -e --source winget`",
-  darwin: "`xcode-select --install` or `brew install git`",
+const INSTALL_GIT_STEPS: Partial<Record<NodeJS.Platform, string>> = {
+  win32:
+    "install it yourself with `winget install --id Git.Git -e --source winget`",
+  darwin:
+    "install it yourself with `brew install git` where Homebrew is present, or else ask them to run `xcode-select --install`, which opens a window only they can confirm",
 };
 
 /**
  * What to do about a Git that Kibi could not find or run, written for the
- * agent reading the refusal: it can do each step itself.
+ * agent reading the refusal. It names only commands an agent can finish: one
+ * that asks for a password or opens a window is left to the person.
  */
 export function installGitHint(platform: NodeJS.Platform): string {
-  const command =
-    INSTALL_GIT_COMMANDS[platform] ??
-    "the distribution's package manager, for example `sudo apt-get install git`";
-  return `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, install it yourself with ${command}. Then retry.`;
+  const step =
+    INSTALL_GIT_STEPS[platform] ??
+    "ask them to install it with the system's package manager, which needs their password";
+  return `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, ${step}. Then retry.`;
 }
 
 export const INSTALL_GIT_HINT = installGitHint(process.platform);

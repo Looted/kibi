@@ -591,3 +591,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4f88b69a9ae9
+  - type: constrains
+    from: REQ-kibi-git-missing-warns-agent
+    to: FACT-SUBJ-kibi-git-missing-notice
+    created_at: 2027-01-01T13:32:16.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50299409174f
+  - type: requires_property
+    from: REQ-kibi-git-missing-warns-agent
+    to: FACT-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:32:16.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b7e50e1f0712
+  - type: specified_by
+    from: REQ-kibi-git-missing-warns-agent
+    to: SCEN-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:32:16.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-97d5194cbf26
+  - type: specified_by
+    from: REQ-kibi-git-missing-warns-agent
+    to: SCEN-NEG-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:32:16.250Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2d4c6a6a8ed
+  - type: verified_by
+    from: REQ-kibi-git-missing-warns-agent
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:32:16.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49ef857c4444
+  - type: implements
+    from: SYM-untracked-targets-find-untracked-document-matches
+    to: REQ-kibi-git-missing-records-to-branch-store
+    created_at: 2027-01-01T17:58:47.646Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93e6c8ca4c5c
+  - type: covered_by
+    from: SYM-untracked-targets-find-untracked-document-matches
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T17:58:47.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73c2892e84a8

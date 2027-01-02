@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { modelSpec, searchSpec } from "@getkibi/runtime";
 import type { PrologPort } from "@getkibi/runtime";
 import type { RuntimeOperationSpec } from "@getkibi/runtime";
@@ -98,6 +100,20 @@ describe("MCP input aliases", () => {
     });
     expect(result.isError).toBeUndefined();
     expect(seen).toStrictEqual([{ query: "workspace label limit", limit: 3 }]);
+  });
+
+  test("a call looks for a Git installed after the server started", async () => {
+    const git = Bun.which("git") as string;
+    const savedPath = process.env.PATH;
+    process.env.PATH = "/nonexistent";
+    overrideGitLookup({ locations: () => [git] });
+    try {
+      await registerSearch([])({ query: "labels" });
+      expect(process.env.PATH).toEndWith(path.dirname(git));
+    } finally {
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
   });
 
   test("kb_search refuses a question given beside a query", async () => {

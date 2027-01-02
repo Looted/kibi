@@ -742,6 +742,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-3d1f0fd6bed6
   - type: implements
+    from: SYM-source-code-readers-csharp-project-usings
+    to: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    created_at: 2027-01-01T13:35:00.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f5b962945d2
+  - type: covered_by
+    from: SYM-source-code-readers-csharp-project-usings
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:35:01.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b9fea2e4dc9
+  - type: implements
     from: SYM-store-cache-directory
     to: REQ-kibi-s-install-not-carry-onnx
     created_at: 2026-12-30T18:36:55.306Z

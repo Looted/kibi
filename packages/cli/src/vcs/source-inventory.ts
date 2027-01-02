@@ -28,7 +28,11 @@
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import fg from "fast-glob";
-import { gitListingFailure, probeWorkspaceVcs } from "./workspace-vcs.js";
+import {
+  gitListingFailure,
+  probeWorkspaceVcs,
+  trackedWithoutGit,
+} from "./workspace-vcs.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -50,8 +54,30 @@ function trackedFrom(output: string): Set<string> {
   return new Set(output.split("\0").slice(0, -1));
 }
 
-/** Git's failure stands unless the workspace has no repository at all. */
-function withoutRepository(root: string, error: unknown): AuthoredSources {
+/** Whether `file` is one of the pathspec's files or under one of its folders. */
+function within(file: string, pathspec: readonly string[]): boolean {
+  return (
+    pathspec.length === 0 ||
+    pathspec.some((entry) => file === entry || file.startsWith(`${entry}/`))
+  );
+}
+
+/**
+ * Git's failure stands unless the workspace has no repository at all, or no
+ * Git executable can be found and the index says what is tracked. `pathspec`
+ * names files and folders, never a glob.
+ */
+function withoutRepository(
+  root: string,
+  pathspec: readonly string[],
+  error: unknown,
+): AuthoredSources {
+  const indexed = trackedWithoutGit(root);
+  if (indexed !== null)
+    return {
+      kind: "git",
+      tracked: new Set([...indexed].filter((file) => within(file, pathspec))),
+    };
   const vcs = probeWorkspaceVcs(root);
   if (vcs.kind === "none") return { kind: "disk" };
   throw gitListingFailure(vcs, error);
@@ -68,7 +94,7 @@ export async function authoredSources(
     });
     return { kind: "git", tracked: trackedFrom(result.stdout) };
   } catch (error) {
-    return withoutRepository(root, error);
+    return withoutRepository(root, pathspec, error);
   }
 }
 
@@ -84,11 +110,29 @@ export function authoredSourcesSync(
     });
     return { kind: "git", tracked: trackedFrom(output.toString("utf8")) };
   } catch (error) {
-    return withoutRepository(root, error);
+    return withoutRepository(root, pathspec, error);
   }
 }
 
 /** Every file under `.kb/` on disk, as posix workspace-relative paths. */
 export function kbFilesOnDisk(root: string): string[] {
   return fg.sync(".kb/**", { cwd: root, dot: true, onlyFiles: true }).sort();
+}
+
+/**
+ * The `.kb` files on disk under `folders` that the index does not list, when
+ * no Git executable can be found; none in every other workspace. Ignore rules
+ * are not read: sync leaves an ignored file out just the same.
+ */
+export function untrackedWithoutGit(
+  root: string,
+  folders: readonly string[] = [".kb"],
+): string[] {
+  const indexed = trackedWithoutGit(root);
+  if (indexed === null) return [];
+  return kbFilesOnDisk(root).filter(
+    (file) =>
+      !indexed.has(file) &&
+      folders.some((folder) => file.startsWith(`${folder}/`)),
+  );
 }

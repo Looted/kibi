@@ -25,6 +25,7 @@ import {
   kibiLevelInSettings,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
+import { notCheckedLine } from "@getkibi/agent-core/version-control";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import {
   redactCredentialValues,
@@ -466,6 +467,7 @@ export function printStructuredCheckResult(input: {
   }>[];
   migrationPlan?: MigrationPlan | undefined;
   symbolDebt?: SymbolDebt | undefined;
+  notChecked?: unknown;
 }): void {
   console.log(
     JSON.stringify({
@@ -478,6 +480,7 @@ export function printStructuredCheckResult(input: {
         // (JSON leaves the key out when there is none).
         migrationPlan: input.migrationPlan,
         symbolDebt: input.symbolDebt,
+        notChecked: input.notChecked,
       },
     }),
   );
@@ -2411,11 +2414,17 @@ export async function checkCommand(
         diagnostics,
         migrationPlan: result.structuredContent?.migrationPlan,
         symbolDebt: result.structuredContent?.symbolDebt,
+        notChecked: result.structuredContent?.notChecked,
       });
       return { exitCode: violations.length === 0 ? 0 : 1 };
     }
     const symbolDebt = result.structuredContent?.symbolDebt;
     const debtList = formatSymbolDebt(symbolDebt);
+    // Above the verdict, so a pass is never read as covering these.
+    if (result.structuredContent?.notChecked !== undefined) {
+      console.log(notCheckedLine());
+      console.log();
+    }
     const schemaNote = schemaUpgradeNote(process.cwd());
     if (schemaNote !== null) {
       console.log(schemaNote);

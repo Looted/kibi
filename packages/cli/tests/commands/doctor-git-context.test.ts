@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
+import { gitMissingAdvisory } from "@getkibi/agent-core/version-control";
 import { doctorCommand } from "../../src/commands/doctor.js";
 import { installGitHooks } from "../../src/commands/init-helpers.js";
 import {
@@ -234,5 +242,35 @@ describe("doctor effective hooks context", () => {
     expect(outdated.passed).toBe(false);
     expect(outdated.message).toContain("pre-commit");
     expect(outdated.message).toContain("core.hooksPath=.githooks");
+  });
+
+  test("warns, and does not fail, where Git cannot be found", async () => {
+    const root = track(createGitWorkspace());
+    const empty = track(mkdtempSync(path.join(os.tmpdir(), "kibi-no-git-")));
+    const savedPath = process.env.PATH;
+    const io = captureIo();
+    try {
+      process.env.PATH = empty;
+      overrideGitLookup({ locations: () => [] });
+      await withCwd(root, () => doctorCommand({ format: "json" }));
+    } finally {
+      io.restore();
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+    }
+    const checks = (
+      JSON.parse(io.logs[0] ?? "{}") as {
+        checks: (DoctorCheck & { warning?: boolean })[];
+      }
+    ).checks;
+    const repository = checks.find((check) =>
+      check.message.startsWith("Git is missing"),
+    );
+    expect(repository).toMatchObject({
+      passed: true,
+      warning: true,
+      message: gitMissingAdvisory("main"),
+      remediation: "Make git reachable, or install it",
+    });
   });
 });

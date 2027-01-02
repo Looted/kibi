@@ -1,4 +1,5 @@
 import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
+import type { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import { getDefaultRules } from "../../utils/rule-registry.js";
 import type { Violation } from "../check-types.js";
 /*
@@ -68,6 +69,8 @@ export function describeEvaluatedRules(
 }
 
 export interface CheckStructuredContent {
+  /** The checks not run because no git executable can be found. */
+  readonly notChecked?: typeof GIT_MISSING_NOT_CHECKED;
   readonly violations: readonly Violation[];
   readonly count: number;
   readonly evaluated: CheckEvaluated;

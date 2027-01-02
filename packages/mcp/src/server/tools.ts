@@ -16,6 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 import process from "node:process";
+import { ensureGitOnPath } from "@getkibi/agent-core/git-executable";
 import {
   KB_SCHEMA_NEWER_CODE,
   newerKbSchemaRefusal,
@@ -26,7 +27,6 @@ import {
   type InputRecovery,
   LOSSY_RETRY_REASON,
   NOT_READY_PREFIX,
-  type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
   type ProgressReporter,
@@ -34,6 +34,7 @@ import {
   RETRY_REASON,
   type RetryAction,
   type RuntimeOperationSpec,
+  type VersionControlDiagnostic,
   alwaysAdvisesNoGit,
   codedErrorOf,
   detachedReadOnlyDiagnostic,
@@ -404,7 +405,7 @@ function withWorkspaceNotice<T extends { diagnostics: readonly unknown[] }>(
   notice:
     | WorkspaceMismatchDiagnostic
     | DetachedReadOnlyDiagnostic
-    | NoGitRepositoryDiagnostic
+    | VersionControlDiagnostic
     | NoGitStoreAdoptedDiagnostic
     | undefined,
 ): T {
@@ -419,10 +420,10 @@ function withWorkspaceNotice<T extends { diagnostics: readonly unknown[] }>(
 function observeDetachedReads(base: OperationRuntime): {
   readonly runtime: OperationRuntime;
   readonly notice: () => DetachedReadOnlyDiagnostic | undefined;
-  readonly noGit: () => NoGitRepositoryDiagnostic | undefined;
+  readonly noGit: () => VersionControlDiagnostic | undefined;
 } {
   let notice: DetachedReadOnlyDiagnostic | undefined;
-  let noGit: NoGitRepositoryDiagnostic | undefined;
+  let noGit: VersionControlDiagnostic | undefined;
   return {
     runtime: {
       // Read the attachment at close (success or error) so opening the
@@ -450,8 +451,8 @@ let noGitAdvisedStore: string | undefined;
  */
 export function sessionNoGitNotice(
   operation: string,
-  diagnostic: NoGitRepositoryDiagnostic | undefined,
-): NoGitRepositoryDiagnostic | undefined {
+  diagnostic: VersionControlDiagnostic | undefined,
+): VersionControlDiagnostic | undefined {
   if (diagnostic === undefined) return undefined;
   const store = diagnostic.detail.storePath;
   if (!alwaysAdvisesNoGit(operation) && noGitAdvisedStore === store)
@@ -529,6 +530,9 @@ export function addTool<TProlog>(
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
     recordRoute("mcp", name);
+    // This server lives long: a Git installed since it started is found on
+    // the next call.
+    ensureGitOnPath();
     const startedAt = new Date();
     const diagnosticModeEnabled = runtime.diagnosticModeEnabled();
     let args = rawArgs;

@@ -20,13 +20,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
-import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import {
   isUntrackedByGit,
   writePendingSourceReceipt,
 } from "../../operations/mutation/source-authoring.js";
 import { UNTRACKED_REASON_CODE } from "../../utils/content-freshness.js";
 import { KB_PATHS, isSymbolsManifestPath } from "../../utils/kb-paths.js";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
+import { untrackedWithoutGit } from "../../vcs/source-inventory.js";
 
 interface UntrackedTargetsDeps {
   execFileSync: (
@@ -83,7 +84,7 @@ export function findUntrackedDocumentMatches(
     // The empty tail after the last NUL fails the extension check below.
     untracked = output.split("\0");
   } catch {
-    return matches;
+    untracked = untrackedWithoutGit(workspaceRoot);
   }
   const remaining = new Set(missingIds);
   for (const relative of untracked) {
@@ -130,9 +131,9 @@ export function untrackedAuthoredSourceReasons(
   deps: Partial<UntrackedTargetsDeps> = {},
 ): Record<string, unknown>[] {
   const resolved = { ...defaultDeps, ...deps };
-  let output: string;
+  let listed: string[];
   try {
-    output = resolved.execFileSync(
+    const output = resolved.execFileSync(
       "git",
       [
         "-C",
@@ -146,11 +147,11 @@ export function untrackedAuthoredSourceReasons(
       ],
       { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: "pipe" },
     );
+    listed = output.split("\0");
   } catch {
-    return [];
+    listed = untrackedWithoutGit(workspaceRoot, Object.values(KB_PATHS.lanes));
   }
-  return output
-    .split("\0")
+  return listed
     .map((relative) => relative.replaceAll("\\", "/"))
     .filter((relative) => relative.endsWith(".md"))
     .filter(

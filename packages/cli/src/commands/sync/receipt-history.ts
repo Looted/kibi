@@ -31,12 +31,14 @@ function receiptList(value: unknown): Receipt[] {
 }
 
 function git(workspaceRoot: string, args: readonly string[]): string {
-  // A command that fails prints no document and no match.
-  return spawnSync("git", [...args], {
-    cwd: workspaceRoot,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  }).stdout;
+  // A command that fails prints no match. One that cannot start has no output
+  // at all, which reads as the text "null": no match either.
+  return String(
+    spawnSync("git", [...args], {
+      cwd: workspaceRoot,
+      maxBuffer: 64 * 1024 * 1024,
+    }).stdout,
+  );
 }
 
 /** What a sync has already read of the committed revisions. */

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { notCheckedLine } from "@getkibi/agent-core/version-control";
 import { checkCommand } from "../../../src/commands/check.js";
 import { EngineClient } from "../../../src/engine.js";
 import { PrologProcess } from "../../../src/prolog.js";
@@ -449,6 +450,12 @@ describe("result rendering", () => {
   test("a clean result without diagnostics prints one line", async () => {
     expect(await checkCommand({ kbPath: "/kb" })).toEqual({ exitCode: 0 });
     expect(logs).toEqual(["✓ No violations. 0 rules."]);
+  });
+
+  test("checks that did not run are named above the verdict", async () => {
+    checkResult = { structuredContent: { notChecked: [{ check: "x" }] } };
+    expect(await checkCommand({ kbPath: "/kb" })).toEqual({ exitCode: 0 });
+    expect(logs).toEqual([notCheckedLine(), "", "✓ No violations. 0 rules."]);
   });
 
   test("warning diagnostics print ahead of the verdict, with their suggestion when they have one", async () => {

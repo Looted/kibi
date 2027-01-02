@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { overrideGitLookup } from "@getkibi/agent-core/git-executable";
 import { initCommand } from "../../src/commands/init.js";
 import {
   branchStorePath,
@@ -671,4 +672,37 @@ describe("kibi init hook-path coverage messaging", () => {
     expect(output).toContain("refusing to create workspace state");
     expect(existsSync(path.join(bare, ".kb"))).toBe(false);
   }, 180000);
+
+  test("init without a Git executable sets up the repository root from its files", async () => {
+    const repo = makeRepo("no-git-executable");
+    commitReadme(repo);
+    const nested = path.join(repo, "src");
+    mkdirSync(nested);
+    const bin = path.join(tmpRoot, "bin");
+    mkdirSync(bin);
+    for (const tool of ["bun", "node", "swipl"]) {
+      const found = Bun.which(tool);
+      if (found) symlinkSync(found, path.join(bin, tool));
+    }
+    const savedPath = process.env.PATH;
+    const restoreEnv = isolateKibiEnv();
+    const io = captureIo();
+    let result: unknown;
+    try {
+      process.env.PATH = bin;
+      overrideGitLookup({ locations: () => [] });
+      result = await withCwd(nested, () => initCommand({ hooks: true }));
+    } finally {
+      io.restore();
+      overrideGitLookup({});
+      process.env.PATH = savedPath;
+      restoreEnv();
+    }
+    expect(result).toEqual({ exitCode: 0 });
+    expect(io.logText()).toContain(
+      "- Git hooks: NOT CHECKED and not installed; Git is missing. Run `kibi hooks install` once it is available.",
+    );
+    expect(existsSync(path.join(repo, ".kb"))).toBe(true);
+    expect(existsSync(path.join(nested, ".kb"))).toBe(false);
+  }, 120_000);
 });

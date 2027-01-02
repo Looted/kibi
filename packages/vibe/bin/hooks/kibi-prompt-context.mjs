@@ -12,17 +12,17 @@ import {
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
 import {
-  ensureGitOnPath,
+  ensureGitForKibiProject,
   kbSchemaGate,
   promptNote,
   recordRoute,
 } from "./kibi-guard.mjs";
 
 try {
-  // The hook reads Git, which may not be on the host's PATH.
-  ensureGitOnPath();
   recordRoute("hook", "vibe:prompt-context");
   const payload = await readStdinJson();
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitForKibiProject(payload);
   const prompt = String(payload?.prompt ?? "").trim();
   if (!prompt) process.exit(0);
   const workspace = resolveHookWorkspace(payload);

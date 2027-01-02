@@ -289,6 +289,14 @@
                   "additionalProperties": true
                 }
               },
+              "notChecked": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "description": "Present when no git executable can be found: the checks that were not run. Never report them as passed."
+              },
               "truncated": {
                 "const": true
               },

@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7a03b6d7025
+  - type: implements
+    from: SYM-git-repository-files-repository-without-marker
+    to: REQ-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:32:50.053Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af1bb0017ce0
+  - type: covered_by
+    from: SYM-git-repository-files-repository-without-marker
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:32:50.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4911448c9bb7

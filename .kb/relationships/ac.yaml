@@ -615,6 +615,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0634bf2d2e96
+  - type: implements
+    from: SYM-plugin-startup-resolve-current-branch
+    to: REQ-kibi-git-missing-records-to-branch-store
+    created_at: 2027-01-01T13:35:33.101Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2ad2b2969bb
+  - type: covered_by
+    from: SYM-plugin-startup-resolve-current-branch
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:35:33.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52c2f8e04066
+  - type: implements
+    from: SYM-hook-engine-ensure-git-for-kibi-project
+    to: REQ-before-kibi-treats-git-missing-look
+    created_at: 2027-01-01T16:43:15.330Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1164a98dd14
+  - type: covered_by
+    from: SYM-hook-engine-ensure-git-for-kibi-project
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T16:43:15.354Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-170ec77988b4
   - type: verified_by
     from: SCEN-search-rerank-onnx-runtime-first-use
     to: TEST-search-rerank-runtime

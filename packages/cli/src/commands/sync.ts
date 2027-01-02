@@ -825,6 +825,9 @@ export async function syncCommand(
     }
 
     currentBranch = branchResult.kbBranch;
+    // Said once per sync, on stderr, so a hook or a person sees it too.
+    if (branchResult.gitMissing !== undefined)
+      console.error(`Warning: ${branchResult.gitMissing.notice}`);
 
     // A repository created since Kibi last ran without Git takes over the
     // knowledge recorded there before anything is compiled.

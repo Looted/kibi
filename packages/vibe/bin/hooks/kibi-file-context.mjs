@@ -19,7 +19,7 @@ import {
   toRepoRelative,
 } from "./kibi-common.mjs";
 import {
-  ensureGitOnPath,
+  ensureGitForKibiProject,
   isReadTool,
   kbSchemaGate,
   postEditNote,
@@ -29,10 +29,10 @@ import {
 } from "./kibi-guard.mjs";
 
 try {
-  // The hook reads Git, which may not be on the host's PATH.
-  ensureGitOnPath();
   recordRoute("hook", "vibe:file-context");
   const payload = await readStdinJson();
+  // The hook reads Git, which may not be on the host's PATH.
+  ensureGitForKibiProject(payload);
   if (payload?.tool_status !== "success") process.exit(0);
   const workspace = resolveHookWorkspace(payload);
   if (kbRefused(workspace, payload, kbSchemaGate)) process.exit(0);

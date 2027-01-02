@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import * as repositoryFiles from "@getkibi/agent-core/git-repository-files";
 import * as kibiLevel from "@getkibi/agent-core/kibi-level";
-import { GitRequired, InputError } from "../../../src/cli-errors.js";
+import {
+  GIT_MISSING_NOT_CHECKED,
+  notCheckedLine,
+} from "@getkibi/agent-core/version-control";
+import {
+  GitRequired,
+  InputError,
+  OperationError,
+} from "../../../src/cli-errors.js";
 import * as aggregated from "../../../src/commands/aggregated-checks.js";
 import * as impact from "../../../src/public/impact-diagnostics.js";
 import {
@@ -9,6 +18,7 @@ import {
   invalidLevelDiagnostic,
   uncompiledBranchStoreViolation,
   withMergeBlocks,
+  withNotChecked,
   withSymbolDebtSummary,
 } from "../../../src/public/operations/check-executor.js";
 import * as format from "../../../src/public/operations/check-format-shared.js";
@@ -373,6 +383,59 @@ describe("analysisCacheDir", () => {
       branchAttachment: { ...ATTACHED, readOnly: {} } as never,
     });
     expect(analysisCacheDir(readOnly, "/ws", {})).toBeUndefined();
+  });
+});
+
+describe("a check where no Git executable can be found", () => {
+  const withoutGit = () =>
+    spy(repositoryFiles, "gitMissingIn").mockReturnValue(true);
+
+  test("adds what it could not check to the result", () => {
+    withoutGit();
+    const payload = { structuredContent: { violations: [] } } as never;
+    const bare = withNotChecked(payload, ROOT) as Loose;
+    expect(bare.content).toStrictEqual([
+      { type: "text", text: notCheckedLine() },
+    ]);
+    expect(bare.structuredContent).toStrictEqual({
+      violations: [],
+      notChecked: GIT_MISSING_NOT_CHECKED,
+    });
+    const first = { type: "text", text: "verdict" };
+    const kept = withNotChecked(
+      { content: [first], structuredContent: {} } as never,
+      ROOT,
+    ) as Loose;
+    expect(kept.content).toStrictEqual([
+      first,
+      { type: "text", text: notCheckedLine() },
+    ]);
+  });
+
+  test("refuses only the changed check, which is the commit gate", async () => {
+    withoutGit();
+    await expect(run({ changed: true })).rejects.toMatchObject({
+      code: "GIT_NOT_AVAILABLE",
+      message: expect.stringContaining("kb_check changed:true"),
+    });
+    harness();
+    const full = await run({});
+    expect(full.structuredContent.notChecked).toBe(GIT_MISSING_NOT_CHECKED);
+  });
+
+  test("keeps the code of a refusal for the missing Git, and wraps others", async () => {
+    const calls = harness();
+    const refused = new OperationError("GIT_NOT_AVAILABLE", "no git", false);
+    calls.resolveRules.mockImplementation(() => {
+      throw refused;
+    });
+    await expect(run({})).rejects.toBe(refused);
+    calls.resolveRules.mockImplementation(() => {
+      throw new OperationError("OTHER", "something else", false);
+    });
+    await expect(run({})).rejects.toThrow(
+      /^Check execution failed: something else$/,
+    );
   });
 });
 

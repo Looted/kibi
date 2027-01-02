@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-session-context.mjs",
   "symbol": "Vibe session_start hook",
   "verdict": "keeps",
-  "note": "The Git lookup now runs first inside the hook's try block; it writes nothing, its errors are caught there, and workspace and path resolution are unchanged.",
+  "note": "The Git lookup stays inside the try block, so any failure fails open",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:d83470de99c403d7661b06b816114a81e54eeb64f0bc552e126076c6e1deb16a",
+  "codeHash": "sha256:4218c2bdc0f0940fdd67492ad5b964009b4078297e5f2dc28586d2ec052492b4",
   "startLine": 1,
   "endLine": 70,
   "stripFrom": 70,
-  "recordedAt": "2027-01-01T14:17:21.937Z"
+  "recordedAt": "2027-01-01T16:43:16.726Z"
 }

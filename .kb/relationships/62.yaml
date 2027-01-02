@@ -895,6 +895,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc5b2cc8a018
+  - type: implements
+    from: SYM-git-repository-files-git-missing-in
+    to: REQ-kibi-git-missing-records-to-branch-store
+    created_at: 2027-01-01T13:34:28.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20734576beb6
+  - type: covered_by
+    from: SYM-git-repository-files-git-missing-in
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:34:28.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4d86e991ed0
   - type: executable_for
     from: SYM-schema-stub-emptyrepo
     to: TEST-kibi-schema-tree-read

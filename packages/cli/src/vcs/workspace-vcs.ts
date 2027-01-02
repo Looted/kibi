@@ -24,8 +24,25 @@
  */
 
 import { existsSync } from "node:fs";
-import type { NoGitReason } from "@getkibi/agent-core/version-control";
-import { GitListingFailure, failureReason } from "../cli-errors.js";
+import {
+  type RepositoryFiles,
+  RepositoryUnreadable,
+  gitMissingIn,
+  locateRepository,
+  readHeadBranch,
+  readTrackedPaths,
+  repositoryWithoutMarker,
+} from "@getkibi/agent-core/git-repository-files";
+import {
+  type NoGitReason,
+  gitMissingRefusal,
+} from "@getkibi/agent-core/version-control";
+import {
+  GitListingFailure,
+  INSTALL_GIT_HINT,
+  OperationError,
+  failureReason,
+} from "../cli-errors.js";
 import {
   type GitRepositoryContext,
   resolveGitRepository,
@@ -47,8 +64,19 @@ export type GitVcs = {
   readonly repository: GitRepositoryContext;
 };
 
+/**
+ * A repository whose Git executable cannot be found, read from its own files
+ * with the branch known for certain.
+ */
+export type GitMissingVcs = {
+  readonly kind: "git_missing";
+  readonly branch: string;
+  readonly repository: RepositoryFiles;
+};
+
 export type WorkspaceVcs =
   | GitVcs
+  | GitMissingVcs
   | { readonly kind: "none"; readonly reason: NoGitReason }
   | {
       readonly kind: "unresolved";
@@ -80,9 +108,15 @@ export function probeWorkspaceVcs(workspaceRoot: string): WorkspaceVcs {
       return { kind: "git", repository: resolution.context };
     case "not-a-repository":
       return { kind: "none", reason: "not_a_repository" };
-    case "git-unavailable":
-      return { kind: "none", reason: "git_unavailable" };
+    case "git-unavailable": {
+      // A bare repository and GIT_DIR leave no `.git` entry to find.
+      const repository = repositoryWithoutMarker(workspaceRoot);
+      return repository === null
+        ? { kind: "none", reason: "git_unavailable" }
+        : gitMissingUnresolved(repository);
+    }
     case "git-refused":
+      if (resolution.gitMissing === true) return readWithoutGit(workspaceRoot);
       return {
         kind: "unresolved",
         code: GIT_MISSING_WITH_MARKER.test(resolution.reason)
@@ -96,6 +130,54 @@ export function probeWorkspaceVcs(workspaceRoot: string): WorkspaceVcs {
         code: "BRANCH_UNRESOLVED",
         reason: resolution.reason,
       };
+  }
+}
+
+function gitMissingUnresolved(reason: string): WorkspaceVcs {
+  return {
+    kind: "unresolved",
+    code: "GIT_NOT_AVAILABLE",
+    reason: gitMissingRefusal(reason),
+  };
+}
+
+/**
+ * What the repository's own files say. Refused unless the branch and the
+ * tracked files are both certain: a store compiled from a wrong file list is
+ * as split from its branch as one under a wrong name.
+ */
+function readWithoutGit(workspaceRoot: string): WorkspaceVcs {
+  try {
+    const repository = locateRepository(workspaceRoot);
+    const branch = readHeadBranch(repository);
+    readTrackedPaths(repository, workspaceRoot);
+    return { kind: "git_missing", branch, repository };
+  } catch (error) {
+    if (!(error instanceof RepositoryUnreadable)) throw error;
+    return gitMissingUnresolved(error.message);
+  }
+}
+
+/**
+ * The paths Git tracks under `workspaceRoot`, read from the index, when no
+ * Git executable can be found; null in every other workspace. A listing needs
+ * no branch, so it also answers where KIBI_BRANCH names the store.
+ */
+export function trackedWithoutGit(
+  workspaceRoot: string,
+): ReadonlySet<string> | null {
+  if (!gitMissingIn(workspaceRoot)) return null;
+  try {
+    return new Set(
+      readTrackedPaths(locateRepository(workspaceRoot), workspaceRoot),
+    );
+  } catch (error) {
+    if (!(error instanceof RepositoryUnreadable)) throw error;
+    throw new OperationError(
+      "GIT_NOT_AVAILABLE",
+      `${gitMissingRefusal(error.message)} ${INSTALL_GIT_HINT}`,
+      false,
+    );
   }
 }
 
@@ -183,7 +265,13 @@ export function gitRequiredMessage(
 export function gitListingFailure(
   vcs: WorkspaceVcs,
   error: unknown,
-): GitListingFailure {
+): OperationError {
+  if (vcs.kind === "git_missing")
+    return new OperationError(
+      "GIT_NOT_AVAILABLE",
+      `This needs Git's own file listing, and no git executable is on PATH or in the usual install folders. ${INSTALL_GIT_HINT}`,
+      false,
+    );
   return vcs.kind === "unresolved"
     ? new GitListingFailure(vcs.code, vcs.reason, error)
     : new GitListingFailure(

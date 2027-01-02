@@ -85,6 +85,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { assertGitExecutable } from "../../vcs/git-boundary.js";
 import {
   fileCode,
   mergeValueTypePairs,
@@ -2257,6 +2258,8 @@ export async function executeReviewFirmEdit(
     given as unknown as Record<string, unknown>,
   );
   const input = settledInput<ReviewFirmEditInput>(normalized);
+  // A receipt compares the edit with the last commit, which only Git reads.
+  assertGitExecutable(context.workspaceRoot, "kb_review_firm_edit");
   const result = await recordReviews(input, context, callDeps(provided));
   return withReadings(result, [
     ...normalized.applied,

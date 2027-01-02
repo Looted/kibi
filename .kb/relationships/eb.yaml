@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-53bdcba8ac23
+  - type: implements
+    from: SYM-workspace-vcs-git-listing-failure
+    to: REQ-kibi-git-missing-refuses-unknown-tracked-files
+    created_at: 2027-01-01T13:35:22.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-545bfa50933f
+  - type: covered_by
+    from: SYM-workspace-vcs-git-listing-failure
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:35:22.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9365609c3af3

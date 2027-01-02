@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/proof/source-code-readers.ts",
   "symbol": "loadTypeScript",
   "verdict": "not_applicable",
-  "note": "Only locates and loads the workspace's TypeScript parser; what the env reader reads or refuses is decided by the reference extraction.",
+  "note": "loadTypeScript only loads the TypeScript compiler; the change there is formatting and it reads no environment references.",
   "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
-  "codeHash": "sha256:28115b76450809b3017ef2e307df878f637b209aec94160d23843ed0ea5fac9c",
-  "recordedAt": "2026-12-23T17:56:48.037Z"
+  "codeHash": "sha256:6dcba4c28864820d84221224eb491251600caefeb9e257cdb0c952a74966ef39",
+  "recordedAt": "2027-01-01T19:28:51.700Z"
 }

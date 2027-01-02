@@ -4,12 +4,12 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Only adds the rollback to assumption texts; linked entities and each blocking diagnostic's clearing suggestion are unchanged.",
+  "note": "Linked entities and suggestions are listed as before; only a Git diff that cannot be read is refused.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:63a30868d9fa77fce2a4f0da9b6c76c15306cbc69cbf2f7cf99d263571155b05",
-  "importsHash": "sha256:fd4f324024356cc0dcc63f6cb39b2518b8c485c7da2bb98a8e22ce8432afc2d4",
-  "startLine": 67,
-  "endLine": 479,
-  "codeLines": 383,
-  "recordedAt": "2027-01-01T06:53:35.918Z"
+  "codeHash": "sha256:e644aed12d362e3e8c80e9dc064d3244f6e2e594623b65250ebd01965093e588",
+  "importsHash": "sha256:b9d8abe0fcd0c8827290fdebc173b5d2f9c5d244d4b4fe2e7d1798597498dbfb",
+  "startLine": 68,
+  "endLine": 483,
+  "codeLines": 385,
+  "recordedAt": "2027-01-01T22:18:24.937Z"
 }

@@ -259,9 +259,8 @@ describe("doctorCommand", () => {
     restores.push(installFakeSwipl(new Error("not found")));
     await withCwd(cwd, () => doctorCommand({ format: "json" }));
     expect(io.logText()).toContain("Kibi could not find a usable SWI-Prolog");
-    expect(io.logText()).toContain(
-      "Git cannot read this repository: Git could not be run",
-    );
+    // The repository files still name the branch, so Git missing is a warning.
+    expect(io.logText()).toContain("Git is missing");
   });
 
   test("reports missing optional hook companions", async () => {

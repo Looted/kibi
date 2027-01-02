@@ -20,6 +20,7 @@ import {
   formatCardLine,
 } from "@getkibi/agent-core/retrieval";
 import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
+import { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import {
   BranchResolutionFailure,
   KbRejection,
@@ -107,7 +108,7 @@ import {
 } from "../../utils/content-freshness.js";
 import { KB_ROOT } from "../../utils/kb-paths.js";
 import {
-  type NoGitRepositoryDiagnostic,
+  type VersionControlDiagnostic,
   noGitRepositoryDiagnostic,
 } from "../../vcs/advisory.js";
 import { workspaceRelativePath } from "../../workspace-path.js";
@@ -809,6 +810,8 @@ export type StatusPayload = {
   readonly migrationPlan?: MigrationPlan;
   /** The Kibi session brief (kibi-agent-core), the same on every surface. */
   readonly sessionBrief?: string;
+  /** Present only without a Git executable: the checks that were not run. */
+  readonly notChecked?: typeof GIT_MISSING_NOT_CHECKED;
   /** Optional plugins that fit and are neither activated nor declined. */
   readonly pluginOffers?: readonly PluginOfferNotice[];
   readonly bootstrap?: {
@@ -2938,14 +2941,18 @@ export async function executeStatus(
       // The session brief every host opens with, for an agent whose host
       // has no Kibi plugin and only calls kb_status.
       sessionBrief: sessionBriefFor(attachment.noGit !== undefined),
-      // Only a workspace without Git says so: a repository's status is
-      // unchanged.
-      ...(attachment.noGit !== undefined
+      // Only a workspace without Git, or without a Git executable, says so:
+      // a healthy repository's status is unchanged.
+      ...(attachment.noGit !== undefined || attachment.gitMissing !== undefined
         ? {
             versionControl: (
-              noGitRepositoryDiagnostic(attachment) as NoGitRepositoryDiagnostic
+              noGitRepositoryDiagnostic(attachment) as VersionControlDiagnostic
             ).detail,
           }
+        : {}),
+      // Named apart from the findings, so no reader takes them as passed.
+      ...(attachment.gitMissing !== undefined
+        ? { notChecked: GIT_MISSING_NOT_CHECKED }
         : {}),
       ...(notices.length > 0 ? { notices } : {}),
       ...(engineStatus ? { engineStatus } : {}),

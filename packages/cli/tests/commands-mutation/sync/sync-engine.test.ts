@@ -131,6 +131,17 @@ describe("full compile on the journaled engine", () => {
     ]);
   });
 
+  test("a sync that read the repository without Git says so once on stderr", async () => {
+    sources([A]);
+    extracted({ results: [result("SC-A", A)] });
+    h.world.attachment = {
+      ...h.world.attachment,
+      gitMissing: { notice: "Git is missing here." },
+    };
+    await h.run();
+    expect(h.errors).toEqual(["Warning: Git is missing here."]);
+  });
+
   test("a missing store and unindexed documents are diagnosed", async () => {
     h.world.root && mkdirSync(live, { recursive: true });
     sources([A, B]);

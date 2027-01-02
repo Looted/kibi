@@ -797,3 +797,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a2c55068260
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-kibi-git-missing-records-branch-store
+    created_at: 2027-01-01T13:31:33.696Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18f2d93ea81b
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-NEG-kibi-git-missing-records-branch-store
+    created_at: 2027-01-01T13:31:33.765Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a0507001f4e
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:31:33.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52acb2988146
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-NEG-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:31:33.840Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c632288f7f5f
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-kibi-git-missing-refuses-unknown-index
+    created_at: 2027-01-01T13:31:33.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce20f8e53020
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-NEG-kibi-git-missing-refuses-unknown-index
+    created_at: 2027-01-01T13:31:33.901Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2060775746ec
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-kibi-git-missing-unrun-check-not-checked
+    created_at: 2027-01-01T13:31:33.916Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c86030e41d6
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-NEG-kibi-git-missing-unrun-check-not-checked
+    created_at: 2027-01-01T13:31:33.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-349eed6e1937
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:31:33.952Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-947a0fa6fdf2
+  - type: validates
+    from: TEST-kibi-git-missing
+    to: SCEN-NEG-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:31:33.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52c1a183e142

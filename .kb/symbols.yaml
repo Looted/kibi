@@ -81656,6 +81656,420 @@ symbols:
         target: TEST-kibi-no-git-unreadable-repository
       - type: implements
         target: REQ-kibi-no-git-detection-never-inside-repository
+  - id: SYM-test-kibi-git-missing
+    title: Repository without Git suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/git-missing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:31:36.533Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-git-missing
+  - id: SYM-workspace-vcs-read-without-git
+    title: readWithoutGit
+    status: active
+    sourceFile: packages/cli/src/vcs/workspace-vcs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:27.395Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-git-repository-files-locate-repository
+    title: locateRepository
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:32.890Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-git-repository-files-read-head-branch
+    title: readHeadBranch
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:38.407Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-git-repository-files-repository-without-marker
+    title: repositoryWithoutMarker
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:43.872Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-git-repository-files-read-tracked-paths
+    title: readTrackedPaths
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:49.333Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-git-index-parse-git-index
+    title: parseGitIndex
+    status: active
+    sourceFile: packages/agent-core/src/git-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:33:54.934Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-check-executor-with-not-checked
+    title: withNotChecked
+    status: active
+    sourceFile: packages/cli/src/public/operations/check-executor.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:00.610Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-unrun-git-check-reported-not-checked
+  - id: SYM-version-control-git-missing-advisory
+    title: gitMissingAdvisory
+    status: active
+    sourceFile: packages/agent-core/src/version-control.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:05.985Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-warns-agent
+  - id: SYM-git-executable-git-available
+    title: gitAvailable
+    status: active
+    sourceFile: packages/agent-core/src/git-executable.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:11.058Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-git-index-git-index-unreadable-name
+    title: GitIndexUnreadable.name
+    status: active
+    sourceFile: packages/agent-core/src/git-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:16.047Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-git-repository-files-repository-unreadable-name
+    title: RepositoryUnreadable.name
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:21.289Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-git-repository-files-git-missing-in
+    title: gitMissingIn
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:26.513Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-git-repository-files-read-config-values
+    title: readConfigValues
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:31.795Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-version-control-not-checked-names
+    title: notCheckedNames
+    status: active
+    sourceFile: packages/agent-core/src/version-control.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:37.586Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-unrun-git-check-reported-not-checked
+  - id: SYM-version-control-not-checked-line
+    title: notCheckedLine
+    status: active
+    sourceFile: packages/agent-core/src/version-control.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:42.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-unrun-git-check-reported-not-checked
+  - id: SYM-version-control-git-missing-refusal
+    title: gitMissingRefusal
+    status: active
+    sourceFile: packages/agent-core/src/version-control.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:48.225Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-source-code-readers-csharp-project-usings
+    title: csharpProjectUsings
+    status: active
+    sourceFile: packages/cli/src/operations/proof/source-code-readers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:34:59.032Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-git-boundary-assert-git-executable
+    title: assertGitExecutable
+    status: active
+    sourceFile: packages/cli/src/vcs/git-boundary.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:04.463Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-unrun-git-check-reported-not-checked
+  - id: SYM-workspace-vcs-tracked-without-git
+    title: trackedWithoutGit
+    status: active
+    sourceFile: packages/cli/src/vcs/workspace-vcs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:15.181Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-workspace-vcs-git-listing-failure
+    title: gitListingFailure
+    status: active
+    sourceFile: packages/cli/src/vcs/workspace-vcs.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:20.554Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-workspace-router-git-common-directory
+    title: gitCommonDirectory
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:25.980Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-plugin-startup-resolve-current-branch
+    title: resolveCurrentBranch
+    status: active
+    sourceFile: packages/opencode/src/plugin-startup.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:31.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-git-index-git-index-unreadable
+    title: GitIndexUnreadable
+    status: active
+    sourceFile: packages/agent-core/src/git-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:41:11.867Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-tracked-files
+  - id: SYM-git-repository-files-repository-unreadable
+    title: RepositoryUnreadable
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:41:17.483Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-refuses-unknown-branch
+  - id: SYM-git-repository-files-repository-files
+    title: RepositoryFiles
+    status: active
+    sourceFile: packages/agent-core/src/git-repository-files.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:46.642Z
+  - id: SYM-version-control-git-missing-not-checked
+    title: GIT_MISSING_NOT_CHECKED
+    status: active
+    sourceFile: packages/agent-core/src/version-control.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:51.751Z
+  - id: SYM-branch-resolver-branch-resolution-success
+    title: BranchResolutionSuccess
+    status: active
+    sourceFile: packages/cli/src/utils/branch-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:35:56.769Z
+  - id: SYM-branch-resolver-branch-attachment
+    title: BranchAttachment
+    status: active
+    sourceFile: packages/cli/src/utils/branch-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:01.764Z
+  - id: SYM-branch-resolver-git-missing-attachment
+    title: GitMissingAttachment
+    status: active
+    sourceFile: packages/cli/src/utils/branch-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:06.783Z
+  - id: SYM-git-repository-context-git-repository-resolution
+    title: GitRepositoryResolution
+    status: active
+    sourceFile: packages/cli/src/utils/git-repository-context.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:11.909Z
+  - id: SYM-advisory-git-not-found-code
+    title: GIT_NOT_FOUND_CODE
+    status: active
+    sourceFile: packages/cli/src/vcs/advisory.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:16.765Z
+  - id: SYM-advisory-git-missing-diagnostic
+    title: GitMissingDiagnostic
+    status: active
+    sourceFile: packages/cli/src/vcs/advisory.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:21.698Z
+  - id: SYM-advisory-version-control-diagnostic
+    title: VersionControlDiagnostic
+    status: active
+    sourceFile: packages/cli/src/vcs/advisory.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:26.568Z
+  - id: SYM-workspace-vcs-git-missing-vcs
+    title: GitMissingVcs
+    status: active
+    sourceFile: packages/cli/src/vcs/workspace-vcs.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:31.613Z
+  - id: SYM-workspace-vcs-workspace-vcs
+    title: WorkspaceVcs
+    status: active
+    sourceFile: packages/cli/src/vcs/workspace-vcs.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T13:36:36.871Z
   - id: SYM-git-executable-is-executable-file
     title: isExecutableFile
     status: active
@@ -81669,3 +82083,50 @@ symbols:
         target: TEST-kibi-git-found-outside-path
       - type: implements
         target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-hook-engine-ensure-git-for-kibi-project
+    title: ensureGitForKibiProject
+    status: active
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T16:43:13.451Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-found-outside-path
+      - type: implements
+        target: REQ-before-kibi-treats-git-missing-look
+  - id: SYM-source-inventory-untracked-without-git
+    title: untrackedWithoutGit
+    status: active
+    sourceFile: packages/cli/src/vcs/source-inventory.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T17:58:41.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-untracked-targets-find-untracked-document-matches
+    title: findUntrackedDocumentMatches
+    status: active
+    sourceFile: packages/cli/src/commands/sync/untracked-targets.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T17:58:45.667Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-missing
+      - type: implements
+        target: REQ-kibi-git-missing-records-to-branch-store
+  - id: SYM-source-code-readers-type-script-installs
+    title: typeScriptInstalls
+    status: active
+    sourceFile: packages/cli/src/operations/proof/source-code-readers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2027-01-01T19:31:39.302Z

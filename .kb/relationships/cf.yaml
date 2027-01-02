@@ -468,3 +468,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ddc2ac17128b
+  - type: implements
+    from: SYM-git-executable-git-available
+    to: REQ-before-kibi-treats-git-missing-look
+    created_at: 2027-01-01T13:33:17.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecf46e87b1e8
+  - type: covered_by
+    from: SYM-git-executable-git-available
+    to: TEST-kibi-git-found-outside-path
+    created_at: 2027-01-01T13:33:17.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c26d1107505
+  - type: implements
+    from: SYM-git-boundary-assert-git-executable
+    to: REQ-kibi-unrun-git-check-reported-not-checked
+    created_at: 2027-01-01T13:35:06.483Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c2b20bb1a23
+  - type: covered_by
+    from: SYM-git-boundary-assert-git-executable
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:35:06.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5bc599882bea

@@ -35,7 +35,7 @@ Kibi must refuse an operation in a workspace with a .git entry that Git cannot r
 
 ## Context
 
-The refusal is not retryable and attaches no store: no kibi-internal/no-git store is created there. A .git entry without a usable Git is refused the same way with GIT_NOT_AVAILABLE. See ADR-kibi-workspaces-without-git, decision 2.
+The refusal is not retryable and attaches no store: no kibi-internal/no-git store is created there. When no Git executable can be found at all, there is no refusal by Git to report: Kibi reads the branch from the repository files and records to that branch, and refuses with GIT_NOT_AVAILABLE only when it cannot know the branch or what Git tracks (REQ-kibi-git-missing-records-to-branch-store, REQ-kibi-git-missing-refuses-unknown-branch). See ADR-kibi-workspaces-without-git, decision 2.
 
 ## Source
 

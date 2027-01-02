@@ -4,6 +4,7 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { commandEditPaths, kibiInitLevelTarget } from "./bash-command.js";
+import { gitAvailable } from "./git-executable.js";
 import { canonicalKbToolName } from "./kb-mcp-tools.js";
 import {
   DEFAULT_KIBI_LEVEL,
@@ -881,6 +882,8 @@ function levelChangeSinceCommit(
   const normalized = normalizeWorkspacePath(relativePath);
   if (normalized !== "package.json" && normalized !== ".kb/setup.json")
     return undefined;
+  // A long-lived host finds a Git installed after it started.
+  if (!gitAvailable()) return undefined;
   const head = spawnSync("git", ["rev-parse", "--verify", "--quiet", "HEAD"], {
     cwd: workspaceRoot,
     stdio: "ignore",

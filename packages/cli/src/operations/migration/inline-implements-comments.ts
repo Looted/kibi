@@ -19,10 +19,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { hasDeclarationExtractor } from "../../plugins/source-classification.js";
 import type { MigrationActionInput } from "../../public/operations/schema6-check-actions.js";
 import { KB_PATHS } from "../../utils/kb-paths.js";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
+import { trackedWithoutGit } from "../../vcs/workspace-vcs.js";
 
 /**
  * Inline `// implements REQ-...` comments left from Kibi versions that read
@@ -99,7 +100,7 @@ function trackedFiles(workspaceRoot: string): string[] {
       .split("\0")
       .filter((file) => file !== "");
   } catch {
-    return [];
+    return [...(trackedWithoutGit(workspaceRoot) ?? [])];
   }
 }
 

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-records-to-branch-store",
+  "sourceFile": "packages/cli/src/commands/sync/untracked-targets.ts",
+  "symbol": "findUntrackedDocumentMatches",
+  "verdict": "keeps",
+  "note": "Without Git it still looks at the .kb files the index does not list, and at none when there is no such list.",
+  "statementHash": "sha256:c7076280b87b51de7baa05c74b12c3dbb01c8e9a250e8171b38261d1a461951e",
+  "codeHash": "sha256:560aaed9ee04fcd23c735b801465847bf4dfb12871fc51d746dcfc42043e890d",
+  "importsHash": "sha256:e9b571758f5e5461029fd7eccd8838c15e7394e8529c26dc1274418402171c52",
+  "startLine": 48,
+  "endLine": 120,
+  "codeLines": 69,
+  "recordedAt": "2027-01-01T19:28:54.644Z"
+}

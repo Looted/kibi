@@ -4,6 +4,7 @@ import {
   NO_GIT_FINISH_LINE,
   SESSION_BRIEF,
 } from "@getkibi/agent-core/session-brief";
+import { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import * as syncCache from "../../../src/commands/sync/cache.js";
 import * as untracked from "../../../src/commands/sync/untracked-targets.js";
 import * as engine from "../../../src/engine.js";
@@ -512,6 +513,29 @@ describe("executeStatus stale reasons", () => {
     const git = (await status()).structuredContent;
     expect(Object.keys(git)).not.toContain("versionControl");
     expect(git.sessionBrief).toBe(SESSION_BRIEF);
+  });
+
+  test("a repository read without Git names the checks it did not run", async () => {
+    harness();
+    const data = (
+      await status(
+        context({
+          branchAttachment: {
+            ...ATTACHMENT,
+            storePath: STORE.path,
+            gitMissing: { notice: "Git is missing here." },
+          },
+        }),
+      )
+    ).structuredContent;
+    expect(data.versionControl).toMatchObject({
+      versionControl: "git_missing",
+      kbBranch: "kb-main",
+      storePath: STORE.path,
+    });
+    expect(data.notChecked).toBe(GIT_MISSING_NOT_CHECKED);
+    const healthy = (await status()).structuredContent;
+    expect(Object.keys(healthy)).not.toContain("notChecked");
   });
 
   test("points an unusable SWI-Prolog at the doctor", async () => {

@@ -26,7 +26,10 @@ import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
-import { noGitAdvisory } from "@getkibi/agent-core/version-control";
+import {
+  gitMissingAdvisory,
+  noGitAdvisory,
+} from "@getkibi/agent-core/version-control";
 import type { SearchRerankV1 } from "@getkibi/plugin-sdk";
 import {
   type BootstrapKibiEnvironmentResult,
@@ -1218,6 +1221,14 @@ function checkGitRepository(): DoctorCheckResult {
     };
   } catch {
     const vcs = probeWorkspaceVcs(process.cwd());
+    if (vcs.kind === "git_missing") {
+      return {
+        passed: true,
+        warning: true,
+        message: gitMissingAdvisory(vcs.branch),
+        remediation: "Make git reachable, or install it",
+      };
+    }
     if (vcs.kind === "none") {
       return {
         passed: true,

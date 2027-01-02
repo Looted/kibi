@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32fa753b1e41
+  - type: implements
+    from: SYM-version-control-git-missing-advisory
+    to: REQ-kibi-git-missing-warns-agent
+    created_at: 2027-01-01T13:33:11.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69d21dcf399e
+  - type: covered_by
+    from: SYM-version-control-git-missing-advisory
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:33:11.940Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1051fc155977

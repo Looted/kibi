@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-records-to-branch-store",
+  "sourceFile": "packages/mcp/src/server/workspace-router.ts",
+  "symbol": "gitCommonDirectory",
+  "verdict": "keeps",
+  "note": "It looks for Git first and still reads repository files when none is found",
+  "statementHash": "sha256:c7076280b87b51de7baa05c74b12c3dbb01c8e9a250e8171b38261d1a461951e",
+  "codeHash": "sha256:9ccf6f83eac0f55a817f656376ff4760a86428ffe8a4f05e2fa2a3b1c4ac9c9c",
+  "importsHash": "sha256:160ac2cbba73ce895c6669a06682e9e553d55c66aca7c8eec645af09dd3ccb7c",
+  "startLine": 251,
+  "endLine": 263,
+  "codeLines": 12,
+  "recordedAt": "2027-01-01T16:43:16.726Z"
+}

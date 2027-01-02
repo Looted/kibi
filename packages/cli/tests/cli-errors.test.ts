@@ -283,16 +283,23 @@ describe("BranchResolutionFailure", () => {
   });
 
   test.each([
-    ["win32", "`winget install --id Git.Git -e --source winget`"],
-    ["darwin", "`xcode-select --install` or `brew install git`"],
+    [
+      "win32",
+      "install it yourself with `winget install --id Git.Git -e --source winget`",
+    ],
+    [
+      "darwin",
+      "install it yourself with `brew install git` where Homebrew is present, or else ask them to run `xcode-select --install`, which opens a window only they can confirm",
+    ],
     [
       "linux",
-      "the distribution's package manager, for example `sudo apt-get install git`",
+      "ask them to install it with the system's package manager, which needs their password",
     ],
-  ] as const)("the next steps for a missing Git on %s", (platform, command) => {
+  ] as const)("the next steps for a missing Git on %s", (platform, step) => {
     expect(installGitHint(platform)).toBe(
-      `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, install it yourself with ${command}. Then retry.`,
+      `If Git is installed somewhere else, add its folder to PATH for your session. Otherwise ask the person once whether to install Git; if they agree, ${step}. Then retry.`,
     );
+    expect(installGitHint(platform)).not.toContain("sudo");
   });
 
   test("any other failure keeps the resolver's diagnostic", () => {

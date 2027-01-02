@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-refuses-unknown-branch",
+  "sourceFile": "packages/agent-core/src/git-repository-files.ts",
+  "symbol": "repositoryWithoutMarker",
+  "verdict": "keeps",
+  "note": "An unreadable HEAD is undefined instead of an empty string; a bare repository still needs HEAD, objects and refs.",
+  "statementHash": "sha256:ca42258563801c6432fef1c64354d9bcd95ba29e6d86232d4d0bfb60bacf1bc2",
+  "codeHash": "sha256:721b41bc635e711a4b3f17861a55c4c8f852bfc0a6c97ee77b581f1e467ff446",
+  "importsHash": "sha256:b86f23f5d74aa444a7b8e0884db5c1ee40e712fe3822cb43abd84631b345338a",
+  "startLine": 304,
+  "endLine": 332,
+  "codeLines": 28,
+  "recordedAt": "2027-01-02T00:17:14.832Z"
+}

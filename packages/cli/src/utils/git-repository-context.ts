@@ -52,6 +52,8 @@ export type GitRepositoryResolution =
       status: "git-refused";
       /** First Git diagnostic (or fs detail) explaining the refusal. */
       reason: string;
+      /** Set when no Git executable could be found at all. */
+      gitMissing?: true;
     }
   | { status: "unsupported"; reason: string };
 
@@ -187,6 +189,7 @@ export function resolveGitRepository(
     if (marker !== null) {
       return {
         status: "git-refused",
+        ...(versionProbe.cause === "ENOENT" ? { gitMissing: true } : {}),
         reason: `Git could not be run, but ${marker} makes this folder part of a Git repository, and inside a repository Kibi needs Git to tell which branch the knowledge belongs to. (Kibi runs without Git only in a folder that is not a Git repository.) ${versionProbeFailure(versionProbe)}`,
       };
     }

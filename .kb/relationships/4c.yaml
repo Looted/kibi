@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a56ea8550b34
+  - type: implements
+    from: SYM-git-repository-files-repository-unreadable-name
+    to: REQ-kibi-git-missing-refuses-unknown-branch
+    created_at: 2027-01-01T13:34:23.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a24965eaeba3
+  - type: covered_by
+    from: SYM-git-repository-files-repository-unreadable-name
+    to: TEST-kibi-git-missing
+    created_at: 2027-01-01T13:34:23.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca861cc596e5
