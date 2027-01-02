@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 2
+title: The OpenCode plugin must report sync errors without blocking the OpenCode session
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: Sets Home And Clears Loader Overrides = true
+title: The SWI-Prolog consumer smoke must set SWI_HOME_DIR to the extracted home and remove inherited dynamic-loader overrides
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

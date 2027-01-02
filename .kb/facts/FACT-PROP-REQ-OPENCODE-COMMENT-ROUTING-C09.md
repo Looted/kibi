@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 8
+title: The OpenCode plugin must only prompt for medium-confidence and high-confidence suggestions
 status: active
 tags:
   - strict-lane

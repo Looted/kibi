@@ -1,5 +1,5 @@
 ---
-title: Mcp Registration Mode = consumer-local
+title: The kibi-codex plugin registers consumer-local MCP startup behavior for Codex
 status: active
 text_ref: .kb/requirements/REQ-codex-consumer-local-mcp-registration-v1.md
 tags:

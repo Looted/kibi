@@ -155,7 +155,7 @@ describe("bootstrap from declared knowledge sources", () => {
       (action) => action.payload.type === "req",
     );
     expect(requirement?.payload.properties).toMatchObject({
-      title: "Refunds must not exceed the original charge.",
+      title: "Refunds must not exceed the original charge",
       text_ref: "jira-billing:BILL-142",
     });
   });
@@ -453,7 +453,7 @@ describe("claim kinds and declared conflicts", () => {
     const reqTitles = plan.actions
       .filter((action) => action.payload.type === "req")
       .map((action) => (action.payload.properties as { title: string }).title);
-    expect(reqTitles).toEqual(["Refunds must not exceed the original charge."]);
+    expect(reqTitles).toEqual(["Refunds must not exceed the original charge"]);
 
     const fact = (title: string) =>
       plan.actions.find(

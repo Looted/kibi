@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-677bfc5f4d5b
+  - type: implements
+    from: SYM-decision-corpus-search-deadline-error
+    to: REQ-requirement-write-list-up-three-current
+    created_at: 2027-01-02T01:16:22.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17fd7369803f
+  - type: covered_by
+    from: SYM-decision-corpus-search-deadline-error
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-02T01:16:22.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73e99e1e7dce

@@ -1,5 +1,5 @@
 ---
-title: carried_by_install = false
+title: Kibi's install must not carry the ONNX runtime
 status: active
 fact_kind: property_value
 subject_key: kibi.search_rerank.onnx_runtime

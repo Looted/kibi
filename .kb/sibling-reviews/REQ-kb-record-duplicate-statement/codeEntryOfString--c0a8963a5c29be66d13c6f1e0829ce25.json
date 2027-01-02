@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-statement",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "not_applicable",
+  "note": "It only splits a code string; the duplicate statement lookup is elsewhere.",
+  "statementHash": "sha256:342950207660d24a715770cfef85071f4ec762185d8fe4f418faecb66bcc0d0f",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

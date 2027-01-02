@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-code-needs-symbol",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "holds",
+  "testId": "TEST-kb-record-stated-shapes",
+  "note": "A string with no symbol part gives a file-only entry, which kb_record still refuses with the declarations.",
+  "statementHash": "sha256:ee65c8f936bc3ef0138e121a56582aa387a3930580807a6889b357898bbc1202",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

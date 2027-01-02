@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e5e90cedf295
+  - type: assumes
+    from: SCEN-kibi-symbol-value-ids
+    to: FACT-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:42.503Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4628d7178506
+  - type: verified_by
+    from: SCEN-kibi-symbol-value-ids
+    to: TEST-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:42.540Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89c11037e843

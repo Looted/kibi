@@ -2416,7 +2416,7 @@
             "type": "string"
           },
           "requirementId": {
-            "description": "Optional requirement ID the strict write set updates instead of minting a REQ-AUTO id.",
+            "description": "Optional ID of the requirement the strict write set updates.",
             "type": "string"
           },
           "schemaId": {
@@ -3960,6 +3960,10 @@
           "test": {
             "description": "An existing TEST entity id (TEST-...), not a file path.",
             "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "description": "Short name of the rule, max 100.",
             "type": "string"
           },
           "why": {
@@ -8039,6 +8043,12 @@
             "minLength": 1,
             "type": "string"
           },
+          "title": {
+            "description": "A short title for the new requirement. Left out, Kibi takes one from the statement.",
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
           "to": {
             "description": "The id of the new requirement. It must not exist yet.",
             "pattern": "^REQ-[A-Za-z0-9._-]+$",
@@ -8118,6 +8128,12 @@
               },
               "to": {
                 "type": "string"
+              },
+              "warnings": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               "written": {
                 "type": "boolean"

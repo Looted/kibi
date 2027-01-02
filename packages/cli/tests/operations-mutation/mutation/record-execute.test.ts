@@ -480,6 +480,38 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     ]);
   });
 
+  test("the id and title come from the title the caller passes", async () => {
+    const { deps: fake, calls } = deps();
+    await executeRecord(
+      { ...INPUT, title: " Yearly key rotation " },
+      CONTEXT,
+      fake,
+    );
+    expect(calls.upserts[0]?.id).toBe("REQ-yearly-key-rotation");
+    expect(calls.upserts[0]?.properties.title).toBe("Yearly key rotation");
+  });
+
+  test("a dry run warns about a title over 100 characters and asks for a short one", async () => {
+    const title = `Rotation ${"of keys ".repeat(13)}`.trim();
+    const result = await executeRecord(
+      { ...INPUT, title, dryRun: true },
+      CONTEXT,
+      deps({}, { valid: true, dryRun: true }).deps,
+    );
+    const warning = result.structuredContent?.warnings?.[0] ?? "";
+    expect(result.structuredContent?.warnings).toHaveLength(1);
+    expect(warning).toContain(
+      `is ${title.length} characters, over 100. Pass a short title`,
+    );
+    expect(result.content[1]).toEqual({ type: "text", text: warning });
+    const short = await executeRecord(
+      { ...INPUT, dryRun: true },
+      CONTEXT,
+      deps({}, { valid: true, dryRun: true }).deps,
+    );
+    expect(short.structuredContent).not.toHaveProperty("warnings");
+  });
+
   test("a valid dry run without errors says so", async () => {
     const { deps: fake } = deps({}, { valid: true, dryRun: true });
     const result = await executeRecord(
@@ -637,7 +669,6 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
         statement: INPUT.statement,
         rationale: INPUT.why,
         type: "req",
-        title: "Keys",
         tags: ["keys"],
         origin: { kind: "human", ref: "their words" },
         code: "src/one.ts#only",
@@ -656,7 +687,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     };
     expect(result.structuredContent?.normalizedInput).toEqual(shown);
     expect(result.structuredContent?.aliasesApplied).toEqual([
-      "type, title, tags ignored: Kibi derives it",
+      "type, tags ignored: Kibi derives it",
       "rationale read as why",
       "code: one entry read as a list of one",
       'code[0]: "src/one.ts#only" read as {file, symbol}',
@@ -1014,6 +1045,29 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       expect(same.structuredContent).not.toHaveProperty("notRecorded");
     });
 
+    test("another title for the same statement is listed with the kb_upsert that records it", async () => {
+      const result = await duplicate({ title: " Yearly keys " });
+      const data = result.structuredContent as Record<string, unknown>;
+      expect(data.notRecorded).toEqual([
+        `title: REQ-keys is titled "Keys rotate"`,
+      ]);
+      expect(data.approvalsNeeded).toBeUndefined();
+      expect(data.nextActions).toEqual([
+        expect.objectContaining({
+          operation: "kb_upsert",
+          input: {
+            type: "req",
+            id: "REQ-keys",
+            properties: { title: "Yearly keys" },
+          },
+        }),
+      ]);
+      const same = await duplicate({
+        title: "  keys ROTATE ",
+      });
+      expect(same.structuredContent).not.toHaveProperty("notRecorded");
+    });
+
     test("another reason, an assumption, unlinked code and a test are listed, with the kb_upsert that records them", async () => {
       const result = await duplicate(
         {
@@ -1346,7 +1400,7 @@ describe("what a call carries that a requirement does not record", () => {
   } as RecordInput;
   const differences = (
     call: Partial<RecordInput>,
-    held: Partial<typeof HELD> = {},
+    held: Partial<typeof HELD & { title: string }> = {},
   ) => recordedDifferences({ ...HELD, ...held }, { ...CALL, ...call }, "REQ-k");
 
   test("a call that carries nothing more is no difference", () => {
@@ -1376,6 +1430,25 @@ describe("what a call carries that a requirement does not record", () => {
     expect(differences({}, { originKind: "agent" }).notRecorded).toEqual([
       "saidBy user: REQ-k is recorded as firm, origin agent",
     ]);
+  });
+
+  test("another title on a firm rule is the person's to decide, never an upsert", () => {
+    const titled = { title: "Keys rotate" };
+    const alone = differences({ title: "Yearly keys" }, titled);
+    expect(alone.notRecorded).toEqual(['title: REQ-k is titled "Keys rotate"']);
+    expect(alone.upsert).toBeUndefined();
+    expect(alone.approval).toEqual({
+      kind: "firm_change",
+      about: "REQ-k",
+      ask: 'REQ-k is firm and titled "Keys rotate"; the call passes the title "Yearly keys". Ask the person whether to retitle it; if so, send the title with their words as origin.ref.',
+    });
+    const both = differences(
+      { title: "Yearly keys" },
+      { ...titled, originKind: "agent" },
+    );
+    expect(both.approval?.ask).toStartWith("REQ-k is recorded as firm");
+    expect(both.approval?.ask).toContain('REQ-k is firm and titled "Keys');
+    expect(differences({ title: "Yearly keys" }).notRecorded).toEqual([]);
   });
 
   test("only a human's call asks the person about the change", () => {

@@ -1,5 +1,5 @@
 ---
-title: Replaces Daemon With Different Swipl = true
+title: The engine client must replace a daemon whose resolved SWI-Prolog differs instead of reusing it
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.daemon_runtime_identity

@@ -868,6 +868,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-65a8f40451ae
   - type: assumes
+    from: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    to: FACT-NEG-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:49:13.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02486fb822d5
+  - type: verified_by
+    from: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T00:49:13.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-358012b9a8ec
+  - type: assumes
     from: SCEN-NEG-staged-firm-edit-import-swap
     to: FACT-staged-firm-edit-swapped-import-ignored
     created_at: 2026-12-31T22:29:51.101Z
@@ -902,3 +916,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98a27846fefc
+  - type: implements
+    from: SYM-quality-warnings-title-long-warning
+    to: REQ-write-gives-title-over-100-warned
+    created_at: 2027-01-01T17:01:48.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1164577652d3
+  - type: covered_by
+    from: SYM-quality-warnings-title-long-warning
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T17:02:24.052Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-733ee099e8fb

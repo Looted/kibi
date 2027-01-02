@@ -692,6 +692,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f26ecfd6a249
+  - type: implements
+    from: SYM-repair-plan-case-skeleton
+    to: REQ-case-fact-repair-plan-drafts-titled
+    created_at: 2027-01-01T04:44:49.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d1415bab036
+  - type: covered_by
+    from: SYM-repair-plan-case-skeleton
+    to: TEST-kibi-case-fact-title
+    created_at: 2027-01-01T04:44:49.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89899f9eac9b
   - type: verified_by
     from: SCEN-search-confidence-calibration
     to: TEST-search-rerank-order

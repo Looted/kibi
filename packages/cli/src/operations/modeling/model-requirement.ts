@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
@@ -13,10 +13,14 @@ import {
   providersNotRun,
 } from "../../plugins/provider-consultation.js";
 import {
+  type HeldFact,
   type StrictWriteSet,
   buildStrictWriteSet,
+  claimIds,
 } from "../../public/check-types.js";
+import { readAuthoredEntity } from "../../public/operations/entity-context.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
+import { deriveTitle } from "../../utils/derive-title.js";
 import { firstSentence } from "../../utils/first-sentence.js";
 import { readKbManifestStatus } from "../../utils/kb-manifest.js";
 import {
@@ -24,6 +28,8 @@ import {
   isConventionalSubjectKey,
   normalizeSubjectKey,
 } from "../../utils/strict-modeling.js";
+import { RECORD_DEPS } from "../mutation/record-execute.js";
+import { freeRecordId, statementKey } from "../mutation/record.js";
 import {
   modeledClaimRole,
   normalizeSemanticClause,
@@ -163,6 +169,66 @@ async function alignmentNotRun(
 }
 
 /**
+ * The statement the authored requirement at `id` states: undefined without a
+ * file, "" for a file that does not parse, which still holds its id.
+ */
+/** Reads the authored facts of the workspace, to keep the ids they hold. */
+function heldFacts(workspaceRoot: string): HeldFact {
+  return (id) => {
+    const relative = factSourcePath(id);
+    const file = path.join(workspaceRoot, relative);
+    if (!existsSync(file)) return undefined;
+    const entity = readAuthoredEntity(readFileSync(file, "utf8"), relative);
+    return entity === null ? undefined : { ...entity.data, body: entity.body };
+  };
+}
+
+function authoredStatement(
+  workspaceRoot: string,
+  id: string,
+): string | undefined {
+  const file = path.join(workspaceRoot, ".kb", "requirements", `${id}.md`);
+  if (!existsSync(file)) return undefined;
+  try {
+    const { entity } = extractFromMarkdownString(
+      readFileSync(file, "utf8"),
+      // rationale: the path only names the file in a parse error, which is caught below.
+      // Stryker disable next-line StringLiteral
+      `.kb/requirements/${id}.md`,
+    );
+    return String(entity.semantic_text ?? entity.title);
+  } catch {
+    // rationale: any text no statement equals keeps the id taken.
+    // Stryker disable next-line StringLiteral
+    return "";
+  }
+}
+
+/**
+ * The id of a requirement the caller named none for: a readable one from the
+ * statement's title words, as kb_record derives it. A requirement already
+ * authored for the same statement, under its readable id or the hashed id
+ * earlier releases minted, keeps its id, so modeling it again updates it.
+ */
+async function derivedRequirementId(
+  context: OperationContext | undefined,
+  workspaceRoot: string,
+  statement: string,
+  hashedId: string,
+): Promise<string> {
+  if (authoredStatement(workspaceRoot, hashedId) !== undefined) return hashedId;
+  const key = statementKey(statement);
+  const taken = context?.prolog
+    ? RECORD_DEPS.exists({ ...context, workspaceRoot })
+    : undefined;
+  return freeRecordId(deriveTitle(statement), async (id) => {
+    const stated = authoredStatement(workspaceRoot, id);
+    if (stated !== undefined) return statementKey(stated) !== key;
+    return taken !== undefined && (await taken(id));
+  });
+}
+
+/**
  * Add the providers that gave no answer to a modeling result: always as
  * structured entries and one text line each, and as warnings when a provider
  * the user can repair failed.
@@ -220,11 +286,13 @@ async function applyVocabularyAlignment(
   extracted: ExtractedClaim,
   claimKey: string,
   requirementId: string | undefined,
+  heldFact: HeldFact,
 ): Promise<AlignedWriteSet> {
   // rationale: buildStrictWriteSet reads an undefined requirementId as absent.
   // Stryker disable next-line ConditionalExpression
   const target = requirementId === undefined ? {} : { requirementId };
   const initial = buildStrictWriteSet({
+    heldFact,
     claim: extracted.claim,
     statement: extracted.statement,
     ...target,
@@ -282,6 +350,7 @@ async function applyVocabularyAlignment(
           ? outcome.property.propertyKey
           : extracted.claim.propertyKey;
       const rebuilt = buildStrictWriteSet({
+        heldFact,
         claim: {
           ...extracted.claim,
           subjectKey: subject.subjectKey,
@@ -521,6 +590,7 @@ async function logicModelResult(
     normalizeOptionalString(args.requirementId),
   );
   const fallbackWriteSet = buildStrictWriteSet({
+    heldFact: heldFacts(workspaceRoot),
     claim: extracted.claim,
     statement: extracted.statement,
   });
@@ -624,6 +694,7 @@ async function unresolvedConditionalResult(
     normalizeOptionalString(args.requirementId),
   );
   const writeSet = buildStrictWriteSet({
+    heldFact: heldFacts(workspaceRoot),
     claim: extracted.claim,
     statement: extracted.statement,
   });
@@ -787,14 +858,23 @@ export async function handleKbModelRequirement(
       ),
     );
   const claimKey = semanticClaimKey(extracted.statement);
-  // A caller-named requirement keeps its id: the strict write set updates it
-  // instead of minting REQ-AUTO-<hash>.
-  const targetRequirementId = normalizeOptionalString(args.requirementId);
+  // A caller-named requirement keeps its id: the strict write set updates it.
+  // Without one, the id is readable, from the statement's title words.
+  const targetRequirementId =
+    normalizeOptionalString(args.requirementId) ??
+    (await derivedRequirementId(
+      context,
+      workspaceRoot,
+      extracted.statement,
+      claimIds(extracted.claim, extracted.statement, heldFacts(workspaceRoot))
+        .reqId,
+    ));
   const aligned = await applyVocabularyAlignment(
     context,
     extracted,
     claimKey,
     targetRequirementId,
+    heldFacts(workspaceRoot),
   );
   const writeSet = aligned.writeSet;
   const logicClaims = Array.from(

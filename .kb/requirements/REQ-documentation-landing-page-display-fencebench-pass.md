@@ -1,5 +1,5 @@
 ---
-title: The documentation landing page must display the FenceBench pass-rate versus output-tokens scatter…
+title: The documentation landing page must display the FenceBench pass-rate versus output-tokens scatter chart and the passed-versus-failed outcomes chart linking to guide/benchmarks.html; the README must display the outcomes chart (not the scatter chart) and the DolphinBench action-accuracy versus run-cost chart (assets/benchmarks-dolphinbench.png) with a note that Kibi's run is not like for like with the leaderboard runs; and assets/benchmarks-fencebench.{svg,png} and assets/benchmarks-fencebench-outcomes.{svg,png} (1200x630) must be generated from the same data with resolved hex colors
 status: open
 firmness: firm
 origin:

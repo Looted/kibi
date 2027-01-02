@@ -89,6 +89,7 @@ import {
   withPlanRecoveryNotes,
 } from "./plan-apply-journal.js";
 import { assertPredicateArgumentVocabulary } from "./predicate-vocabulary-guard.js";
+import { qualityWarnings } from "./quality-warnings.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonNotes } from "./reason-note.js";
 import { assertReasonFieldsPlaced } from "./reason-placement.js";
@@ -111,6 +112,7 @@ import {
   siblingRequirements,
   siblingStepsText,
 } from "./sibling-requirements.js";
+import { similarRequirementIds } from "./similar-requirements.js";
 import {
   readFileTimes,
   restoreFileTimes,
@@ -933,6 +935,11 @@ export type UpsertExecutionOptions = Readonly<{
    * transaction.
    */
   readonly deferCompiledCommit?: boolean;
+  /**
+   * False where one call writes many records (kb_apply_plan), so no step
+   * searches for the requirements a new one may repeat.
+   */
+  readonly similarRules?: boolean;
 }>;
 
 /**
@@ -1636,6 +1643,20 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })
         : [];
+    const quality = await qualityWarnings({
+      type: input.type,
+      id: input.id,
+      before: created === 1 ? undefined : (priorEntity ?? writtenEntity),
+      after: writtenEntity,
+      body: input.document?.body,
+      relationships: input.relationships ?? [],
+      prolog: requireProlog(context),
+      similar:
+        options.similarRules === false
+          ? undefined
+          : (statement) =>
+              similarRequirementIds(statement, context.workspaceRoot),
+    });
     // What the requirement rests on: carried over, left out, or recorded only
     // in its reason. Also in nextActions, for clients that drop warnings.
     const assumptionNotes = [
@@ -1729,6 +1750,7 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })),
         ...requirementReasonNotes,
+        ...quality,
         ...assumptionNotes,
         ...(exceptionFooting === undefined ? [] : [exceptionFooting.reason]),
         ...shardWarnings,

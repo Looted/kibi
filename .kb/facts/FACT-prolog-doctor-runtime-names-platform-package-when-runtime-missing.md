@@ -1,5 +1,5 @@
 ---
-title: Names Platform Package When Runtime Missing = true
+title: kibi doctor must name the platform package to add when no bundled or system SWI-Prolog is found
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.doctor_runtime_report

@@ -1,5 +1,5 @@
 ---
-title: When an activated external capability provider is not consulted or fails during…
+title: When an activated external capability provider is not consulted or fails during kb_model_requirement, kb_semantic_advisor or kb_compile_intent, the result must name the provider and the reason in structured output and in the text summary
 status: open
 firmness: default
 origin:

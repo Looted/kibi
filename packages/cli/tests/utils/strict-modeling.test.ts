@@ -59,7 +59,9 @@ describe("strict-modeling", () => {
       value_type: "int",
       value_int: 0,
     });
-    expect(writeSet.propertyFact.properties.title).toContain("> 0");
+    expect(writeSet.propertyFact.properties.title).toBe(
+      "Checkout may be initiated only when the cart's final payable total is greater than zero",
+    );
   });
 
   test("normalizes subject and property keys into deterministic canonical forms", () => {
@@ -67,6 +69,44 @@ describe("strict-modeling", () => {
       "customer.data_retention",
     );
     expect(normalizePropertyKey("Retention Years")).toBe("retention_years");
+  });
+
+  test("values that differ only in symbols get different ids", () => {
+    const ids = (value: string | readonly string[]) =>
+      buildStableRequirementIds({ ...CUSTOMER_RETENTION_CLAIM, value });
+
+    const symbolValues: Array<string | string[]> = [
+      "^^",
+      "**",
+      "->",
+      "-",
+      "a+b",
+      "a*b",
+      ["^^"],
+      ["a|b"],
+      ["a", "b"],
+      "   ",
+      "",
+    ];
+    const minted = symbolValues.map((value) => ids(value).propertyFactId);
+    expect(new Set(minted).size).toBe(symbolValues.length);
+
+    expect(ids("^^").normalizedValue).toMatch(/^empty~[0-9a-f]{12}$/);
+    expect(ids("   ").normalizedValue).toMatch(/^empty~[0-9a-f]{12}$/);
+    expect(ids("a+b").normalizedValue).toMatch(/^a_b~[0-9a-f]{12}$/);
+    expect(ids(["b", "a+", "b"])).toEqual(ids(["a+", "b"]));
+  });
+
+  test("a value that loses nothing keeps its token", () => {
+    const token = (value: string | number | boolean | readonly string[]) =>
+      buildStableRequirementIds({ ...CUSTOMER_RETENTION_CLAIM, value })
+        .normalizedValue;
+
+    expect(token(" Read Only__mode ")).toBe("read_only_mode");
+    expect(token("v1.2-rc")).toBe("v1.2-rc");
+    expect(token(["b", "a"])).toBe("a_b");
+    expect(token(7)).toBe("7");
+    expect(token(false)).toBe("false");
   });
 
   test("builds stable deterministic ids from a semantic claim", () => {
@@ -103,7 +143,7 @@ describe("strict-modeling", () => {
 
     expect(writeSet.req.properties).toMatchObject({
       id: writeSet.req.id,
-      title: CUSTOMER_RETENTION_STATEMENT,
+      title: CUSTOMER_RETENTION_STATEMENT.slice(0, -1),
       status: "open",
       source: `.kb/requirements/${writeSet.req.id}.md`,
       text_ref: CUSTOMER_RETENTION_CLAIM.provenance,
@@ -255,7 +295,7 @@ describe("strict-modeling", () => {
     expect(writeSet.observationFact.type).toBe("fact");
     expect(writeSet.observationFact.properties).toMatchObject({
       id: writeSet.observationFact.id,
-      title: CUSTOMER_RETENTION_STATEMENT,
+      title: CUSTOMER_RETENTION_STATEMENT.slice(0, -1),
       status: "active",
       fact_kind: "observation",
       source: `.kb/facts/${writeSet.observationFact.id}.md`,
@@ -305,7 +345,7 @@ describe("strict-modeling leftover operators and guards", () => {
     );
     expect(
       buildStableRequirementIds(claim({ value: "  " })).normalizedValue,
-    ).toBe("empty");
+    ).toMatch(/^empty~/);
     expect(() =>
       buildStrictWriteSet({ claim: claim(), statement: "   " }),
     ).toThrow(/non-empty prose/);
@@ -344,7 +384,9 @@ describe("strict-modeling leftover operators and guards", () => {
       statement: "Count must be at least 1.5.",
     });
     if (gte.isStrict) {
-      expect(gte.propertyFact.properties.title).toContain(">=");
+      expect(gte.propertyFact.properties.title).toBe(
+        "Count must be at least 1.5",
+      );
       expect(gte.propertyFact.properties.value_type).toBe("number");
     }
 
@@ -353,7 +395,7 @@ describe("strict-modeling leftover operators and guards", () => {
       statement: "Count must be at most 3.",
     });
     if (lte.isStrict) {
-      expect(lte.propertyFact.properties.title).toContain("<=");
+      expect(lte.propertyFact.properties.title).toBe("Count must be at most 3");
     }
 
     const boolOp = buildStrictWriteSet({
@@ -462,7 +504,9 @@ describe("strict-modeling remaining typed-value and clamp branches", () => {
         value_type: "int",
         value_int: 4,
       });
-      expect(String(integer.propertyFact.properties.title)).toContain("<=");
+      expect(integer.propertyFact.properties.title).toBe(
+        "Count must be at most 4",
+      );
     }
 
     const polarityFalse = buildStrictWriteSet({
@@ -471,8 +515,8 @@ describe("strict-modeling remaining typed-value and clamp branches", () => {
     });
     if (polarityFalse.isStrict) {
       expect(polarityFalse.propertyFact.properties.polarity).toBe("forbid");
-      expect(String(polarityFalse.propertyFact.properties.title)).toContain(
-        "forbid",
+      expect(polarityFalse.propertyFact.properties.title).toBe(
+        "Polarity forbid from boolean false",
       );
     }
 

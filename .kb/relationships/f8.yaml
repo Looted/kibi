@@ -868,6 +868,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-d3d670cf169a
   - type: implements
+    from: SYM-derive-title-is-cut-title
+    to: REQ-write-kb-upsert-kb-record-applied
+    created_at: 2026-12-31T21:53:00.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbb8f965cf63
+  - type: covered_by
+    from: SYM-derive-title-is-cut-title
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2026-12-31T21:56:04.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f40f334629a
+  - type: implements
     from: SYM-schema-sources-reaches-into
     to: REQ-schema-read-git-tree-take-migrations
     created_at: 2027-01-01T01:17:32.354Z

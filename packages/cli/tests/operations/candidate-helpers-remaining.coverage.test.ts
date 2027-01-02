@@ -12,22 +12,23 @@ afterEach(() => {
 describe("candidate-helpers remaining observation write-set", () => {
   test("strictPlan emits only the observation fact when the write set is not strict", () => {
     restores.push(isolateKibiEnv());
-    const planned = strictPlan({
-      isStrict: false,
+    const writeSet = {
+      isStrict: false as const,
       confidence: 0.4,
       relationships: [],
       observationFact: {
-        type: "fact",
+        type: "fact" as const,
         id: "FACT-OBS-1",
         properties: {
           id: "FACT-OBS-1",
           title: "Observed claim",
           status: "active",
           source: ".kb/facts/FACT-OBS-1.md",
-          fact_kind: "observation",
+          fact_kind: "observation" as const,
         },
       },
-    });
+    };
+    const planned = strictPlan(writeSet, "Observed claim");
     expect(planned).toEqual([
       {
         type: "fact",

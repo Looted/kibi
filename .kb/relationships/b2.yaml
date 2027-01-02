@@ -706,6 +706,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06aa279fdd44
+  - type: assumes
+    from: SCEN-NEG-kibi-symbol-value-ids
+    to: FACT-NEG-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:47.677Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a9cd41680c7
+  - type: verified_by
+    from: SCEN-NEG-kibi-symbol-value-ids
+    to: TEST-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:47.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb74973d431c
   - type: covered_by
     from: SYM-policy-is-clear
     to: TEST-search-rerank-order

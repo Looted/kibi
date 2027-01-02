@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 05
+title: Status and next actions must classify thin, seeded, degraded, and repair-required states consistently
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "not_applicable",
-  "note": "Kibi Usage is the kibi-usage skill text whose guidance wording changed; it does not decide the thresholds of predicate suggestion.",
+  "note": "No applicability threshold or margin is read or stated by this skill text.",
   "statementHash": "sha256:4a30dda7bb827bbcc9bf2716224ddef3a06ad33515644494d5a68b103eae6b35",
-  "codeHash": "sha256:a37c6e3639054089352f3c1d2f7e700b25a797ead81dca2b35321f670d125425",
-  "recordedAt": "2026-12-26T11:24:05.015Z"
+  "codeHash": "sha256:d783e531ee5fe0a27c88d32a67f251888d4b6906bd9abd20d080b28e2e4a4c3f",
+  "recordedAt": "2027-01-01T19:34:58.214Z"
 }

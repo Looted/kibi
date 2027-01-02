@@ -717,3 +717,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3478d2caa57e
+  - type: assumes
+    from: SCEN-write-kb-upsert-kb-record-applied
+    to: FACT-write-kb-upsert-kb-record-applied
+    created_at: 2027-01-01T04:09:20.077Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d87996babe3
+  - type: verified_by
+    from: SCEN-write-kb-upsert-kb-record-applied
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T04:09:20.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a5b16b241f4

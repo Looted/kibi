@@ -1,5 +1,5 @@
 ---
-title: Release Workflows Use Cached Build = false
+title: Release workflows must never use the cached-build flag
 status: active
 tags:
   - strict-modeling

@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 1
+title: The VS Code extension must provide a TreeView in the sidebar to browse Kibi entities
 status: active
 tags:
   - strict-lane

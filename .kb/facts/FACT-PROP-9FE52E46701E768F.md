@@ -1,5 +1,5 @@
 ---
-title: Firm Requirement Replaced Without Human Words = false
+title: kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the person's words, whatever firmness the call sends for the new requirement
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

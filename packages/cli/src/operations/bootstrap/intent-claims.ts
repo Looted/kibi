@@ -444,7 +444,7 @@ export function buildIntentClaimCandidates(
           from,
           to,
         })),
-        applyPlan: strictPlan(writeSet).map((step) =>
+        applyPlan: strictPlan(writeSet, claim.statement).map((step) =>
           step.type === "req"
             ? withClaimBody(
                 asImportedRule(

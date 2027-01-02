@@ -1,5 +1,5 @@
 ---
-title: Kibi must start its SWI-Prolog engine in a workspace whose folder name has non-ASCII letters,…
+title: Kibi must start its SWI-Prolog engine in a workspace whose folder name has non-ASCII letters, whatever the process locale (POSIX, C or unset)
 status: open
 firmness: default
 origin:

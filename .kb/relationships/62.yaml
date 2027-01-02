@@ -895,6 +895,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bc5b2cc8a018
+  - type: assumes
+    from: SCEN-requirement-write-list-up-three-current-c1
+    to: FACT-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:09:57.948Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a26de4fe438a
+  - type: verified_by
+    from: SCEN-requirement-write-list-up-three-current-c1
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T04:09:57.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5bb76719ace5
+  - type: requires_property
+    from: REQ-modeled-claim-values-differ-only-symbols
+    to: FACT-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:29.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd0c1886c71c
+  - type: constrains
+    from: REQ-modeled-claim-values-differ-only-symbols
+    to: FACT-SUBJ-KIBI-VALUE-TOKEN
+    created_at: 2027-01-01T09:51:29.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e7719c0e609
+  - type: specified_by
+    from: REQ-modeled-claim-values-differ-only-symbols
+    to: SCEN-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:52.774Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cee92aff535e
+  - type: specified_by
+    from: REQ-modeled-claim-values-differ-only-symbols
+    to: SCEN-NEG-kibi-symbol-value-ids
+    created_at: 2027-01-01T09:51:52.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-41a52cc2b171
   - type: executable_for
     from: SYM-schema-stub-emptyrepo
     to: TEST-kibi-schema-tree-read

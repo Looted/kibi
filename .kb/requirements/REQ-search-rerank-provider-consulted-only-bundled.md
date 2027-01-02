@@ -1,5 +1,5 @@
 ---
-title: A search rerank provider must be consulted only as the bundled plugin or a valid provider the…
+title: A search rerank provider must be consulted only as the bundled plugin or a valid provider the project configured for kb_search
 status: open
 firmness: default
 origin:

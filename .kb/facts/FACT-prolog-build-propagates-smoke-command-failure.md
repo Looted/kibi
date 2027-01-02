@@ -1,5 +1,5 @@
 ---
-title: Propagates Smoke Command Failure = true
+title: The SWI-Prolog consumer smoke must propagate a failed smoke command exit
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

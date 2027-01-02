@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8ad6a611d4b
+  - type: implements
+    from: SYM-staged-title-rules-firm-title-violation
+    to: REQ-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:44:25.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c2c76b030bd
+  - type: covered_by
+    from: SYM-staged-title-rules-firm-title-violation
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:44:25.706Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7471b48fb7c2

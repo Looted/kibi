@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-upsert-equivalence",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "normalizeRecordInput",
+  "verdict": "holds",
+  "testId": "TEST-kb-record-stated-shapes",
+  "note": "Normalising still yields one input that builds exactly one kb_upsert payload and writes nothing itself.",
+  "statementHash": "sha256:ad6ef8a32e61901e3020b556697ad4e3e82f8b45710476b83cbd2b7c740a94bc",
+  "codeHash": "sha256:d152375a449223360960dbfc590f1ba15fa5595768b1d72d541aee04fc16292e",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

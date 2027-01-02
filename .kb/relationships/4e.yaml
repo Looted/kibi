@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31be38faf4db
+  - type: implements
+    from: SYM-first-sentence-count-sentences
+    to: REQ-write-kb-upsert-kb-record-applied
+    created_at: 2027-01-02T01:05:12.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ceabd219a66c
+  - type: covered_by
+    from: SYM-first-sentence-count-sentences
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-02T01:05:12.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f812aba9e4f8

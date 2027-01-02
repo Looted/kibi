@@ -1,4 +1,5 @@
 import { KbRejection } from "../../cli-errors.js";
+import { MAX_TITLE, deriveTitle } from "../../utils/derive-title.js";
 import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import type { UpsertInput } from "./types.js";
 
@@ -32,6 +33,8 @@ export type ResolvedRecordCode = Readonly<{
 
 export type RecordInput = Readonly<{
   statement: string;
+  /** A short name of the rule; left out, derived from the statement. */
+  title?: string;
   why: string;
   restsOn?: readonly string[];
   /** Requirements this one replaces; each that records a reason has it carried in why. */
@@ -52,6 +55,7 @@ export type ResolvedRecordInput = Omit<RecordInput, "code"> &
 /** kb_record's own input fields; any other is modeling for kb_upsert. */
 export const RECORD_FIELDS = [
   "statement",
+  "title",
   "why",
   "restsOn",
   "supersedes",
@@ -65,8 +69,7 @@ export const RECORD_FIELDS = [
 
 const CODE_FIELDS = ["file", "symbol", "planned"] as const;
 
-/** The longest title a recorded requirement gets from its statement. */
-export const MAX_TITLE = 100;
+export { MAX_TITLE };
 
 /** How many words of the statement name a recorded requirement. */
 export const ID_WORDS = 6;
@@ -105,7 +108,7 @@ const FILLER = new Set([
 function refuseFields(fields: readonly string[], where: string): never {
   throw new KbRejection(
     "VALIDATION_FAILED",
-    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
+    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, title, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
     fields.map((field) => ({ rule: "record_field_unsupported", field })),
   );
 }
@@ -144,20 +147,17 @@ export function statementKey(statement: string): string {
     .trim();
 }
 
-/** The statement's first sentence, cut at a word to MAX_TITLE characters. */
+/** The title a requirement gets from its statement (see deriveTitle). */
 export function recordTitle(statement: string): string {
-  // split always yields a first part.
-  const first = statement.trim().split(/(?<=[.!?])\s/)[0] as string;
-  const sentence = first.replace(/[.!?]$/, "");
-  if (sentence.length <= MAX_TITLE) return sentence;
-  const cut = sentence.slice(0, MAX_TITLE - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${space === -1 ? cut : cut.slice(0, space)}…`;
+  return deriveTitle(statement);
 }
 
-/** REQ- and the first ID_WORDS words of the statement that are not filler. */
-export function recordIdBase(statement: string): string {
-  const words = (statement.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
+/**
+ * REQ- and the first ID_WORDS words that are not filler of the rule's name:
+ * its title when one is given, else its statement.
+ */
+export function recordIdBase(name: string): string {
+  const words = (name.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
     (word) => !FILLER.has(word),
   );
   // Capped so the id, with a -N suffix, stays a valid file name. Words are
@@ -171,14 +171,14 @@ export function recordIdBase(statement: string): string {
 }
 
 /**
- * The first id from the statement no entity has: the base, then the base
+ * The first id from the rule's name no entity has: the base, then the base
  * with -2, -3 and so on. kb_record always records a new requirement.
  */
 export async function freeRecordId(
-  statement: string,
+  name: string,
   exists: (id: string) => Promise<boolean>,
 ): Promise<string> {
-  const base = recordIdBase(statement);
+  const base = recordIdBase(name);
   let id = base;
   for (let suffix = 2; await exists(id); suffix += 1) id = `${base}-${suffix}`;
   return id;
@@ -186,7 +186,8 @@ export async function freeRecordId(
 
 /**
  * The one kb_upsert payload a kb_record input stands for: a new open
- * requirement whose body is the statement and whose reason is why; firm
+ * requirement whose title is the one sent, else derived from the statement,
+ * whose body is the statement and whose reason is why; firm
  * with a human origin when a user or maintainer stated it, default with an
  * agent origin when the agent chose it; what it rests on as rests_on; the
  * quote as origin.ref; the code
@@ -204,7 +205,7 @@ export function recordUpsertPayload(
     type: "req",
     id,
     properties: {
-      title: recordTitle(input.statement),
+      title: input.title?.trim() ?? recordTitle(input.statement),
       status: "open",
       firmness: human ? "firm" : "default",
       ...(input.restsOn !== undefined ? { rests_on: [...input.restsOn] } : {}),

@@ -1,5 +1,5 @@
 ---
-title: kibi.engine.prolog_libraries clause 3
+title: Kibi must expose the remote SPARQL capability through the curated MCP surface, validating endpoint safety and accepting only SELECT queries
 status: active
 tags:
   - strict-lane

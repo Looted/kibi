@@ -170,6 +170,17 @@ const CASES: readonly Case[] = [
     },
   },
   {
+    name: "a rule with a short title the caller passes",
+    input: {
+      statement:
+        "A quota page that a client opens over a slow link must show the newest calls before it loads any older ones.",
+      title: "  Newest calls load first ",
+      why: "Slow links time out on long call lists.",
+      saidBy: "agent",
+      code: [{ file: "src/page.ts", symbol: "render" }],
+    },
+  },
+  {
     name: "a rule whose code is one file#symbol string",
     input: {
       statement: "A quota page must never hold more than twenty rows.",
@@ -191,6 +202,14 @@ describe("kb_record equals kb_upsert of its payload then kb_check changed:true",
       expect(record.status, JSON.stringify(record.error)).toBe("success");
       const data = record.data;
       const id = data.id as string;
+      // A title sent is the recorded one, trimmed, and names the id.
+      if (typeof input.title === "string") {
+        const { title } = (data.upsert as { properties: Json }).properties;
+        expect(title).toBe(input.title.trim());
+        expect(id).toStartWith(
+          `REQ-${String(title).toLowerCase().split(" ")[0]}`,
+        );
+      }
 
       const upsert = upserted.json(["upsert"], data.upsert as Json) as {
         status: string;

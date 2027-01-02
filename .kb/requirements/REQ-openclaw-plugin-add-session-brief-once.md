@@ -1,5 +1,5 @@
 ---
-title: The OpenClaw plugin must add the session brief once per Kibi project per session and the…
+title: The OpenClaw plugin must add the session brief once per Kibi project per session and the requirements linked to an edited file to the tool result
 status: open
 firmness: default
 origin:

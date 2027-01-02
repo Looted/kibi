@@ -1,5 +1,5 @@
 ---
-title: mcp.discovery clause 4
+title: The discovery surface must offer gap analysis with kb_find_gaps and kibi gaps
 status: active
 tags:
   - strict-lane

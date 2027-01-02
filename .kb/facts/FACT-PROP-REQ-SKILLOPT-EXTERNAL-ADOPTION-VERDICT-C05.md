@@ -1,5 +1,5 @@
 ---
-title: kibi.skillopt.adoption clause 4
+title: "Incomplete runtime configuration and infrastructure failures are not behavioral evidence: the bridge must reject missing or partial executable paths, and runtime, training, interruption, budget, or evidence-conflict failures must produce a structured exit-1 no-go without a terminal eligibility review"
 status: active
 tags:
   - strict-lane

@@ -1374,6 +1374,7 @@ async function executeBootstrapPlan(
         const result = await executeUpsert(
           asUpsert(action.payload as PlanStep),
           operationContext,
+          { similarRules: false },
         );
         onCommitted();
         const row = (result.structuredContent ?? {}) as Record<string, unknown>;
@@ -3522,5 +3523,5 @@ async function applyPredicateSchemaAlignment(
     throw new MigrationActionRefusedError(
       `Predicate fact ${input.id} changed since planning; rerun kibi check and approve the new plan.`,
     );
-  await executeUpsert(input, operationContext);
+  await executeUpsert(input, operationContext, { similarRules: false });
 }

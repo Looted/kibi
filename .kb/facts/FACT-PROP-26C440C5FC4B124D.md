@@ -1,5 +1,5 @@
 ---
-title: Plans Left Partly Applied = 0
+title: "`kibi supersede` must apply every write of a plan or none of them"
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

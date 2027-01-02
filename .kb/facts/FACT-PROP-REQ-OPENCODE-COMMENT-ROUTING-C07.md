@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 6
+title: The OpenCode plugin must inject routing guidance that names the classified entity type
 status: active
 tags:
   - strict-lane

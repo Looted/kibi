@@ -1,5 +1,5 @@
 ---
-title: Refuses Corrupt Bundle = true
+title: Kibi must refuse a bundled platform package whose manifest is malformed or whose binary checksum differs from the manifest
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime

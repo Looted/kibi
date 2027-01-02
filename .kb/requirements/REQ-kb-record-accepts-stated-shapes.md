@@ -1,12 +1,13 @@
 ---
 title: kb_record accepts the common near-miss shapes and records what the canonical input records
-status: open
+status: closed
 priority: must
 firmness: firm
 required_evidence: tested
 tags:
-  - capture
   - agent-writes
+  - capture
+  - historical-status:superseded
 origin:
   kind: human
   ref: Owner's approval on 2026-12-13 (decision card "Approve all as written", 17:53Z) of the statement "kb_record must accept a code entry written as "file#symbol", or as one entry not wrapped in a list, origin.ref in place of quote, and rationale in place of why, and record the same requirement it records for the canonical input. kb_record must ignore type, title and tags, which it derives itself. Its result must show the canonical input it recorded."

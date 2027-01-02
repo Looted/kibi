@@ -535,3 +535,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a04692dc12f
+  - type: assumes
+    from: SCEN-kibi-accept-own-retitle-firm-rule
+    to: FACT-kibi-own-retitle-needs-no-approval
+    created_at: 2027-01-01T00:47:33.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c951fdbfda5
+  - type: verified_by
+    from: SCEN-kibi-accept-own-retitle-firm-rule
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T00:47:33.657Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-641eb42dac0c

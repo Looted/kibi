@@ -1,5 +1,5 @@
 ---
-title: At stop, the shared hook engine must remind the agent once about each source file edited through…
+title: At stop, the shared hook engine must remind the agent once about each source file edited through an edit tool or an in-place shell command that no later successful impact check covered
 status: open
 firmness: default
 origin:

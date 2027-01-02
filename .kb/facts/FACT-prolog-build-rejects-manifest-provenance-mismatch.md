@@ -1,5 +1,5 @@
 ---
-title: Rejects Manifest Provenance Mismatch = true
+title: The SWI-Prolog artifact verifier must reject mismatched target, source, dependency, source-patch, expected commit, or expected workflow-run provenance
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

@@ -1,5 +1,5 @@
 ---
-title: The hook of every host must warn the agent when a tool call changes the Kibi level or lowers a…
+title: The hook of every host must warn the agent when a tool call changes the Kibi level or lowers a requirement's required_evidence
 status: closed
 firmness: firm
 priority: must

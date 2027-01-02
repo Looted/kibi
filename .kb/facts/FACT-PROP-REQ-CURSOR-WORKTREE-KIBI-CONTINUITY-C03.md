@@ -1,5 +1,5 @@
 ---
-title: cursor.kibi_plugin clause 3
+title: Kibi continuity must survive branch and worktree movement without rewriting history
 status: active
 tags:
   - strict-lane

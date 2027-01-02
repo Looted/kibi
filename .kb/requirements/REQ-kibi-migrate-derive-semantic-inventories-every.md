@@ -1,5 +1,5 @@
 ---
-title: kibi migrate must derive semantic inventories for every requirement that the HEAD commit does not…
+title: kibi migrate must derive semantic inventories for every requirement that the HEAD commit does not contain, as well as for those whose content demands one
 status: open
 firmness: default
 origin:

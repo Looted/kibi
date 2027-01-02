@@ -1,5 +1,5 @@
 ---
-title: An applied supersede plan must leave no link from a symbol, scenario or test to the superseded…
+title: An applied supersede plan must leave no link from a symbol, scenario or test to the superseded requirement, except a link the input names as kept
 status: open
 firmness: default
 origin:

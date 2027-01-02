@@ -1,5 +1,5 @@
 ---
-title: Dry Run Can Publish = false
+title: The release dry-run workflow must not be able to publish
 status: active
 tags:
   - strict-modeling

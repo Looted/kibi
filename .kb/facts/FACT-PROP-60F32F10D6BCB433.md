@@ -1,5 +1,5 @@
 ---
-title: Weak Candidate Margin = 0.06
+title: The weak-candidate margin shall be 0.06
 status: active
 text_ref: .kb/requirements/REQ-kibi-predicate-suggestion-relevance-v1.md
 tags:

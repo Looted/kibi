@@ -58,7 +58,7 @@ function makeStrictCandidate(
 ): Candidate {
   const ws = buildStrictWriteSet({ claim, statement });
   if (!ws.isStrict) throw new Error("Expected strict write set");
-  const applyPlan = strictPlan(ws).map((step) => {
+  const applyPlan = strictPlan(ws, statement).map((step) => {
     if (step.type !== "req") return step;
     let next: Readonly<Record<string, unknown>> = claim.provenance
       ? asImportedRule(step, claim.provenance)

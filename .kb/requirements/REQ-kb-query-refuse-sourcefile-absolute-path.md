@@ -1,5 +1,5 @@
 ---
-title: kb_query must refuse a sourceFile that is an absolute path outside the workspace with…
+title: kb_query must refuse a sourceFile that is an absolute path outside the workspace with VALIDATION_FAILED, not retryable
 status: open
 firmness: default
 origin:

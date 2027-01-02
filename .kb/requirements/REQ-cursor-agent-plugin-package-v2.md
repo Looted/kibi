@@ -1,5 +1,5 @@
 ---
-title: The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin…
+title: The kibi-cursor package must publish its agent-plugin directory alongside its .cursor-plugin manifest directory
 status: open
 firmness: firm
 priority: must

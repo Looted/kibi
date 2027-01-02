@@ -1,5 +1,5 @@
 ---
-title: Publishes Checksum And Pinned Manifest = true
+title: The SWI-Prolog artifact writer must publish a SHA-256 sidecar and a build manifest containing the target, exact source and dependency and patch pins, source commit, workflow run ID, binary checksum, and relative SWI home
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

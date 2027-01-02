@@ -1,5 +1,5 @@
 ---
-title: The kb_search confidence band must be computed from fitted band parameters and the null scores of…
+title: The kb_search confidence band must be computed from fitted band parameters and the null scores of the searched knowledge base
 status: closed
 firmness: default
 origin:

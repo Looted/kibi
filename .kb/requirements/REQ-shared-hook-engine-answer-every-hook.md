@@ -1,5 +1,5 @@
 ---
-title: The shared hook engine must answer every hook event with an advisory allow, including a direct…
+title: The shared hook engine must answer every hook event with an advisory allow, including a direct edit under .kb/ and a failure of its own session state
 status: open
 firmness: default
 origin:

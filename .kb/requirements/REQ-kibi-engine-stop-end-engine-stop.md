@@ -1,5 +1,5 @@
 ---
-title: kibi engine stop must end with ENGINE_STOP_TIMEOUT within five seconds when the engine does not…
+title: kibi engine stop must end with ENGINE_STOP_TIMEOUT within five seconds when the engine does not answer its stop request, and must not blame another runtime directory for the SWI-Prolog process a stopped engine leaves behind
 status: open
 firmness: default
 origin:

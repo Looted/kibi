@@ -1,5 +1,5 @@
 ---
-title: Reports Source Path And Version = true
+title: kibi doctor must report the SWI-Prolog source, executable path, and version
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.doctor_runtime_report

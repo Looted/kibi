@@ -1,5 +1,5 @@
 ---
-title: kibi.symbols.coordinates clause 1
+title: Callers must not author symbol coordinate fields through kb_upsert, because symbol source coordinates are generated compiler state
 status: active
 tags:
   - strict-lane

@@ -1,5 +1,5 @@
 ---
-title: A value REQ-kb-record-accepts-stated-shapes forbids is refused or not produced
+title: kb_record refuses an alias that disagrees with its canonical field
 status: active
 expects: rejection
 tags:

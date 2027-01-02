@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/decision-corpus.ts",
   "symbol": "loadDecisionCorpus",
   "verdict": "keeps",
-  "note": "Decisions are still ranked as the unit; a requirement with unreadable front matter is now read leniently so it stays a decision.",
+  "note": "An optional deadline stops the file loop only for a caller that passes one. kb_search passes none, so it reads every file and credits and ranks decisions as before.",
   "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
-  "codeHash": "sha256:66141794baf4118ec6738aecd13db133b1ed943db0f489dcc54be4e4418e37c8",
-  "startLine": 310,
-  "endLine": 369,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:f0a8f660c229fe45fc5b77c3aa47cf8bbda23f7cef152380af7a430d0c576591",
+  "importsHash": "sha256:efdcb3ed30b8aa46301fc5fda5c891875ceb36a283792d8cf2c276b8ac316e61",
+  "startLine": 346,
+  "endLine": 409,
+  "recordedAt": "2027-01-02T01:10:24.760Z"
 }

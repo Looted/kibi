@@ -22,11 +22,13 @@ import * as contradictions from "../../../src/operations/mutation/contradictions
 import * as deleteModule from "../../../src/operations/mutation/delete.js";
 import * as inventoryWarning from "../../../src/operations/mutation/inventory-commit-warning.js";
 import * as journalModule from "../../../src/operations/mutation/plan-apply-journal.js";
+import * as qualityModule from "../../../src/operations/mutation/quality-warnings.js";
 import * as quantityModule from "../../../src/operations/mutation/quantity-warnings.js";
 import * as reasonNote from "../../../src/operations/mutation/reason-note.js";
 import { reasonFieldsMisplacedRefusal } from "../../../src/operations/mutation/reason-placement.js";
 import { MutationRollbackFailureError } from "../../../src/operations/mutation/saga.js";
 import * as siblingModule from "../../../src/operations/mutation/sibling-requirements.js";
+import * as similarModule from "../../../src/operations/mutation/similar-requirements.js";
 import * as sourceAuthoring from "../../../src/operations/mutation/source-authoring.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import * as compilerLock from "../../../src/operations/mutation/symbol-compiler-lock.js";
@@ -551,6 +553,55 @@ describe("a committed upsert", () => {
       ["compiler", undefined, undefined, true],
       ["workspace", undefined, undefined, true],
     ]);
+  });
+
+  test("judges the written knowledge for quality, searching for close requirements", async () => {
+    const judged: qualityModule.QualityWarningInput[] = [];
+    const searches: unknown[][] = [];
+    spies.push(
+      spyOn(qualityModule, "qualityWarnings").mockImplementation(
+        async (input) => {
+          judged.push(input);
+          return ["quality"];
+        },
+      ),
+      spyOn(similarModule, "similarRequirementIds").mockImplementation(
+        async (...args) => {
+          searches.push(args);
+          return ["REQ-b"];
+        },
+      ),
+    );
+    const ctx = context();
+    const link = { type: "relates_to", from: "FACT-a", to: "FACT-b" };
+    const created = await executeUpsert(
+      fact({ document: { body: "Body." }, relationships: [link] }),
+      ctx,
+    );
+    expect(created.structuredContent?.warnings).toContain("quality");
+    commitAnswer = () => ({
+      success: true,
+      bindings: { ChangeKind: "updated" },
+    });
+    await executeUpsert(fact(), ctx);
+    const after = { id: "FACT-a", type: "fact", title: "A" };
+    expect(judged[0]).toMatchObject({
+      type: "fact",
+      id: "FACT-a",
+      before: undefined,
+      after,
+      body: "Body.",
+      relationships: [link],
+    });
+    // Nothing was read before the update, so no title is judged as changed.
+    expect(judged[1]?.before).toStrictEqual(after);
+    expect(judged[1]?.body).toBeUndefined();
+    expect(judged[1]?.relationships).toStrictEqual([]);
+    expect(await judged[0]?.similar?.("Keys rotate.")).toEqual(["REQ-b"]);
+    expect(searches).toStrictEqual([["Keys rotate.", ctx.workspaceRoot]]);
+    // A step of a plan searches for nothing.
+    await executeUpsert(fact(), ctx, { similarRules: false });
+    expect(judged[2]?.similar).toBeUndefined();
   });
 
   test("reads the change kind, quoted or padded, and warns about style only on create", async () => {

@@ -1,5 +1,5 @@
 ---
-title: one_download_at_a_time = true
+title: The search rerank plugin must start no new download while one runs or for six hours after one failed
 status: active
 fact_kind: property_value
 subject_key: kibi.search_rerank.model

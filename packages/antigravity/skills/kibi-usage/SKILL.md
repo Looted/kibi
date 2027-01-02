@@ -60,7 +60,7 @@ global or installing runner. Elsewhere, pass `workspaceRoot`. Shapes agents
 guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
 - `kb_search {"query"}`; `kb_query {"id"}` or `{"sourceFile"}`
-- `kb_record {"statement", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
+- `kb_record {"statement", "title", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
 - `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
   for the named symbols
@@ -94,10 +94,10 @@ record. Load `kibi-decisions` when a request conflicts with a rule.
 
 Recording what a change adds is part of it, in the same turn, without
 asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
-`statement` (one `must` sentence), `why` (the giver's reason, else "Reason
+`statement` (one `must` sentence), short `title`, `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
 `code`, and an existing `test`. When they make a rule conditional ("for
-now", "until ...", "since ..."), `restsOn` on this same call holds the
+now", "until ...", "since ..."), `restsOn` holds the
 condition itself, what must stay true for the rule to hold, in their words
 ("every customer has under 200 records"), never the cue words and never only
 a side fact. Their words approve it: confirm your

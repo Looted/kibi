@@ -428,7 +428,7 @@ describe("buildRepairPlan", () => {
             type: "fact",
             id: "FACT-CASE-max-1",
             properties: {
-              title: "quantity > 10",
+              title: "Case max-1: quantity value refused",
               status: "active",
               fact_kind: "property_value",
               subject_key: "order",
@@ -467,7 +467,7 @@ describe("buildRepairPlan", () => {
             type: "fact",
             id: "FACT-CASE-set-2",
             properties: {
-              title: " ",
+              title: "Case set-2:  value accepted",
               status: "active",
               fact_kind: "property_value",
               subject_key: undefined,
@@ -652,7 +652,9 @@ describe("buildRepairPlan", () => {
     expect(result.batches).toHaveLength(1);
     const batch = result.batches[0];
     expect(batch?.phase).toBe("domain_witnesses");
-    expect(batch?.repairs.map((r) => [r.gap, r.proofStage, r.evidence])).toEqual([
+    expect(
+      batch?.repairs.map((r) => [r.gap, r.proofStage, r.evidence]),
+    ).toEqual([
       ["domain_member_unnamed", "domain_coverage", { missing: ["codex"] }],
       ["domain_member_unwitnessed", "domain_coverage", { missing: ["codex"] }],
       ["domain_unreadable", "domain_coverage", { missing: ["codex"] }],

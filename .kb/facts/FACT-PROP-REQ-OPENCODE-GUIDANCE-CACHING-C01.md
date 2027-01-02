@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 1
+title: The OpenCode plugin must cache enforcement state and guidance context
 status: active
 tags:
   - strict-lane

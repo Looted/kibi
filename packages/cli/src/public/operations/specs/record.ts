@@ -23,6 +23,10 @@ export const recordSpec = {
         pattern: "\\S",
         description: "The rule as one testable must sentence.",
       },
+      title: {
+        type: "string",
+        description: "Short name of the rule, max 100.",
+      },
       why: {
         type: "string",
         minLength: 1,

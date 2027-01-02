@@ -713,6 +713,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b15541d33c3f
+  - type: implements
+    from: SYM-model-requirement-derived-requirement-id
+    to: REQ-kb-model-give-strict-requirement-was
+    created_at: 2026-12-31T21:09:58.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3cdcf4d6060
+  - type: covered_by
+    from: SYM-model-requirement-derived-requirement-id
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2026-12-31T21:20:42.723Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae878b6d8f33
   - type: validates
     from: TEST-kibi-schema-object-link
     to: SCEN-kibi-schema-object-link
@@ -741,3 +755,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-58d42abdafb0
+  - type: implements
+    from: SYM-staged-title-rules-cut-title-violation
+    to: REQ-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T04:44:10.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-500d0dfaa8bb
+  - type: covered_by
+    from: SYM-staged-title-rules-cut-title-violation
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:44:10.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92efe9137b6f

@@ -1,5 +1,5 @@
 ---
-title: The pre-edit hooks and kibi check --staged must guard code that implements a firm requirement…
+title: The pre-edit hooks and kibi check --staged must guard code that implements a firm requirement unless its status is superseded, deprecated, rejected, obsolete, retired, archived or removed, or a current requirement supersedes it
 status: open
 firmness: default
 origin:

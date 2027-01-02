@@ -1,5 +1,5 @@
 ---
-title: The upgrade corpus must run every case through the installed pre-commit hook and kibi doctor with…
+title: The upgrade corpus must run its cases through the installed pre-commit hook and kibi doctor with Kibi installed from the packed tarballs under npm, pnpm, Yarn and Bun, at the repository root and in a workspace member folder
 status: open
 firmness: default
 origin:

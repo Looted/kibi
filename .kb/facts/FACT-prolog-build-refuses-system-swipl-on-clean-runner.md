@@ -1,5 +1,5 @@
 ---
-title: Refuses System Swipl On Clean Runner = true
+title: The SWI-Prolog clean-runner check must reject a host with a system swipl before building or extracting an artifact
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

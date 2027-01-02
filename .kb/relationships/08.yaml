@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e622333f901a
+  - type: implements
+    from: SYM-quality-warnings-similar-warnings
+    to: REQ-requirement-write-list-up-three-current
+    created_at: 2027-01-02T01:16:33.610Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-222234e12d7e
+  - type: covered_by
+    from: SYM-quality-warnings-similar-warnings
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-02T01:16:33.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b96964b02c3

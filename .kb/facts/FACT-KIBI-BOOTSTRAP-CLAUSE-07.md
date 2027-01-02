@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 07
+title: Partial application must produce a typed repair journal with action-start and post-action checkpoints, reject original-plan replay, and fail closed on changed state
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

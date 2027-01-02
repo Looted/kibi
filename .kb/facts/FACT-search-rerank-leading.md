@@ -1,5 +1,5 @@
 ---
-title: reorders_only_leading_unclear = true
+title: The bundled search reranker must reorder by model score only the leading cards of an unclear first stage
 status: active
 fact_kind: property_value
 subject_key: kibi.search.rerank

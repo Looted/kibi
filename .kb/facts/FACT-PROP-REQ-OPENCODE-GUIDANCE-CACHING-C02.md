@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 2
+title: The OpenCode plugin must invalidate its guidance cache on a branch switch
 status: active
 tags:
   - strict-lane

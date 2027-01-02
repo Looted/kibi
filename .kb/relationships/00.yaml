@@ -510,3 +510,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9787cb7209fc
+  - type: validates
+    from: TEST-kibi-case-fact-title
+    to: SCEN-case-fact-repair-plan-drafts-titled
+    created_at: 2027-01-01T04:13:58.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9b875e607dc
+  - type: validates
+    from: TEST-kibi-case-fact-title
+    to: SCEN-NEG-case-fact-repair-plan-drafts-titled
+    created_at: 2027-01-01T04:13:58.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bfeb2cda888

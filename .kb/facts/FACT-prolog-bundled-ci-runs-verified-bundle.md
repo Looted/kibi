@@ -1,5 +1,5 @@
 ---
-title: CI Jobs Run Verified Bundle = true
+title: Kibi's own CI Prolog jobs must run the bundled SWI-Prolog archive built by the release pipeline after re-verifying its checksum, pins, and binary hash
 status: active
 tags:
   - strict-modeling

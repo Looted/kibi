@@ -1,5 +1,5 @@
 ---
-title: tests_a_changeset_link_must_match = 1
+title: The changeset claims check must run the linked tests with KIBI_ROUTE_TRACE set, and fail a link whose test fails, does not match exactly one test, or whose own body enters no CLI, MCP or host hook route
 status: active
 text_ref: REQ-changeset-claims-run-linked-tests
 fact_kind: property_value

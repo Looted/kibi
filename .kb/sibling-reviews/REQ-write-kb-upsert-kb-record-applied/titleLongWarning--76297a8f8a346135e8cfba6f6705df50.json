@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-kb-upsert-kb-record-applied",
+  "sourceFile": "packages/cli/src/operations/mutation/quality-warnings.ts",
+  "symbol": "titleLongWarning",
+  "verdict": "not_applicable",
+  "note": "This only words the length warning; cut titles, key-shaped fact titles and bundled rules are judged elsewhere.",
+  "statementHash": "sha256:d24de038353bebd2ea636f9e4da4fc3b028ba69a63cf572cf9f749932cf0f1f3",
+  "codeHash": "sha256:63b5858410cc77e7acf3b77442440c89c5a2bae562f336c4e6f74aa1af0ca1d8",
+  "recordedAt": "2027-01-02T01:10:18.006Z"
+}

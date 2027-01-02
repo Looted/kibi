@@ -1,5 +1,5 @@
 ---
-title: Host Hooks Count Nested Checkout Files = false
+title: Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 3
+title: The OpenCode plugin must classify edits to tests only as safe_test_only
 status: active
 tags:
   - strict-lane

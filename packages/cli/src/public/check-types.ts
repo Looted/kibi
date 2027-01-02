@@ -46,8 +46,10 @@ export {
 } from "../utils/rule-registry.js";
 
 export {
+  type HeldFact,
   buildStableRequirementIds,
   buildStrictWriteSet,
+  claimIds,
   modelRequirementClaims,
   normalizePropertyKey,
   normalizeSubjectKey,

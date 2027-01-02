@@ -81,21 +81,28 @@ describe("normalizeRecordInput", () => {
     expect(raw).toEqual({ ...BASE, type: "req", code: "a.ts#x" });
   });
 
-  test("type, title and tags are ignored: Kibi derives them", () => {
-    const result = normalize({ type: "req", title: "T", tags: ["a"] });
+  test("type and tags are ignored: Kibi derives them", () => {
+    const result = normalize({ type: "req", tags: ["a"] });
     expect(result.input).toEqual(BASE);
-    expect(result.applied).toEqual([
-      "type, title, tags ignored: Kibi derives it",
-    ]);
+    expect(result.applied).toEqual(["type, tags ignored: Kibi derives it"]);
     expect(normalize({ type: "requirement" }).input).toEqual(BASE);
-    expect(normalize({ title: "T" }).applied).toEqual([
-      "title ignored: Kibi derives it",
+    expect(normalize({ tags: ["a"] }).applied).toEqual([
+      "tags ignored: Kibi derives it",
     ]);
     // Another type is a different record, which kb_record does not take.
     expect(normalize({ type: "fact" }).input).toEqual({
       ...BASE,
       type: "fact",
     });
+  });
+
+  test("a title is kept, and a blank one is left out", () => {
+    const named = normalize({ title: "Keys rotate" });
+    expect(named.input).toEqual({ ...BASE, title: "Keys rotate" });
+    expect(named.applied).toEqual([]);
+    const blank = normalize({ title: "  " });
+    expect(blank.input).toEqual(BASE);
+    expect(blank.applied).toEqual(["title ignored: it is blank"]);
   });
 
   test("rationale is why when why is not given", () => {

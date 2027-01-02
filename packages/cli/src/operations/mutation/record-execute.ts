@@ -51,6 +51,7 @@ import {
   symbolChoice,
   writtenRequirementOf,
 } from "./implemented-by.js";
+import { titleLongWarning } from "./quality-warnings.js";
 import { codeEntryOfString, normalizeRecordInput } from "./record-input.js";
 import {
   type RecordInput,
@@ -73,6 +74,7 @@ export const ALREADY_RECORDED = "already_recorded";
 
 /** What a stored requirement records of the things a kb_record call carries. */
 export type RecordedRequirement = Readonly<{
+  title?: string | undefined;
   firmness?: string | undefined;
   originKind?: string | undefined;
   originRef?: string | undefined;
@@ -120,6 +122,8 @@ export type RecordPayload = Readonly<{
   approvalsNeeded?: readonly unknown[];
   /** dryRun only: kb_upsert's dry-run result for the payload. */
   dryRun?: true;
+  /** dryRun only: what the payload would be warned about. */
+  warnings?: readonly string[];
   /**
    * dryRun: the payload preview. When `status` is {@link ALREADY_RECORDED}:
    * the current requirement {id, title, statement} that has this statement;
@@ -418,6 +422,24 @@ export function recordedDifferences(
     notRecorded.push(
       `code: ${entry.file}${entry.symbol === undefined ? "" : `#${entry.symbol}`} is not linked to ${id}`,
     );
+  // A title is the requirement's own field too: an update records it, and on
+  // a firm rule only the person's words can change it.
+  const renamed =
+    input.title !== undefined &&
+    existing.title !== undefined &&
+    wordsOf(input.title) !== wordsOf(existing.title);
+  const retitle = renamed && heldFirmness !== "firm";
+  if (renamed) {
+    notRecorded.push(`title: ${id} is titled "${existing.title}"`);
+    if (!retitle) {
+      const ask = `${id} is firm and titled "${existing.title}"; the call passes the title "${input.title}". Ask the person whether to retitle it; if so, send the title with their words as origin.ref.`;
+      approval = {
+        kind: "firm_change",
+        about: id,
+        ask: approval === undefined ? ask : `${approval.ask} ${ask}`,
+      };
+    }
+  }
   const held = existing.tests;
   const asked = input.test;
   // rationale: without a test the answer is undefined whichever way the
@@ -429,12 +451,13 @@ export function recordedDifferences(
   if (unverified !== undefined)
     notRecorded.push(`test: ${unverified} does not verify ${id}`);
   const linked = unlinked.filter((entry) => entry.symbol !== undefined);
-  const updates = linked.length > 0 || unverified !== undefined || whyDiffers;
+  const updates =
+    linked.length > 0 || unverified !== undefined || whyDiffers || retitle;
   const upsert: UpsertInput | undefined = updates
     ? ({
         type: "req",
         id,
-        properties: {},
+        properties: retitle ? { title: input.title?.trim() } : {},
         ...(whyDiffers ? { why: input.why } : {}),
         ...(linked.length > 0
           ? {
@@ -473,7 +496,7 @@ export function alreadyRecorded(
 ): OperationResult<RecordPayload> {
   const statement = existing.semanticText || existing.title;
   const { notRecorded, upsert, approval } = recordedDifferences(
-    recorded,
+    { ...recorded, title: existing.title },
     input,
     existing.id,
   );
@@ -958,7 +981,10 @@ async function recordNormalized(
   // declarations; a refusal for the quote alone reads nothing.
   let recordId: string | undefined;
   const ensureId = async (): Promise<string> => {
-    recordId ??= await freeRecordId(input.statement, deps.exists(context));
+    recordId ??= await freeRecordId(
+      input.title ?? input.statement,
+      deps.exists(context),
+    );
     return recordId;
   };
   const quote = quoteProblem(input);
@@ -1011,12 +1037,15 @@ async function recordNormalized(
   const written = result.structuredContent as UpsertPayload;
   if (input.dryRun === true) {
     const preview = written as unknown as Record<string, unknown>;
+    // Said before the write, while the title can still be passed.
+    const long = titleLongWarning(id, String(payload.properties.title));
     return {
       content: [
         {
           type: "text",
           text: `kb_record ${id} is this kb_upsert payload: ${JSON.stringify(payload)}`,
         },
+        ...(long === undefined ? [] : [{ type: "text" as const, text: long }]),
         ...result.content,
       ],
       structuredContent: {
@@ -1025,6 +1054,7 @@ async function recordNormalized(
         ...shape,
         dryRun: true,
         preview,
+        ...(long === undefined ? {} : { warnings: [long] }),
         valid: preview.valid !== false,
         ...(Array.isArray(preview.errors) ? { errors: preview.errors } : {}),
         skippedEffects: ["kb-write", "workspace-write"],

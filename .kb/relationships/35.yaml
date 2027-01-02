@@ -707,6 +707,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-3ab52734c8a6
   - type: implements
+    from: SYM-strict-modeling-build-strict-write-set
+    to: REQ-title-kibi-derives-statement-kb-record
+    created_at: 2026-12-31T21:08:55.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cad4b31e658e
+  - type: covered_by
+    from: SYM-strict-modeling-build-strict-write-set
+    to: TEST-kibi-derived-titles-and-ids
+    created_at: 2026-12-31T21:20:51.535Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2932a574a6e1
+  - type: implements
     from: SYM-assumption-rollback-copy-reversed
     to: REQ-assumption-closes-on-answer-or-reversal
     created_at: 2027-01-01T02:55:06.132Z

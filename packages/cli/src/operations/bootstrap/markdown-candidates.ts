@@ -230,7 +230,7 @@ function requirementCandidate(
       from,
       to,
     })),
-    applyPlan: strictPlan(writeSet).map((step) =>
+    applyPlan: strictPlan(writeSet, statement).map((step) =>
       step.type === "req"
         ? withDocumentBody(
             asImportedRule(step, `${relativePath}#L${line}`),

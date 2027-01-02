@@ -317,6 +317,8 @@ function modelingContext(overrides: Partial<OperationContext> = {}): {
   const goals: string[] = [];
   const prolog: PrologPort = {
     query: async (goal): Promise<PrologQueryResult> => {
+      // The store holds no entity, so a derived requirement id is free.
+      if (goal.startsWith("once(")) return { success: false, bindings: {} };
       goals.push(goal);
       if (goal.includes("subject_vocabulary_json")) {
         return {
@@ -481,9 +483,12 @@ describe("kb_model_requirement subject reuse", () => {
     ];
     const prolog: PrologPort = {
       query: async (goal): Promise<PrologQueryResult> =>
-        goal.includes("subject_vocabulary_json")
-          ? { success: true, bindings: { Json: JSON.stringify(crowded) } }
-          : { success: true, bindings: { Json: "[]" } },
+        // The store holds no entity, so a derived requirement id is free.
+        goal.startsWith("once(")
+          ? { success: false, bindings: {} }
+          : goal.includes("subject_vocabulary_json")
+            ? { success: true, bindings: { Json: JSON.stringify(crowded) } }
+            : { success: true, bindings: { Json: "[]" } },
       nextSolution: async () => null,
       save: async () => ({ success: true, bindings: {} }),
     };
@@ -612,25 +617,28 @@ describe("kb_check stays deterministic and offline", () => {
     };
     const prolog: PrologPort = {
       query: async (goal): Promise<PrologQueryResult> =>
-        goal.includes("check_selected_json")
-          ? {
-              success: true,
-              bindings: {
-                JsonString: JSON.stringify({
-                  domain_redundancy: [
-                    {
-                      rule: "domain-redundancy",
-                      entityId: "REQ-a/REQ-b",
-                      description: "duplicate",
-                      suggestion: "merge",
-                      source: "",
-                      evidence: { witnesses: [witness] },
-                    },
-                  ],
-                }),
-              },
-            }
-          : { success: true, bindings: {} },
+        // The store holds no entity, so a derived requirement id is free.
+        goal.startsWith("once(")
+          ? { success: false, bindings: {} }
+          : goal.includes("check_selected_json")
+            ? {
+                success: true,
+                bindings: {
+                  JsonString: JSON.stringify({
+                    domain_redundancy: [
+                      {
+                        rule: "domain-redundancy",
+                        entityId: "REQ-a/REQ-b",
+                        description: "duplicate",
+                        suggestion: "merge",
+                        source: "",
+                        evidence: { witnesses: [witness] },
+                      },
+                    ],
+                  }),
+                },
+              }
+            : { success: true, bindings: {} },
       nextSolution: async () => null,
       save: async () => ({ success: true, bindings: {} }),
     };

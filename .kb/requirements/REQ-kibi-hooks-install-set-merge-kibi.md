@@ -1,5 +1,5 @@
 ---
-title: kibi hooks install must set merge.kibi.driver only to a command that runs from the repository…
+title: kibi hooks install must set merge.kibi.driver only to a command that runs from the repository root, and kibi doctor must report a configured driver whose command does not run
 status: open
 firmness: default
 origin:

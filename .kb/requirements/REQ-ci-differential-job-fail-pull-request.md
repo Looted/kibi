@@ -1,5 +1,5 @@
 ---
-title: The CI differential job must fail a pull request when a hunt-corpus scenario's normalized output…
+title: The CI differential job must fail a pull request when a hunt-corpus scenario's normalized output differs between the last published release and this checkout without a pending changeset or a changelog entry newer than that release declaring that scenario, when a declared scenario does not differ, or when this checkout does not show the fixed behaviour the scenario asserts
 status: open
 firmness: default
 origin:

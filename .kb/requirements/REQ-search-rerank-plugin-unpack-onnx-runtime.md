@@ -1,5 +1,5 @@
 ---
-title: The search rerank plugin must unpack the ONNX runtime only from tarballs whose sha512 matches the…
+title: The search rerank plugin must unpack the ONNX runtime only from tarballs whose sha512 matches the pinned one
 status: open
 firmness: default
 origin:

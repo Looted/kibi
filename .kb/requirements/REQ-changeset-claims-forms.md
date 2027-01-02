@@ -1,5 +1,5 @@
 ---
-title: A pending changeset sentence that claims equivalence, refusal, universality or removal in …
+title: A pending changeset sentence that claims equivalence, refusal, universality or removal in one of the explicit patterns must be extracted as a claim that needs a linked test
 status: open
 firmness: default
 required_evidence: tested

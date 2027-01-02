@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 4
+title: The OpenCode plugin must switch to maintenanceDegraded mode when its sync scheduler cannot be created or sync fails
 status: active
 tags:
   - strict-lane

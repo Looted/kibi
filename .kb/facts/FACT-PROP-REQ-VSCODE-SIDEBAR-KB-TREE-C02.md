@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 2
+title: The Kibi tree must group entities by type
 status: active
 tags:
   - strict-lane

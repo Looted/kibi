@@ -19,7 +19,8 @@ const context = {
     query: async (goal: string) =>
       goal.includes("subject_vocabulary_json")
         ? { success: true, bindings: { Json: JSON.stringify(VOCABULARY) } }
-        : { success: true, bindings: { Json: "[]" } },
+        : // The store holds no entity, so a derived requirement id is free.
+          { success: !goal.startsWith("once("), bindings: { Json: "[]" } },
   },
 } as unknown as OperationContext;
 

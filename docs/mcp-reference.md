@@ -392,7 +392,7 @@ High-confidence scalar claims (≥ 0.7) produce a strict write-set: one `req`, o
 - `subjectKey`, `propertyKey`, `operator`, and `value` (optional as a complete set): Explicit semantic claim fields. When all are supplied, heuristic extraction is skipped.
 - `provenance` (optional): Exact source anchor for the clause.
 - `existingLogicClaims` (optional): Existing requirement claim keys. The returned req update merges the new key rather than replacing previously modeled clauses.
-- `requirementId` (optional): The requirement the plan updates. The strict write set uses this id for the `req` step and its `constrains`/`requires_property` links instead of minting `REQ-AUTO-<hash>`; fact ids, `subject_key` and the claim key stay derived from the claim. A typed `logic` rule attaches its `requires_rule` link to it, and an untranslatable conditional records its `ontology_gap` on it.
+- `requirementId` (optional): The requirement the plan updates. The strict write set uses this id for the `req` step and its `constrains`/`requires_property` links; fact ids, `subject_key` and the claim key stay derived from the claim. Left out, a strict claim gets a readable id from the statement's words, as `kb_record` derives one, and a short title; a requirement already recorded for the same statement (including one with an earlier `REQ-AUTO-<hash>` id) keeps its id. A typed `logic` rule attaches its `requires_rule` link to it, and an untranslatable conditional records its `ontology_gap` on it.
 - `logic` (optional): Typed `kibi.logic.v1` IR. Kibi validates range restriction, modalities, units, temporal bounds, closed-world negation, and resource-safe structure before returning a rule plan.
 
 **Returns:**
@@ -1028,6 +1028,8 @@ For current requirement writes with assertive prose, mutation fails closed unles
 **Returns:**
 Confirmation of entity creation/update and relationship creation counts. Successful responses may also include `structuredContent.semanticAdvisor` (requirements only) and `structuredContent.warnings`. Modeling suggestions remain reviewable, while proposition accounting and source/grounding integrity are blocking for applicable requirement writes. A `symbol` payload with an `implements` edge but neither `covered_by` nor `executable_for` (and no `covered_by` edge already stored for that symbol) returns a warning, on `dryRun` and on the write, that `kb_check` will report `symbol-coverage` until the symbol gets `covered_by` to a test that covers the requirement.
 
+**Quality warnings.** An applied write, by `kb_upsert` or `kb_record`, also warns about knowledge that reads badly later, and never refuses for it: `title-cut` (a title ending in `…` or inside a word), `title-long` (a requirement title over 100 characters, also said by `kb_supersede` and a `kb_record` dry run), `fact-title-key-shaped` (a title that is only `<key> <op> <value>`, its key one identifier or the fact's own property key in words, or a numbered name such as `kibi.sync clause 4`; a title Kibi derives from the claim text is never one), `requirement-bundled` (four or more must, never, always or shall, or five or more sentences; not for `umbrella` or `epic` tags), `linked-to-many-requirements` (a scenario or test linked to four or more current requirements) and `similar-requirements` (up to three current requirements closest in words to a new requirement, to check for a duplicate). Only a write that creates a requirement is compared, by `kb_record`, `kb_upsert` or `kb_supersede`: never an update, and never a step of `kb_apply_plan`. The comparison reads the authored knowledge base without plugins and has two seconds; past that the warning says the list was skipped for time, and `kb_search` with the statement shows it.
+
 #### Linking code while writing a requirement
 
 `implementedBy` records the requirement and the `implements` links to it in one call, so a requirement written from finished work does not need a separate symbol upsert per function. Each entry names a workspace-relative `sourceFile` and one declaration in it: a function, a method as `Class.method` (or its bare name when only one class declares it), or an exported constant. Kibi parses the file and resolves the entry to exactly one declaration that the granularity check accepts:
@@ -1091,7 +1093,11 @@ names and returns that verdict. CLI: `kibi record --input -`.
 
 **Parameters:**
 - `statement`: the rule as one testable sentence. It becomes the body and
-  `semantic_text`; its first sentence, cut to 100 characters, is the title.
+  `semantic_text`.
+- `title` (optional): a short name of the rule, used trimmed as its title.
+  Left out, the title is the statement's whole first sentence, never shortened.
+  A title over 100
+  characters is warned about (`title-long`).
 - `why`: why the rule exists, in the words of whoever stated it
   (`Reason not stated` when they gave none). Sent as `kb_upsert`'s `why`.
 - `restsOn` (optional): what the rule rests on, one entry per assumption in
@@ -1121,7 +1127,7 @@ names and returns that verdict. CLI: `kibi record --input -`.
   nothing and run no check.
 
 The requirement is always new and `open`: its id is `REQ-` and the first six
-words of the statement that are not filler, numbered from `-2` when that id is
+words of the title, or of the statement when none is sent, that are not filler, numbered from `-2` when that id is
 taken. `kb_record` never writes `origin.approved_by`. Any other field
 (facts, relationships, proof contracts, an update of an existing entity) is
 refused with `VALIDATION_FAILED` (rule `record_field_unsupported`), naming
@@ -1233,6 +1239,10 @@ default tool catalog is a fixed count of 19.
   that end it instead.
 - `origin`: `{kind, ref?, approved_by?}`. A firm rule needs `kind: "human"` and
   the person's words in `ref`.
+- `title` (optional): The new requirement's title. Left out, Kibi takes one
+  from the statement: its first sentence, or a whole phrase of it when that is
+  longer than 100 characters, never cut with `…`; the result's notes then ask
+  for a title.
 - `firmness` (optional): Defaults to the old requirement's firmness.
 - `rests_on` (optional): What the new rule rests on. Left out, the old
   assumptions are carried. One that the list leaves out (`[]` included) is put

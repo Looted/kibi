@@ -1,5 +1,5 @@
 ---
-title: Output Failure Preserves Success = true
+title: An unavailable native CLI diagnostic output must preserve a successful monitored command result and stdout and stderr
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

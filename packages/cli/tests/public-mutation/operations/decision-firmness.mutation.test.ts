@@ -378,6 +378,26 @@ describe("evaluateFirmDecisionEdits", () => {
   });
 });
 
+describe("evaluateFirmDecisionEdits and Kibi's own retitle", () => {
+  test("says nothing about a cut title derived again from the unchanged statement", () => {
+    const committed = doc(
+      "id: REQ-cut\ntitle: Keys rotate…\ntype: req\nfirmness: firm\norigin:\n  kind: human\n  ref: msg-1\n",
+      "Keys rotate every year.\n",
+    );
+    const titled = (title: string) =>
+      entity("REQ-cut", { ...FIRM, title }, "Keys rotate every year.\n");
+    const judge = (row: ReturnType<typeof titled>) =>
+      evaluateFirmDecisionEdits(
+        [row],
+        edgesOf({}),
+        new Set([row.path]),
+        () => committed,
+      ).map((finding) => finding.entityId);
+    expect(judge(titled("Keys rotate every year"))).toEqual([]);
+    expect(judge(titled("Keys rotate monthly"))).toEqual(["REQ-cut"]);
+  });
+});
+
 describe("evaluateFirmDecisionEdits and retirement", () => {
   const firmDoc = (id: string, status: string) =>
     doc(

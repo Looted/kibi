@@ -20,6 +20,7 @@ import { effectiveFirmness, firmnessRef } from "./decision-firmness.js";
 import { requirementSemanticText } from "./extractors/markdown.js";
 import { isRetiredAuthoredStatus } from "./public/operations/entity-context.js";
 import { markdownSections, requirementReason } from "./search-answer.js";
+import { deriveTitle, isCutTitle } from "./utils/derive-title.js";
 
 /** A requirement or ADR as authored: front matter and Markdown body. */
 export type DecisionDocument = Readonly<{
@@ -172,9 +173,28 @@ export function unapprovedFirmEdit(
   return citesNewHumanWords(before, after) ? [] : changed;
 }
 
+/**
+ * Whether `after` is Kibi's own retitle of a requirement: only its title
+ * changed, from one cut with an ellipsis to the one Kibi derives from the
+ * unchanged statement. It says nothing new, so it needs no approval.
+ */
+export function isKibiRetitle(
+  before: DecisionDocument,
+  after: DecisionDocument,
+): boolean {
+  if (before.type !== "req" || !isCutTitle(normalized(before.data.title)))
+    return false;
+  const changed = decisionClaimChanges(before, after);
+  return (
+    changed.join() === "title" &&
+    after.data.title === deriveTitle(requirementStatement(after))
+  );
+}
+
 /** What to do instead of editing a firm decision in place. */
 export function firmEditGuidance(type: string): string {
-  const refFields = type === "req" ? "origin.ref or approval_ref" : "origin.ref";
+  const refFields =
+    type === "req" ? "origin.ref or approval_ref" : "origin.ref";
   const withWords = `With the words of the person who stated it, either write the change with ${refFields} pointing at them, or supersede it with a new firmness: firm decision that cites them. That ${refFields} must quote the person's new words agreeing to this change, not the words already recorded`;
   return type === "req"
     ? `${withWords}. Without their words, do not stop to wait: leave it as it is and, if you recommend a change, record the statement you would put there with kibi signoff --assume - (kind "supersede"), so the person settles it before the pull request`

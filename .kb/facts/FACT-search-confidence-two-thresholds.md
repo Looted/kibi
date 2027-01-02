@@ -1,5 +1,5 @@
 ---
-title: two_threshold_bands = true
+title: "The search confidence label must turn its score features into one probability that no card answers, and name the band, before any code-link raise, by two fixed thresholds on it: governing below the lower, low confidence at or above the upper, weak between"
 status: active
 fact_kind: property_value
 subject_key: kibi.search.confidence_label

@@ -566,6 +566,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d01ac961f174
+  - type: constrains
+    from: REQ-title-kibi-derives-statement-kb-record
+    to: FACT-SUBJ-KIBI-DERIVED-TITLE
+    created_at: 2027-01-01T04:08:15.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54769e3c6a1c
+  - type: specified_by
+    from: REQ-title-kibi-derives-statement-kb-record
+    to: SCEN-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:15.243Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa1f08c7c9ee
+  - type: specified_by
+    from: REQ-title-kibi-derives-statement-kb-record
+    to: SCEN-NEG-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T04:08:15.262Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-292d253d56ea
   - type: covered_by
     from: SYM-pseudo-nulls-pseudo-nulls
     to: TEST-search-rerank-gating
@@ -615,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe167dd73cae
+  - type: requires_property
+    from: REQ-title-kibi-derives-statement-kb-record
+    to: FACT-title-kibi-derives-statement-kb-record
+    created_at: 2027-01-01T17:04:31.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d6216c8c441

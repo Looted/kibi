@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 10
+title: The OpenCode plugin must respect the guidance.commentDetection.enabled and guidance.commentDetection.minLines settings
 status: active
 tags:
   - strict-lane

@@ -254,7 +254,7 @@ function readReasons(draft: Draft): void {
 }
 
 /** Fields Kibi derives from the statement and the quote. */
-const DERIVED_FIELDS = ["title", "tags"] as const;
+const DERIVED_FIELDS = ["tags"] as const;
 
 /**
  * The canonical kb_record input for `raw`, and one line per rewrite. Input
@@ -279,6 +279,12 @@ export function normalizeRecordInput(
     for (const field of ignored) draft.discarded[field] = draft.input[field];
     revise(draft, ignored);
     draft.applied.push(`${ignored.join(", ")} ignored: Kibi derives it`);
+  }
+  // A blank title names nothing, so the title is derived.
+  const { title } = draft.input;
+  if (typeof title === "string" && title.trim() === "") {
+    revise(draft, ["title"]);
+    draft.applied.push("title ignored: it is blank");
   }
   readReasons(draft);
   // The names the other writes give these fields.

@@ -177,7 +177,7 @@
           "type": "string"
         },
         "requirementId": {
-          "description": "Optional requirement ID the strict write set updates instead of minting a REQ-AUTO id.",
+          "description": "Optional ID of the requirement the strict write set updates.",
           "type": "string"
         },
         "schemaId": {

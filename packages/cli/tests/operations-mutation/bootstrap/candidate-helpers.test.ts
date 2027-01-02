@@ -80,13 +80,22 @@ describe("strictPlan", () => {
         properties: { title: "Obs" },
       },
     } as unknown as StrictWriteSet;
-    expect(strictPlan(writeSet)).toStrictEqual([
-      {
-        type: "fact",
-        id: "FACT-obs",
-        properties: { title: "Obs" },
-        relationships: [],
+    const planned = {
+      type: "fact",
+      id: "FACT-obs",
+      properties: { title: "Obs" },
+      relationships: [],
+    };
+    expect(strictPlan(writeSet, "Obs")).toStrictEqual([planned]);
+    const withBody = {
+      ...writeSet,
+      observationFact: {
+        ...(writeSet as { observationFact?: object }).observationFact,
+        body: "All of it\n",
       },
+    } as unknown as StrictWriteSet;
+    expect(strictPlan(withBody, "Obs")).toStrictEqual([
+      { ...planned, document: { body: "All of it\n" } },
     ]);
   });
 
@@ -104,7 +113,7 @@ describe("strictPlan", () => {
       req: { type: "req", id: "REQ-r", properties: { title: "R" } },
       relationships: [],
     } as unknown as StrictWriteSet;
-    const [subject] = strictPlan(writeSet);
+    const [subject] = strictPlan(writeSet, "R");
     expect(subject?.id).toBe("FACT-s");
     expect((subject as { document?: unknown }).document).toStrictEqual({
       body: "Subject body",
@@ -133,7 +142,10 @@ describe("strictPlan", () => {
       statement: "Sessions expire after 30 minutes",
       logicClaims: [claimKey],
     };
-    expect(strictPlan(writeSet)).toStrictEqual([
+    // The claim is the statement, never the title it was shortened to.
+    expect(
+      strictPlan(writeSet, "Sessions expire after 30 minutes"),
+    ).toStrictEqual([
       annotateModelRequirementStep(
         {
           type: "fact",

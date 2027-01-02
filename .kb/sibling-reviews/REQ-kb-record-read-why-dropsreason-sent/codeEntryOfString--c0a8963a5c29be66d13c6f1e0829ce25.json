@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-read-why-dropsreason-sent",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "not_applicable",
+  "note": "It never sees why, dropsReason or properties, only one code string.",
+  "statementHash": "sha256:be7bf83493c61c45b05b2412c16530db79180534a46d3aab7d65f2c48d099748",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

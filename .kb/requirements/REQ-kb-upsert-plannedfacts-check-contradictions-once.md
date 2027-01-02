@@ -1,5 +1,5 @@
 ---
-title: kb_upsert with plannedFacts must check contradictions once over every fact and the payload…
+title: kb_upsert with plannedFacts must check contradictions once over every fact and the payload together, before it writes any of them
 status: open
 firmness: default
 origin:

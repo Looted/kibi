@@ -1,5 +1,5 @@
 ---
-title: Unreviewed Firm Edits Without Input = 0
+title: kb_check with changed must return one kb_review_firm_edit input for every unreviewed firm edit and none for a firm edit a review recorded as changing the rule, leave its note and statementVersion blank, and never cut it to the size budget
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

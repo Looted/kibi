@@ -1,5 +1,5 @@
 ---
-title: The engine daemon must refuse a goal sent to its query method when the goal, or a meta-predicate…
+title: The engine daemon must refuse a goal sent to its query method when the goal, or a meta-predicate argument or closure in it, calls a predicate that is not on the allow list or calls an unbound variable
 status: open
 firmness: default
 origin:

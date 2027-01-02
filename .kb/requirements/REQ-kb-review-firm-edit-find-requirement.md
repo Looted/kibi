@@ -1,5 +1,5 @@
 ---
-title: kb_review_firm_edit must find a requirement by its id wherever its document lives under…
+title: kb_review_firm_edit must find a requirement by its id wherever its document lives under .kb/requirements, whatever the file name or sub-folder
 status: open
 firmness: default
 origin:

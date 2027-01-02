@@ -1,5 +1,5 @@
 ---
-title: Kibi must report a property key of seven or more words on a grounded fact as a non-blocking…
+title: Kibi must report a property key of seven or more words on a grounded fact as a non-blocking property-key-restates-claim diagnostic
 status: open
 firmness: default
 origin:

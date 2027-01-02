@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 2
+title: Selecting the Browse linked entities action must open a Quick Pick listing the symbol's related KB entities
 status: active
 tags:
   - strict-lane

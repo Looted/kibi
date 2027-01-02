@@ -1,5 +1,5 @@
 ---
-title: kb_upsert with plannedFacts must write every fact and the payload, or write nothing when it…
+title: kb_upsert with plannedFacts must write every fact and the payload, or write nothing when it refuses the batch
 status: open
 firmness: default
 origin:

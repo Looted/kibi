@@ -1070,6 +1070,55 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57a500a50e7f
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-accept-own-retitle-firm-rule
+    created_at: 2026-12-31T22:21:02.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2d9aa7ae09e
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-migrate-write-again-unchanged-text
+    created_at: 2026-12-31T22:21:02.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec7b45662d12
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-changes
+    created_at: 2026-12-31T22:21:03.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f41f2ef5860e
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T00:19:51.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4930aaa7ee83
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: REQ-kibi-check-staged-refuse-commit-adds-2
+    created_at: 2027-01-01T00:20:55.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac5ca7ae2690
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:47:44.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65be63fffc95
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-NEG-kibi-accept-own-retitle-firm-rule
+    created_at: 2027-01-01T00:49:24.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-875c715e43ae
   - type: implements
     from: SYM-anchor-normalize-path
     to: REQ-when-search-names-file-requirement-implemented
@@ -1098,3 +1147,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b25a559354c
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T04:11:18.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d7b8e9917b9
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-NEG-kibi-check-staged-refuse-commit-adds
+    created_at: 2027-01-01T04:11:18.710Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a30122f5974
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-check-staged-refuse-commit-adds-2
+    created_at: 2027-01-01T04:11:56.548Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65f85058b15b
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-NEG-kibi-check-staged-refuse-commit-adds-2
+    created_at: 2027-01-01T04:11:56.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca1121cf3a89
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:12:36.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2fb43623943f
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-NEG-kibi-check-staged-refuse-commit-changes
+    created_at: 2027-01-01T04:12:36.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-043c1255c4c3
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-kibi-migrate-write-again-unchanged-text
+    created_at: 2027-01-01T04:13:16.343Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24fa5b4fe1b4
+  - type: validates
+    from: TEST-kibi-short-title-migration
+    to: SCEN-NEG-kibi-migrate-write-again-unchanged-text
+    created_at: 2027-01-01T04:13:16.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8fec74ff82ba

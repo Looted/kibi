@@ -1,5 +1,5 @@
 ---
-title: A Kibi command must end with ENGINE_UNRESPONSIVE, naming the engine pid and kibi engine stop…
+title: A Kibi command must end with ENGINE_UNRESPONSIVE, naming the engine pid and kibi engine stop, when the engine it connected to does not answer the handshake within five seconds
 status: open
 firmness: default
 origin:

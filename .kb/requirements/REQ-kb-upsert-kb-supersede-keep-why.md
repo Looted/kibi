@@ -1,5 +1,5 @@
 ---
-title: kb_upsert and kb_supersede must keep a Why this changed section as written when they record the…
+title: kb_upsert and kb_supersede must keep a Why this changed section as written when they record the reason from why
 status: open
 firmness: default
 origin:

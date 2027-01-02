@@ -1,5 +1,5 @@
 ---
-title: Adapter Role = optional
+title: The kibi-claude package must remain optional
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

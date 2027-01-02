@@ -1,5 +1,5 @@
 ---
-title: kibi.engine.prolog_libraries clause 2
+title: Kibi must keep SPARQL support remote-only and opt-in
 status: active
 tags:
   - strict-lane

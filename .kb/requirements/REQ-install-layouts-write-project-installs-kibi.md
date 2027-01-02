@@ -1,5 +1,5 @@
 ---
-title: The install layouts must write a project that installs Kibi from the packed tarballs for each…
+title: The install layouts must write a project that installs Kibi from the packed tarballs under npm, pnpm, Yarn and Bun, at the repository root and in a workspace member folder, and name the installed kibi binary
 status: open
 firmness: default
 origin:

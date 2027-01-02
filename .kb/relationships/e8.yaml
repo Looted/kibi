@@ -601,6 +601,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-233463d93756
+  - type: requires_property
+    from: REQ-write-gives-title-over-100-warned
+    to: FACT-write-gives-title-over-100-warned
+    created_at: 2027-01-01T17:02:06.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e7494daa0d7
+  - type: constrains
+    from: REQ-write-gives-title-over-100-warned
+    to: FACT-SUBJ-KIBI-WRITE-WARNINGS
+    created_at: 2027-01-01T17:02:07.006Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22be62c8ac12
+  - type: specified_by
+    from: REQ-write-gives-title-over-100-warned
+    to: SCEN-write-gives-title-over-100-warned
+    created_at: 2027-01-01T17:02:07.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e1ac9142ee2f
+  - type: specified_by
+    from: REQ-write-gives-title-over-100-warned
+    to: SCEN-NEG-write-gives-title-over-100-warned
+    created_at: 2027-01-01T17:02:07.053Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83ce29de392e
   - type: executable_for
     from: SYM-schema-stub-entry
     to: TEST-kibi-schema-tree-read

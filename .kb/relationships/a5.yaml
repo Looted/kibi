@@ -349,6 +349,55 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-61b500d1a947
+  - type: requires_property
+    from: REQ-requirement-write-list-up-three-current
+    to: FACT-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:32.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d5ca3929527
+  - type: constrains
+    from: REQ-requirement-write-list-up-three-current
+    to: FACT-SUBJ-KIBI-WRITE-OVERLAP
+    created_at: 2027-01-01T04:10:32.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77649902edad
+  - type: requires_property
+    from: REQ-requirement-write-list-up-three-current
+    to: FACT-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:33.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc863ee85962
+  - type: specified_by
+    from: REQ-requirement-write-list-up-three-current
+    to: SCEN-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:33.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25ca5abad54c
+  - type: specified_by
+    from: REQ-requirement-write-list-up-three-current
+    to: SCEN-NEG-requirement-write-list-up-three-current-c1
+    created_at: 2027-01-01T04:10:33.038Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d984944df84
+  - type: specified_by
+    from: REQ-requirement-write-list-up-three-current
+    to: SCEN-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:33.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58886362afa6
+  - type: specified_by
+    from: REQ-requirement-write-list-up-three-current
+    to: SCEN-NEG-requirement-write-list-up-three-current-c2
+    created_at: 2027-01-01T04:10:33.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d38f8de8be6
   - type: implements
     from: SYM-implemented-by-schema-file
     to: REQ-kibi-schema-object-link-targets

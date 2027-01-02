@@ -1,5 +1,5 @@
 ---
-title: Every capability method of a validated plugin must run with the capability object the plugin…
+title: Every capability method of a validated plugin must run with the capability object the plugin exported as its `this` value
 status: open
 firmness: default
 origin:

@@ -1,5 +1,5 @@
 ---
-title: kibi supersede must leave a symbol it re-points to the new requirement with the source coordinates…
+title: kibi supersede must leave a symbol it re-points to the new requirement with the source coordinates it had
 status: open
 firmness: default
 origin:

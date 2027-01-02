@@ -1,5 +1,5 @@
 ---
-title: Rejects Executable Checksum Mismatch = true
+title: The SWI-Prolog artifact verifier must reject an executable checksum mismatch
 status: active
 text_ref: scripts/swipl-spike.py
 tags:

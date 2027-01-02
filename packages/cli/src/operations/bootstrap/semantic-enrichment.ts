@@ -213,7 +213,7 @@ function rebuildAlignedCandidate(
     statement: meta.candidate.title,
   });
   if (!rebuilt.isStrict) return meta.candidate;
-  const applyPlan = strictPlan(rebuilt).map((step) => {
+  const applyPlan = strictPlan(rebuilt, meta.candidate.title).map((step) => {
     if (step.type !== "req") return step;
     let next: Readonly<Record<string, unknown>> = meta.textRef
       ? asImportedRule(step, meta.textRef)

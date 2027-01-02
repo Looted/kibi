@@ -36,9 +36,10 @@ function refusal(run: () => unknown): KbRejection {
 }
 
 describe("kb_record input fields", () => {
-  test("its own fields are the nine inputs and dryRun", () => {
+  test("its own fields are the ten inputs and dryRun", () => {
     expect(RECORD_FIELDS).toEqual([
       "statement",
+      "title",
       "why",
       "restsOn",
       "supersedes",
@@ -66,7 +67,7 @@ describe("kb_record input fields", () => {
     );
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.message).toBe(
-      "kb_record does not take relationships, properties: it records a rule from its statement, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
+      "kb_record does not take relationships, properties: it records a rule from its statement, title, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
     );
     expect(error.issues).toEqual([
       { rule: "record_field_unsupported", field: "relationships" },
@@ -117,18 +118,13 @@ describe("kb_record title and id", () => {
     expect(recordTitle("v1.2 is the floor")).toBe("v1.2 is the floor");
   });
 
-  test("a title over the limit is cut at a word with an ellipsis", () => {
-    const exact = "a".repeat(MAX_TITLE);
+  test("a long sentence is never shortened", () => {
     expect(MAX_TITLE).toBe(100);
-    expect(recordTitle(exact)).toBe(exact);
-    const words = `${"word ".repeat(30)}end`;
-    const cut = recordTitle(words);
-    expect(cut).toBe(`${"word ".repeat(19).trimEnd()}…`);
-    expect(cut.length).toBeLessThanOrEqual(MAX_TITLE);
-    // One long word has no space to cut at.
-    expect(recordTitle("x".repeat(150))).toBe(`${"x".repeat(99)}…`);
-    // Leading space is trimmed before the cut.
-    expect(recordTitle(` ${"y".repeat(150)}`)).toBe(`${"y".repeat(99)}…`);
+    for (const whole of [
+      `Every signing key must be rotated each year; ${"word ".repeat(30)}end`,
+      "y".repeat(150),
+    ])
+      expect(recordTitle(` ${whole}.`)).toBe(whole);
   });
 
   test("the id is REQ- and the first six words that are not filler", () => {
@@ -177,6 +173,15 @@ describe("kb_record title and id", () => {
 });
 
 describe("kb_record translates to one kb_upsert payload", () => {
+  test("a title the caller passes is used, trimmed, instead of the derived one", () => {
+    const payload = recordUpsertPayload(
+      { ...BASE, title: "  Quota page call cap " },
+      "REQ-x",
+    );
+    expect(payload.properties.title).toBe("Quota page call cap");
+    expect(payload.document).toEqual({ body: `${STATEMENT}\n` });
+  });
+
   test("forwards planned: true only for a planned code entry", () => {
     const payload = recordUpsertPayload(
       {

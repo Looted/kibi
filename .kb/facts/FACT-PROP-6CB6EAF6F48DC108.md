@@ -1,5 +1,5 @@
 ---
-title: Applicability Threshold = 0.62
+title: The applicability threshold shall be 0.62
 status: active
 text_ref: .kb/requirements/REQ-kibi-predicate-suggestion-relevance-v1.md
 tags:

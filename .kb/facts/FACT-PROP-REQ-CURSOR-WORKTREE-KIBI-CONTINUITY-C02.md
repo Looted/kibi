@@ -1,5 +1,5 @@
 ---
-title: cursor.kibi_plugin clause 2
+title: Guidance for the active Cursor worktree must remain consistent with the same public operation model
 status: active
 tags:
   - strict-lane

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-modeling-stays-upsert",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "not_applicable",
+  "note": "It reads one code value and neither accepts nor refuses any other input field.",
+  "statementHash": "sha256:01497b2fa192471252c97766fb0662cf31976fe21dae05e4cbf30ec2848e0216",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

@@ -1,5 +1,5 @@
 ---
-title: kibi sync, kibi status and kb_search must name an authored KB source file that git does not track…
+title: kibi sync, kibi status and kb_search must name an authored KB source file that git does not track and tell the person to stage it
 status: open
 firmness: default
 origin:

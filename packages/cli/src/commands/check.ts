@@ -204,6 +204,7 @@ import {
   assessStagedSymbolsManifest,
   collectStagedAuthoredSymbolsManifestEvidence,
 } from "../traceability/staged-symbols-manifest.js";
+import { stagedTitleViolations } from "../traceability/staged-title-rules.js";
 import {
   type ManifestLookup,
   createManifestLookupSentinelKey,
@@ -1600,6 +1601,31 @@ export async function checkCommand(
             messages: [
               `${statementDrift.length} staged requirement(s) changed their body statement without restating their pinned semantic_text:`,
               ...statementDrift.map((violation) => `  ${violation.message}`),
+            ],
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
+        // A new or changed title must say something, and a firm decision's
+        // title changes only on the person's words.
+        const titleFindings = stagedTitleViolations({
+          stagedFiles: markdownFiles,
+          readBase: readStagedBase,
+          superseded: new Set(
+            snapshotEntities.flatMap((result) =>
+              result.relationships
+                .filter((link) => link.type === "supersedes")
+                .map((link) => link.to),
+            ),
+          ),
+        });
+        if (titleFindings.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: titleFindings,
+            messages: [
+              `${titleFindings.length} staged title(s) cannot be committed:`,
+              ...titleFindings.map((violation) => `  ${violation.message}`),
             ],
           });
           return { exitCode: options.dryRun ? 0 : 1 };

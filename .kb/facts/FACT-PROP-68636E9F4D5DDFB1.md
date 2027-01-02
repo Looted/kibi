@@ -1,5 +1,5 @@
 ---
-title: Source Lines Unlisted Or Edited = 0
+title: A supersede plan must list every source line that tags the superseded requirement, and must not edit source files
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

@@ -1,5 +1,5 @@
 ---
-title: Bootstrap contract clause 02
+title: An explicit bootstrap request must perform initial inference and seed through kibi-bootstrap, then seeded repositories must hand off to normal Kibi work
 status: active
 fact_kind: property_value
 subject_key: kibi.bootstrap.plan

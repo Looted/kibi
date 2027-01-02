@@ -1,5 +1,5 @@
 ---
-title: Range Verdicts Unlike Staged Gate = 0
+title: kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base exactly as kibi check --staged would judge the same diff, in a scratch repository that never writes the real index, HEAD or working tree, and must refuse with exit code 1 and the gate's own codes whenever that gate would refuse
 status: active
 text_ref: .kb/requirements/REQ-kibi-check-changed-base-ref-kb.md
 tags:

@@ -1,5 +1,5 @@
 ---
-title: kb_record must read a why or dropsReason sent inside properties as the field of the same name at…
+title: kb_record must read a why or dropsReason sent inside properties as the field of the same name at the top level
 status: open
 firmness: default
 origin:

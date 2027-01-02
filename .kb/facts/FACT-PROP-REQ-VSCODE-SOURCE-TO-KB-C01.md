@@ -1,5 +1,5 @@
 ---
-title: vscode.kibi_extension clause 1
+title: "A registered symbol in the editor must offer a Kibi: Browse linked entities code action"
 status: active
 tags:
   - strict-lane

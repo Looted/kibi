@@ -1,5 +1,5 @@
 ---
-title: Change Reason Section Overwritten = false
+title: kb_upsert and kb_supersede must keep a Why this changed section as written when they record the reason from why
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

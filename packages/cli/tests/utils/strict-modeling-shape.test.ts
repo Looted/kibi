@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import { strictWriteSetToApplyPlan } from "../../src/operations/modeling/requirement-applyplan.js";
 import {
   SUBJECT_KEY_CONVENTION,
   type SemanticClaim,
   buildStableRequirementIds,
   buildStrictWriteSet,
+  claimIds,
   factSourcePath,
   isConventionalSubjectKey,
   modelRequirementClaims,
@@ -125,11 +127,23 @@ describe("stable ids", () => {
     const value = (v: SemanticClaim["value"]) =>
       buildStableRequirementIds(claim({ operator: "eq", value: v }))
         .normalizedValue;
-    expect(value("  Hello  World!! ")).toBe("hello_world");
+    expect(value("  Hello  World ")).toBe("hello_world");
+    // A value that loses a character carries a hash of what its token lost:
+    // the value with each run of letters and digits written as "x".
+    const hash = (lost: string) =>
+      createHash("sha256").update(lost).digest("hex").slice(0, 12);
+    expect(value("  Hello  World!! ")).toBe(`hello_world~${hash('" x x!! "')}`);
+    expect(value("^^")).toBe(`empty~${hash('"^^"')}`);
+    expect(value("ab1+__ c")).toBe(`ab1_c~${hash('"x+ x"')}`);
+    expect(value(["b+", "a", "b+"])).toBe(`a_b~${hash('["x","x+"]')}`);
+    // The letters are in the token, so a password changes only the token.
+    const password = (word: string) =>
+      value(`db://u:${word}@host`).split("~")[1];
+    expect(password("quagga")).toBe(password("zebra"));
     expect(value("a__b")).toBe("a_b");
     expect(value("v1.2-x")).toBe("v1.2-x");
     expect(value("_a_")).toBe("a");
-    expect(value("   ")).toBe("empty");
+    expect(value("   ")).toMatch(/^empty~/);
     expect(value(["b", "a", "b"])).toBe("a_b");
     expect(value(true)).toBe("true");
   });
@@ -155,7 +169,7 @@ describe("buildStrictWriteSet", () => {
         id: ids.reqId,
         properties: {
           id: ids.reqId,
-          title: "Sessions time out.",
+          title: "Sessions time out",
           status: "open",
           source: `.kb/requirements/${ids.reqId}.md`,
           text_ref: "docs/spec.md",
@@ -183,7 +197,7 @@ describe("buildStrictWriteSet", () => {
         id: ids.propertyFactId,
         properties: {
           id: ids.propertyFactId,
-          title: "Timeout <= 30",
+          title: "Sessions time out",
           status: "active",
           source: `.kb/facts/${ids.propertyFactId}.md`,
           text_ref: "docs/spec.md",
@@ -302,7 +316,6 @@ describe("property facts per operator", () => {
     });
     if (!set.isStrict) throw new Error("expected a strict write set");
     const {
-      title,
       operator,
       value_type,
       value_int,
@@ -314,7 +327,6 @@ describe("property facts per operator", () => {
     } = set.propertyFact.properties as Record<string, unknown>;
     return Object.fromEntries(
       Object.entries({
-        title,
         operator,
         value_type,
         value_int,
@@ -327,36 +339,35 @@ describe("property facts per operator", () => {
     );
   };
 
+  test("the fact is titled by the claim text, never by its key and value", () => {
+    const set = buildStrictWriteSet({
+      claim: claim({ operator: "eq", value: 3 }),
+      statement: "A login must be retried at most three times.",
+    });
+    expect(set.isStrict && set.propertyFact.properties.title).toBe(
+      "A login must be retried at most three times",
+    );
+  });
+
   test("comparison operators", () => {
-    for (const [operator, label] of [
-      ["eq", "="],
-      ["neq", "!="],
-      ["gte", ">="],
-      ["gt", ">"],
-      ["lt", "<"],
-      ["lte", "<="],
-    ] as const) {
+    for (const operator of ["eq", "neq", "gte", "gt", "lt", "lte"] as const) {
       expect(property({ operator, value: 3 })).toStrictEqual({
-        title: `Max Login Retry Count ${label} 3`,
         operator,
         value_type: "int",
         value_int: 3,
       });
     }
     expect(property({ operator: "eq", value: 2.5 })).toStrictEqual({
-      title: "Max Login Retry Count = 2.5",
       operator: "eq",
       value_type: "number",
       value_number: 2.5,
     });
     expect(property({ operator: "eq", value: "fast" })).toStrictEqual({
-      title: "Max Login Retry Count = fast",
       operator: "eq",
       value_type: "string",
       value_string: "fast",
     });
     expect(property({ operator: "neq", value: false })).toStrictEqual({
-      title: "Max Login Retry Count != false",
       operator: "neq",
       value_type: "bool",
       value_bool: false,
@@ -380,7 +391,6 @@ describe("property facts per operator", () => {
 
   test("bool, polarity and matches", () => {
     expect(property({ operator: "bool", value: " TRUE " })).toStrictEqual({
-      title: "Max Login Retry Count =  TRUE ",
       operator: "eq",
       value_type: "bool",
       value_bool: true,
@@ -396,15 +406,14 @@ describe("property facts per operator", () => {
     }
     expect(property({ operator: "polarity", value: " Forbid " })).toStrictEqual(
       {
-        title: "Max Login Retry Count forbidden",
         operator: "eq",
         value_type: "bool",
         value_bool: true,
         polarity: "forbid",
       },
     );
-    expect(property({ operator: "polarity", value: "require" }).title).toBe(
-      "Max Login Retry Count required",
+    expect(property({ operator: "polarity", value: "require" }).polarity).toBe(
+      "require",
     );
     expect(property({ operator: "polarity", value: true }).polarity).toBe(
       "require",
@@ -420,7 +429,6 @@ describe("property facts per operator", () => {
       );
     }
     expect(property({ operator: "matches", value: "^a+$" })).toStrictEqual({
-      title: "Max Login Retry Count matches ^a+$",
       operator: "matches",
       value_type: "string",
       value_string: "^a+$",
@@ -428,14 +436,13 @@ describe("property facts per operator", () => {
   });
 
   test("set values", () => {
-    for (const [operator, label] of [
-      ["includes", "includes"],
-      ["subset_of", "within"],
-      ["excludes", "excludes"],
-      ["eq", "="],
+    for (const operator of [
+      "includes",
+      "subset_of",
+      "excludes",
+      "eq",
     ] as const) {
       expect(property({ operator, value: ["b", "a", "b"] })).toStrictEqual({
-        title: `Max Login Retry Count ${label} b, a, b`,
         operator,
         value_type: "set",
         value_set: ["a", "b"],
@@ -476,5 +483,86 @@ describe("modelRequirementClaims and fact paths", () => {
       statement: "S",
     });
     expect(set.isStrict && set.subjectFact.properties.title).toBe("Auth X");
+  });
+});
+
+describe("an observation longer than its first sentence", () => {
+  test("keeps the whole statement in the fact's body", () => {
+    const statement =
+      "The export job must keep every report. The whole team reads them each week.";
+    const low = (text: string) => {
+      const set = buildStrictWriteSet({
+        claim: claim({ confidence: 0.1 }),
+        statement: text,
+      });
+      if (set.isStrict) throw new Error("expected an observation");
+      return set;
+    };
+    expect(low(statement).observationFact.body).toBe(`${statement}\n`);
+    expect("body" in low("Reports are kept.").observationFact).toBe(false);
+    expect(strictWriteSetToApplyPlan(low(statement))[0]?.document).toEqual({
+      body: `${statement}\n`,
+    });
+    expect(
+      "document" in (strictWriteSetToApplyPlan(low("Kept."))[0] ?? {}),
+    ).toBe(false);
+  });
+});
+
+describe("the ids of a claim the knowledge base already holds", () => {
+  const value = claim({ operator: "eq", value: "application/json" });
+  const statement = "The endpoint must answer application/json.";
+  // The ids made from the readable token alone, as a fact written before holds.
+  const key = "docs-spec-md:auth.session:timeout:eq:application_json";
+  const earlier = id("FACT-PROP", `property:${key}`);
+  const held = (fact: Record<string, unknown>) => (asked: string) =>
+    asked === earlier ? fact : undefined;
+  const fact = {
+    subject_key: "auth.session",
+    property_key: "timeout",
+    operator: "eq",
+    value_type: "string",
+    value_string: "application/json",
+  };
+
+  test("are kept when the fact under the earlier id holds the same value", () => {
+    expect(claimIds(value, statement, held(fact)).propertyFactId).toBe(earlier);
+    const set = buildStrictWriteSet({
+      claim: value,
+      statement,
+      heldFact: held(fact),
+    });
+    expect(set.isStrict && set.propertyFact.id).toBe(earlier);
+    expect(set.isStrict && set.req.id).toBe(id("REQ-AUTO", `req:${key}`));
+  });
+
+  test("are new when none is held, or it holds another value", () => {
+    const minted = buildStableRequirementIds(value);
+    expect(minted.propertyFactId).not.toBe(earlier);
+    for (const heldFact of [
+      undefined,
+      held({ ...fact, value_string: "application_json" }),
+      () => undefined,
+    ])
+      expect(claimIds(value, statement, heldFact)).toEqual(minted);
+  });
+
+  test("keep an observation under the earlier id that states the same words", () => {
+    const observation = id("FACT-OBS", `observation:${key}`);
+    const words = (title: string) => (asked: string) =>
+      asked === observation ? { title } : undefined;
+    expect(claimIds(value, statement, words(statement)).observationFactId).toBe(
+      observation,
+    );
+    expect(
+      claimIds(value, statement, words("Something else.")).observationFactId,
+    ).not.toBe(observation);
+  });
+
+  test("are the same ids for a value the token tells apart", () => {
+    const plain = claim({ value: "abc" });
+    expect(claimIds(plain, statement, () => undefined)).toEqual(
+      buildStableRequirementIds(plain),
+    );
   });
 });

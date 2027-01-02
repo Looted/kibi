@@ -1,5 +1,5 @@
 ---
-title: A supersede plan must list every source line that tags the superseded requirement, and must not…
+title: A supersede plan must list every source line that tags the superseded requirement, and must not edit source files
 status: open
 firmness: default
 origin:

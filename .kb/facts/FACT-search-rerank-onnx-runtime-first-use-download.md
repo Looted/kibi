@@ -1,5 +1,5 @@
 ---
-title: downloaded_on_first_use = true
+title: the search rerank plugin downloads it on first use, like its model
 status: active
 fact_kind: property_value
 subject_key: kibi.search_rerank.onnx_runtime

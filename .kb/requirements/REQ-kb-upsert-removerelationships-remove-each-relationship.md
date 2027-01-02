@@ -1,5 +1,5 @@
 ---
-title: kb_upsert with removeRelationships must remove each relationship from the store, the relationship…
+title: kb_upsert with removeRelationships must remove each relationship from the store, the relationship shards and the authored documents in the same atomic write
 status: open
 firmness: default
 origin:

@@ -1,5 +1,5 @@
 ---
-title: Skips Bundle When Env Is System = true
+title: Kibi must skip the bundled platform package when KIBI_SWIPL is system
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.bundled_runtime

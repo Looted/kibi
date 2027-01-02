@@ -846,6 +846,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a26dbe7a1b11
+  - type: assumes
+    from: SCEN-kibi-check-staged-refuse-commit-adds-2
+    to: FACT-kibi-check-staged-refuse-commit-adds-2
+    created_at: 2027-01-01T04:11:38.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e23592dce5e
+  - type: verified_by
+    from: SCEN-kibi-check-staged-refuse-commit-adds-2
+    to: TEST-kibi-short-title-migration
+    created_at: 2027-01-01T04:11:38.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef9ee277797a
   - type: implements
     from: SYM-cli-firm-edit-requirement-statement
     to: REQ-kibi-staged-firm-edit-gate-v4

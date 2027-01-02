@@ -1,5 +1,5 @@
 ---
-title: kibi.sync.extractors clause 3
+title: Typed relationship objects in Markdown front matter must be imported with their explicit types
 status: active
 tags:
   - strict-lane

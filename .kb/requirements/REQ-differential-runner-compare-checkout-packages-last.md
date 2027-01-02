@@ -1,5 +1,5 @@
 ---
-title: The differential runner must compare this checkout with the packages the last release published,…
+title: The differential runner must compare this checkout with the packages the last release published, as npm serves them under the latest dist-tag and installed once per release, and must refuse a corpus whose scenarios are malformed
 status: open
 firmness: default
 origin:

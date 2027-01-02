@@ -1,5 +1,5 @@
 ---
-title: Named Relationships Left After Write = 0
+title: kb_upsert with removeRelationships must remove each relationship from the store, the relationship shards and the authored documents in the same atomic write
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

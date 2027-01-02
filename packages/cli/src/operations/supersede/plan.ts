@@ -38,10 +38,11 @@ import { executeStatus } from "../../public/operations/discovery-executors.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { readWorkspaceSnapshot } from "../../public/operations/workspace-snapshot.js";
 import { planRelationshipShardRemovals } from "../../relationships/shards.js";
+import { deriveTitle } from "../../utils/derive-title.js";
 import { carrySupersededAssumptions } from "../mutation/assumptions.js";
 import { withRequirementCapture } from "../mutation/capture.js";
 import { preflightRelationshipRemovals } from "../mutation/delete.js";
-import { recordTitle } from "../mutation/record.js";
+import { titleLongWarning } from "../mutation/quality-warnings.js";
 import { resolveContainedSourcePath } from "../mutation/source-authoring.js";
 import {
   carriedReason,
@@ -90,6 +91,8 @@ export type SupersedeInput = Readonly<{
   from: string;
   to: string;
   statement: string;
+  /** The new requirement's title; left out, derived from the statement. */
+  title?: string;
   why: string;
   origin: Readonly<{
     kind: "human" | "agent";
@@ -632,11 +635,14 @@ export async function buildSupersedePlan(
       dropped: input.dropsReason !== undefined,
     });
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
+  const title = input.title?.trim() ?? deriveTitle(input.statement);
+  const long = titleLongWarning(to, title);
+  if (long !== undefined) notes.push(long);
   let newRequirement: UpsertInput = {
     type: "req",
     id: to,
     properties: {
-      title: recordTitle(input.statement),
+      title,
       status: "open",
       firmness,
       ...(text(old.priority) !== "" ? { priority: old.priority } : {}),

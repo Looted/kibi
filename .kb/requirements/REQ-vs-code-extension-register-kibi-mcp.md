@@ -1,5 +1,5 @@
 ---
-title: The VS Code extension must register the Kibi MCP server through…
+title: The VS Code extension must register the Kibi MCP server through vscode.lm.registerMcpServerDefinitionProvider for opted-in workspaces owning .kb/manifest.json, resolving kibi.mcp.serverPath, project-local kibi-mcp, or PATH, and skip registration cleanly when the host API is unavailable
 status: closed
 firmness: firm
 origin:

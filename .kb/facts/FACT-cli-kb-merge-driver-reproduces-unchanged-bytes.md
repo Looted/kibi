@@ -1,5 +1,5 @@
 ---
-title: Reproduces Unchanged Manifest Bytes = true
+title: Kibi merge-driver must reproduce the current manifest byte for byte if the other side changed nothing
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.kb_merge_driver

@@ -1,5 +1,5 @@
 ---
-title: Old Reason Carried After Cited Drop = false
+title: kibi supersede must leave the reason of the replaced requirement out of the new one when dropsReason, quoted in origin.ref, holds the person's words that end it
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

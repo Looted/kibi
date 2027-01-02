@@ -1,5 +1,5 @@
 ---
-title: In an opted-in Kibi workspace, kibi-antigravity hooks must parse Antigravity protojson payloads,…
+title: In an opted-in Kibi workspace, kibi-antigravity hooks must parse Antigravity protojson payloads, inject the session brief and queued progressive-disclosure file snippets on PreInvocation, warn the agent without asking the person before an edit of code that implements a firm requirement, and remind once at stop about unchecked source edits
 status: open
 firmness: default
 priority: must

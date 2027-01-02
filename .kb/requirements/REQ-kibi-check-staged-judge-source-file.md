@@ -1,5 +1,5 @@
 ---
-title: kibi check --staged must judge a source file that a change replaces by a directory as the removal…
+title: kibi check --staged must judge a source file that a change replaces by a directory as the removal of the file, and analyse source text without reading the working tree
 status: open
 firmness: default
 origin:

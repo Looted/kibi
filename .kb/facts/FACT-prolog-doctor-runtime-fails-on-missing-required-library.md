@@ -1,5 +1,5 @@
 ---
-title: Fails On Missing Required Library = true
+title: kibi doctor must fail when the resolved SWI-Prolog cannot load a required library
 status: active
 fact_kind: property_value
 subject_key: kibi.prolog.doctor_runtime_report

@@ -139,7 +139,7 @@ describe("dependency-ordered requirement repair plans", () => {
       type: "fact",
       id: "FACT-CASE-0123456789AB",
       properties: {
-        title: "files_per_batch gt 5",
+        title: "Case 0123456789AB: files_per_batch value refused",
         status: "active",
         fact_kind: "property_value",
         subject_key: "upload.batch",

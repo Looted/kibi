@@ -1,5 +1,5 @@
 ---
-title: Applies Single Side Edits And Deletions = true
+title: Kibi merge-driver must apply a record edit or deletion made on a single side
 status: active
 fact_kind: property_value
 subject_key: kibi.cli.kb_merge_driver

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-record-duplicate-lists-differences",
+  "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
+  "symbol": "codeEntryOfString",
+  "verdict": "not_applicable",
+  "note": "Splitting one code string decides nothing about how a duplicate statement is answered.",
+  "statementHash": "sha256:fddf16b7029f18989f127349a263daaf0295fc192c8db3860cc6a7cb8db6a2bf",
+  "codeHash": "sha256:c4792599742c47154a2f4b277977414325259562d7043a16ac470463867bc40f",
+  "recordedAt": "2027-01-01T17:14:34.503Z"
+}

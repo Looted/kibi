@@ -1,5 +1,5 @@
 ---
-title: opencode.kibi_plugin clause 5
+title: The OpenCode plugin must classify an extracted comment as FACT, ADR, REQ, SCEN or TEST with knowledge-classifier.ts
 status: active
 tags:
   - strict-lane

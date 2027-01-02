@@ -1,5 +1,5 @@
 ---
-title: Docs Document Override And Lookup Order = true
+title: Published installation guidance must document the KIBI_SWIPL override, the lookup order, and the doctor source report
 status: active
 tags:
   - strict-modeling

@@ -68,6 +68,20 @@ describe("strictWriteSetToApplyPlan", () => {
     });
   });
 
+  test("carries the observation fact's document body", () => {
+    const withBody = {
+      ...observation,
+      observationFact: { ...fact("fact", "FACT-obs"), body: "Whole statement" },
+    } as unknown as StrictWriteSet;
+    expect(strictWriteSetToApplyPlan(withBody)[0]).toStrictEqual({
+      type: "fact",
+      id: "FACT-obs",
+      properties: { title: "FACT-obs title" },
+      relationships: [],
+      document: { body: "Whole statement" },
+    });
+  });
+
   test("emits one observation row for a non-strict write set", () => {
     expect(strictWriteSetToApplyPlan(observation)).toStrictEqual([
       {

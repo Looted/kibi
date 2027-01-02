@@ -1,5 +1,5 @@
 ---
-title: The OpenClaw plugin must add the Kibi project of the session's last tool call that named one as…
+title: The OpenClaw plugin must add the Kibi project of the session's last tool call that named one as workspaceRoot to a Kibi MCP call that carries none
 status: open
 firmness: default
 origin:

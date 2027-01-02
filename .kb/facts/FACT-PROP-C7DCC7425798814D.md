@@ -1,5 +1,5 @@
 ---
-title: Writes Before Plan Hash Sent = 0
+title: "`kibi supersede` must write nothing until the caller sends the hash of the plan it returned"
 status: active
 text_ref: mcp://kibi/model-requirement
 tags:

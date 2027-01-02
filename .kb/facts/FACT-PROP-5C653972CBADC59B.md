@@ -1,5 +1,5 @@
 ---
-title: Ci Jobs Per Unit = 1
+title: The main mutation lane must mutate each unit of its gate in exactly one CI job
 status: active
 text_ref: .kb/requirements/REQ-mutation-lane-job-partition.md
 tags:

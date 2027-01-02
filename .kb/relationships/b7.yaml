@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a23425fe2a2
+  - type: assumes
+    from: SCEN-write-gives-title-over-100-warned
+    to: FACT-write-gives-title-over-100-warned
+    created_at: 2027-01-01T17:02:01.486Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ddc39680ed66
+  - type: verified_by
+    from: SCEN-write-gives-title-over-100-warned
+    to: TEST-kibi-write-quality-warnings
+    created_at: 2027-01-01T17:02:01.542Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2affc78587a
