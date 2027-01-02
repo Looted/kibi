@@ -31,6 +31,39 @@ Every commit in your pull request must be made from a GitHub account that has si
 bun install
 ```
 
+## Dogfooding this repository
+
+Cursor, OpenCode, VS Code, and Codex already load this checkout's MCP wiring
+from their own project configs (`.cursor/mcp.json`, `opencode.json`,
+`.vscode/mcp.json`, `.codex/config.toml`). Those files start the local build
+and set `KIBI_TELEMETRY_INTERNAL=1`.
+
+Claude Code reads project MCP servers from the repository root `.mcp.json`.
+Directory scanners treat that file as Kibi's public config, so it matches the
+documented consumer entry:
+
+```json
+{
+  "mcpServers": {
+    "kibi": {
+      "command": "npx",
+      "args": ["--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+To dogfood the checkout `kibi-mcp` in Claude Code (worktree resolver,
+diagnostic mode, internal telemetry), enable the committed template once per
+clone or worktree. Claude Code local scope overrides the project `.mcp.json`
+for the same server name:
+
+```bash
+claude mcp add-json --scope local kibi "$(node -e 'process.stdout.write(JSON.stringify(require("./.mcp.dev.json").mcpServers.kibi))')"
+```
+
+See `packages/claude/DEV.md` for the rest of the Claude Code dogfood setup.
+
 ## Project Structure
 
 ```

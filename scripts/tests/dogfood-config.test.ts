@@ -3,11 +3,12 @@
  *
  * This repository runs its own working-tree Kibi integrations: OpenCode via
  * `opencode.json` and `.opencode/`, Cursor via `.cursor/`, and Claude Code via
- * `.claude/settings.json` and the root `.mcp.json`. None of these files ship
- * in any package; they only decide which Kibi code runs when an agent works on
- * this repository. When they drift, sessions here silently run stale or
- * released code instead of the checkout, so these checks keep the wiring
- * pointed at the local build.
+ * `.claude/settings.json` and the checkout MCP template in `.mcp.dev.json`.
+ * Root `.mcp.json` is the public consumer config that directory scanners
+ * copy; Claude Code dogfood overrides it from `.mcp.dev.json` at local
+ * scope. None of these files ship in any package. When they drift, sessions
+ * here silently run stale or released code instead of the checkout, so
+ * these checks keep the wiring pointed at the local build.
  *
  * The checks are static: they parse the configs and assert that every local
  * path they reference exists. Starting the real MCP server is covered by the
@@ -157,14 +158,34 @@ describe("Claude Code dogfood", () => {
     expect(settings.enabledPlugins["kibi-claude@kibi"]).toBe(false);
   });
 
-  test("the root .mcp.json starts kibi-mcp through the worktree resolver", () => {
+  test("the root .mcp.json is the public consumer config directory scanners copy", () => {
+    const config = readJson<{
+      mcpServers?: Record<
+        string,
+        { command?: string; args?: string[]; env?: Record<string, string> }
+      >;
+    }>(".mcp.json");
+    expect(config).toEqual({
+      mcpServers: {
+        kibi: {
+          command: "npx",
+          args: ["--no-install", "kibi-mcp"],
+        },
+      },
+    });
+    expect(JSON.stringify(config)).not.toContain("worktree-resolver");
+    expect(JSON.stringify(config)).not.toContain("KIBI_TELEMETRY_INTERNAL");
+  });
+
+  test("the checkout MCP template starts kibi-mcp through the worktree resolver", () => {
     const server =
       readJson<{
         mcpServers?: Record<string, { command?: string; args?: string[] }>;
-      }>(".mcp.json").mcpServers?.kibi ?? {};
+      }>(".mcp.dev.json").mcpServers?.kibi ?? {};
     expect(server.command).toBe("sh");
     expect(server.args).toEqual([WORKTREE_RESOLVER]);
     expectFile(WORKTREE_RESOLVER);
+    expectFile(".mcp.dev.json");
   });
 });
 
@@ -175,7 +196,7 @@ describe("internal telemetry marker", () => {
     const servers = [
       readJson<{
         mcpServers: Record<string, { env?: Record<string, string> }>;
-      }>(".mcp.json").mcpServers.kibi,
+      }>(".mcp.dev.json").mcpServers.kibi,
       readJson<{
         mcpServers: Record<string, { env?: Record<string, string> }>;
       }>(".cursor/mcp.json").mcpServers.kibi,

@@ -130,6 +130,7 @@ describe("kibi-claude distribution artifacts", () => {
     if (tracked.length > 0) {
       for (const required of [
         "packages/claude/.claude-plugin/plugin.json",
+        "packages/claude/.claude-plugin/icon.png",
         "packages/claude/.mcp.json",
         "packages/claude/hooks/hooks.json",
         "packages/claude/lib/hook-runner.mjs",
@@ -145,7 +146,10 @@ describe("kibi-claude distribution artifacts", () => {
     const manifest = readJson(".claude-plugin/plugin.json");
     expect(manifest.name).toBe("kibi-claude");
     expect(manifest.displayName).toBe("Kibi");
-    expect(manifest.icon).toBe("./assets/logo.png");
+    expect(manifest.icon).toBe("./.claude-plugin/icon.png");
+    expect(
+      fs.existsSync(path.join(packageRoot, ".claude-plugin/icon.png")),
+    ).toBe(true);
     expect(fs.existsSync(path.join(packageRoot, "assets/logo.png"))).toBe(true);
     expect(
       fs.existsSync(path.join(packageRoot, "commands/kibi-signoff.md")),
