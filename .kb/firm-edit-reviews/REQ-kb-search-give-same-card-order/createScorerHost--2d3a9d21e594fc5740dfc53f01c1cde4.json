@@ -4,12 +4,12 @@
   "sourceFile": "packages/plugin-search-rerank/src/host.ts",
   "symbol": "createScorerHost",
   "verdict": "keeps",
-  "note": "Runs the same scoring service in a child; a refusal, crash or stuck batch rejects, so the searching process scores it with the same model.",
+  "note": "A batch of another build is refused before the queue with the same error, so the searcher scores it at once.",
   "statementHash": "sha256:7c4cd9af4d4ed1e199a5d735e9e6315b2cf370f2f7cad3cc3264427aa8a4c8e1",
-  "codeHash": "sha256:1db98b2c6c126a8ce3ecb2f2622338b953ba1b8a6700b699065250f6aaf8625b",
-  "importsHash": "sha256:a38786414013723a810eded9a0eb3e5d478f9d9167130350f54ee36e44fc3473",
+  "codeHash": "sha256:03e633fb71d7390d1dbc0ac4968831c677b2b0186ecd8d163ab0612d6ebe6f6a",
+  "importsHash": "sha256:0b6cfc5a592ad6b6f746c93ed44825a7724330ec7ec86b1c95e8cd153a1a6550",
   "startLine": 89,
-  "endLine": 220,
-  "codeLines": 124,
-  "recordedAt": "2027-01-01T21:46:39.414Z"
+  "endLine": 231,
+  "codeLines": 131,
+  "recordedAt": "2027-01-02T01:26:59.441Z"
 }

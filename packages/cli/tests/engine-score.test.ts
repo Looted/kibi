@@ -201,6 +201,35 @@ describe("scoring through the running engine", () => {
     }
   }, 30_000);
 
+  test("does not tell the service that an answered asker is gone", async () => {
+    await scoreThroughEngine(root, "a");
+    // The asker has its answer and has closed its connection.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(askerGone?.aborted).toBe(false);
+  }, 30_000);
+
+  test("asks a Windows pipe of the branch it already read", async () => {
+    await scoreThroughEngine(root, "a");
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    const before = process.env.KIBI_BRANCH;
+    process.env.KIBI_BRANCH = "not..a..branch";
+    Object.defineProperty(process, "platform", {
+      ...platform,
+      value: "win32",
+    });
+    try {
+      // No pipe listens here, but the branch was not read again.
+      const refused = scoreThroughEngine(root, "a");
+      await expect(refused).rejects.toThrow();
+      await expect(refused).rejects.not.toThrow("Invalid branch name");
+    } finally {
+      Object.defineProperty(process, "platform", platform as object);
+      if (before === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+      else process.env.KIBI_BRANCH = before;
+    }
+  }, 30_000);
+
   test("reports a failed batch", async () => {
     await expect(scoreThroughEngine(root, "fail")).rejects.toThrow("no score");
   }, 30_000);
@@ -256,8 +285,10 @@ describe("scoring through the running engine", () => {
       value: "win32",
     });
     try {
+      const pipe = engineSocketPath(other, BRANCH);
       const refused = scoreThroughEngine(other, "a");
-      await expect(refused).rejects.toThrow();
+      // The pipe of the checkout's own branch.
+      await expect(refused).rejects.toThrow(pipe);
       await expect(refused).rejects.not.toThrow("no Kibi engine is running");
     } finally {
       Object.defineProperty(process, "platform", platform as object);

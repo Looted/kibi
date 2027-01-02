@@ -1,5 +1,6 @@
 // executable_for TEST-search-rerank-shared-scorer
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -85,7 +86,10 @@ describe("the scoring process of a host", () => {
     const first = parts(await score(ask("quick")));
     const crashed = score(ask("crash"));
     const waiting = score(ask("quick"));
-    await expect(crashed).rejects.toThrow("the scoring process ended");
+    // The signal that ended it, as the runtime's fault would.
+    await expect(crashed).rejects.toThrow(
+      /the scoring process ended \(SIG[A-Z]+\)/,
+    );
     const next = parts(await waiting);
     expect(next.answered).toBe(1);
     expect(next.pid).not.toBe(first.pid);
@@ -108,6 +112,97 @@ describe("the scoring process of a host", () => {
     await expect(score(ask("quick"))).rejects.toThrow(
       "the scoring process failed",
     );
+  }, 30_000);
+
+  test("says why a process could not be spawned", async () => {
+    const node = process.execPath;
+    process.execPath = `${node}.missing`;
+    try {
+      const score = host({ stuckMs: 10_000 });
+      await expect(score(ask("quick"))).rejects.toThrow(
+        "the scoring process failed: ",
+      );
+    } finally {
+      process.execPath = node;
+    }
+  }, 30_000);
+
+  test("ends the process a batch could not be sent to", async () => {
+    const score = host();
+    const first = parts(await score(ask("quick")));
+    // The channel cannot carry a bigint.
+    await expect(score({ ...ask("quick"), unsendable: 1n })).rejects.toThrow(
+      "the scoring process failed",
+    );
+    expect(parts(await score(ask("quick"))).pid).not.toBe(first.pid);
+  }, 30_000);
+
+  test("keeps the process's output out of its host's", async () => {
+    const reply = await host()(ask("stdout"));
+    expect(reply).toEqual({ scores: [1] });
+  }, 30_000);
+
+  test("does not end the process while a batch runs in it", async () => {
+    const score = host({ idleMs: 200 });
+    const first = parts(await score(ask("quick")));
+    expect(parts(await score(ask("slow:500"))).pid).toBe(first.pid);
+  }, 30_000);
+
+  test("leaves no idle timer behind once closed", async () => {
+    const started = spyOn(globalThis, "setTimeout");
+    const cleared = spyOn(globalThis, "clearTimeout");
+    try {
+      const score = host({ idleMs: 12_345 });
+      await score(ask("quick"));
+      const timers = started.mock.results
+        .filter((_, at) => started.mock.calls[at]?.[1] === 12_345)
+        .map((result) => result.value);
+      // Waiting out the idle time does not hold the process.
+      for (const timer of timers)
+        expect((timer as { hasRef(): boolean }).hasRef()).toBe(false);
+      score.close();
+      const handles: unknown[] = cleared.mock.calls.map(([handle]) => handle);
+      expect(timers.length).toBeGreaterThan(0);
+      for (const timer of timers) expect(handles).toContain(timer);
+    } finally {
+      started.mockRestore();
+      cleared.mockRestore();
+    }
+  }, 30_000);
+
+  test("does not hold a finished batch to its time limit", async () => {
+    const score = host({ stuckMs: 1_000 });
+    const first = parts(await score(ask("quick")));
+    await wait(1_300);
+    expect(parts(await score(ask("quick"))).pid).toBe(first.pid);
+  }, 30_000);
+
+  test("lets its host end while the process lives", async () => {
+    const unref = spyOn(ChildProcess.prototype, "unref");
+    try {
+      await host()(ask("quick"));
+      expect(unref).toHaveBeenCalled();
+    } finally {
+      unref.mockRestore();
+    }
+  }, 30_000);
+
+  test("does not keep its host's process alive", () => {
+    const index = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+    const done = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        `const { createScorerHost } = await import(${JSON.stringify(index)});
+const score = createScorerHost({ timeoutMs: 60000, entry: ${JSON.stringify(ENTRY)} });
+await score(${JSON.stringify(ask("quick"))});
+console.log("scored");`,
+      ],
+      // Far less than the idle time and the process's own life.
+      { timeout: 20_000 },
+    );
+    expect(done.stdout.toString()).toBe("scored\n");
+    expect(done.exitCode).toBe(0);
   }, 30_000);
 
   test("ends a process that never answers", async () => {
@@ -175,6 +270,34 @@ describe("the queue of the scoring process", () => {
       Array.from({ length: 10 }, () => score(ask("quick"))),
     );
     expect(many).toHaveLength(10);
+  }, 30_000);
+
+  test("takes a batch to cost the mean of the ones it has timed", async () => {
+    // Room for three batches of 400 ms, but not for four.
+    const score = host({ timeoutMs: 1_400 / QUEUE_SHARE });
+    await score(ask("quick"));
+    await score(ask("slow:200"));
+    await score(ask("slow:600"));
+    const outcomes = await Promise.allSettled(
+      Array.from({ length: 4 }, () => score(ask("quick"))),
+    );
+    expect(outcomes.map((outcome) => outcome.status)).toEqual([
+      "fulfilled",
+      "fulfilled",
+      "fulfilled",
+      "rejected",
+    ]);
+  }, 30_000);
+
+  test("refuses another build's batch without waiting for those ahead", async () => {
+    const score = host();
+    const ahead = score(ask("hang")).catch((error: Error) => error.message);
+    await expect(
+      score({ ...ask("quick"), identity: "0.0.0/old" }),
+    ).rejects.toThrow("another build");
+    await expect(score(undefined)).rejects.toThrow("another build");
+    score.close();
+    expect(await ahead).toBe("the scorer here is closed");
   }, 30_000);
 
   test("does not score a batch nobody waits for", async () => {
@@ -249,6 +372,29 @@ describe("the process that holds the model", () => {
     listeners.get("disconnect")?.();
     expect(sent).toEqual([{ reply: { scores: [1] } }, { error: "refused" }]);
     expect(exit).toHaveBeenCalledWith(0);
+  });
+
+  test("serves the process node was started with it", async () => {
+    const before = {
+      message: process.listeners("message"),
+      disconnect: process.listeners("disconnect"),
+    };
+    const startedWith = process.argv[1] as string;
+    process.argv[1] = fileURLToPath(
+      new URL("../src/scorer-process.ts", import.meta.url),
+    );
+    try {
+      // A query makes a second copy, which reads argv again.
+      const served = "../src/scorer-process.ts?served";
+      await import(served);
+      expect(process.listenerCount("message")).toBe(before.message.length + 1);
+    } finally {
+      process.argv[1] = startedWith;
+      for (const event of ["message", "disconnect"] as const)
+        for (const listener of process.listeners(event))
+          if (!before[event].includes(listener as never))
+            process.removeListener(event, listener as () => void);
+    }
   });
 
   test("serves nothing when it is only imported", async () => {

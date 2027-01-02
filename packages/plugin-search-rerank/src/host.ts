@@ -29,7 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { IDLE_RELEASE_MS } from "./config.js";
-import type { ScoreReply } from "./shared.js";
+import { SCORER_IDENTITY, type ScoreReply } from "./shared.js";
 
 /** What the scoring process sends back for one batch. */
 export type ScorerMessage =
@@ -99,9 +99,9 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
   const budgetMs = options.timeoutMs * QUEUE_SHARE;
   const queue: Job[] = [];
   let scoring: Scoring | undefined;
-  let running:
-    | { job: Job; at: number; timer: ReturnType<typeof setTimeout> }
-    | undefined;
+  let running: { job: Job; timer: ReturnType<typeof setTimeout> } | undefined;
+  /** When the running batch was handed to the process. */
+  let sentAt = 0;
   let idle: ReturnType<typeof setTimeout> | undefined;
   /** The usual time of a batch in a process that has loaded the model. */
   let estimateMs: number | undefined;
@@ -122,7 +122,7 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
   };
 
   const start = (): Scoring => {
-    const child = fork(entry, [], {
+    const child = fork(entry, {
       stdio: ["ignore", "ignore", "inherit", "ipc"],
       // Without it Windows opens a console for a child of a detached daemon.
       ...({ windowsHide: true } as object),
@@ -140,11 +140,14 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
       settle({ error: `the scoring process ${why}` });
     };
     child.on("message", (message) => {
+      // rationale: a reply an ended process left in the channel must not
+      // answer its successor's batch; no test can time one.
+      // Stryker disable next-line ConditionalExpression
       if (scoring !== started) return;
       const outcome = message as ScorerMessage;
       // A batch the process refused says nothing of what scoring one costs.
       if ("reply" in outcome) {
-        const took = Date.now() - (running?.at ?? 0);
+        const took = Date.now() - sentAt;
         // The first batch also loaded the model, which the next ones do not.
         if (started.warm)
           estimateMs =
@@ -153,6 +156,10 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
       }
       settle(outcome);
     });
+    // rationale: under node, which the engine runs on, this event alone
+    // reports a process that never started; bun, which runs the tests, throws
+    // from the send instead.
+    // Stryker disable next-line ArrowFunction,StringLiteral
     child.on("error", (error) => lost(`failed: ${error.message}`));
     child.on("exit", (code, signal) => lost(`ended (${signal ?? code})`));
     return started;
@@ -171,7 +178,8 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
       end();
       settle({ error: "the scoring process did not answer" });
     }, stuckMs);
-    running = { job, at: Date.now(), timer };
+    running = { job, timer };
+    sentAt = Date.now();
     try {
       scoring ??= start();
       // A send that fails is followed by the process's error or exit.
@@ -184,6 +192,13 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
 
   const score = (request: unknown, gone?: AbortSignal) =>
     new Promise<ScoreReply>((resolve, reject) => {
+      // Refused before the queue: its asker must not wait out other batches
+      // to hear it. The scoring process reads the rest of the batch.
+      if (
+        (request as { identity?: unknown } | null | undefined)?.identity !==
+        SCORER_IDENTITY
+      )
+        throw new Error("the scorer here is of another build");
       if (gone?.aborted) throw new Error("nobody waits for this batch");
       const ahead = queue.length + (running === undefined ? 0 : 1);
       // One batch is always taken: its asker may still be there in time.
@@ -194,16 +209,12 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
         throw new Error("too many batches wait to be scored here");
       // The scoring process reads the batch, and says why it may not.
       const job: Job = { request: request as object, resolve, reject };
-      gone?.addEventListener(
-        "abort",
-        () => {
-          const at = queue.indexOf(job);
-          if (at < 0) return;
-          queue.splice(at, 1);
-          reject(new Error("nobody waits for this batch"));
-        },
-        { once: true },
-      );
+      gone?.addEventListener("abort", () => {
+        const at = queue.indexOf(job);
+        if (at < 0) return;
+        queue.splice(at, 1);
+        reject(new Error("nobody waits for this batch"));
+      });
       queue.push(job);
       next();
     });
@@ -223,7 +234,7 @@ export function createScorerHost(options: ScorerHostOptions): ScorerHost {
 export type ScorerChannel = Readonly<{
   on(event: "message", listener: (request: unknown) => void): unknown;
   on(event: "disconnect", listener: () => void): unknown;
-  send?(message: ScorerMessage): unknown;
+  send(message: ScorerMessage): unknown;
   exit(code?: number): unknown;
 }>;
 
@@ -234,9 +245,9 @@ export function serveScoring(
 ): void {
   channel.on("message", async (request) => {
     try {
-      channel.send?.({ reply: await service(request) });
+      channel.send({ reply: await service(request) });
     } catch (error) {
-      channel.send?.({
+      channel.send({
         error: error instanceof Error ? error.message : String(error),
       });
     }
