@@ -134,7 +134,7 @@ describe("the CLI where no Git executable can be found", () => {
     });
   });
 
-  test("attaches the branch's own store and carries the warning", () => {
+  test("attaches the store of the branch and carries the warning", () => {
     const root = repository();
     Reflect.deleteProperty(process.env, "KIBI_BRANCH");
     withoutGit();

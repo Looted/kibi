@@ -464,7 +464,7 @@ describe("executeOperation", () => {
     expect(search.diagnostics).toStrictEqual([]);
   });
 
-  test("without a Git executable every operation's result warns", async () => {
+  test("without a Git executable the result of every operation warns", async () => {
     stubSpec({
       name: "kb_search",
       cliName: "search",

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
@@ -29,6 +29,7 @@ import {
   firmEditStatementHash,
   serializeFirmEditReceipt,
 } from "@getkibi/agent-core/firm-edit-review";
+import * as repositoryFiles from "@getkibi/agent-core/git-repository-files";
 import { analyzeChangedFileImpact } from "../../../src/public/impact/analyzer.js";
 import type { ChangedFileImpactOptions } from "../../../src/public/impact/types.js";
 import { expectGolden } from "../helpers/golden.js";
@@ -726,5 +727,29 @@ describe("firm code in a language a plugin reads", () => {
     );
     expect(unreviewed?.message).toContain("foo in src/a.py (no review");
     expect(unreviewed?.message).not.toContain("removed");
+  });
+});
+
+describe("impact where no Git executable can be found", () => {
+  test("refuses a Git diff by name, and still judges named files", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-impact-no-git-"));
+    roots.push(root);
+    const missing = spyOn(repositoryFiles, "gitMissingIn").mockReturnValue(
+      true,
+    );
+    try {
+      for (const diff of [{ staged: true }, { includeWorkingTreeDiff: true }])
+        await expect(
+          analyzeChangedFileImpact({ workspaceRoot: root, ...diff }),
+        ).rejects.toMatchObject({
+          code: "GIT_NOT_AVAILABLE",
+          message: expect.stringContaining("The impact of a Git change"),
+        });
+      await expect(
+        analyzeChangedFileImpact({ workspaceRoot: root, sourceFiles: [] }),
+      ).resolves.toBeDefined();
+    } finally {
+      missing.mockRestore();
+    }
   });
 });

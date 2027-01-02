@@ -204,7 +204,7 @@ describe("gitCommonDirectory", () => {
     }
   });
 
-  test("reads the repository's files only where Git cannot be found", () => {
+  test("reads repository files only where Git cannot be found", () => {
     const repo = tempDir();
     const git = Bun.which("git") as string;
     spawnSync(git, ["init", "-q", "-b", "main", repo]);

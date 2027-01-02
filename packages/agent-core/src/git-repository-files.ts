@@ -87,11 +87,13 @@ function read(file: string): string {
 }
 
 function isDirectory(directory: string): boolean {
+  let found = false;
   try {
-    return statSync(directory).isDirectory();
+    found = statSync(directory).isDirectory();
   } catch {
-    return false;
+    // Nothing there to be a directory.
   }
+  return found;
 }
 
 function realpath(file: string): string {
@@ -123,13 +125,13 @@ function configBoolean(value: string, key: string): boolean {
  */
 export function readConfigValues(text: string): Map<string, string> {
   const values = new Map<string, string>();
-  let section = "";
+  let section: string | undefined;
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim();
     const header = /^\[\s*([^\]\s"]+)\s*("(?:[^"\\]|\\.)*")?\s*\]/.exec(line);
     if (header) {
       // A subsection (`[remote "origin"]`) holds none of the keys read here.
-      section = header[2] ? "" : (header[1] as string).toLowerCase();
+      section = header[2] ? undefined : (header[1] as string).toLowerCase();
       line = line.slice(header[0].length).trim();
     }
     if (section !== "core" && section !== "extensions") continue;
@@ -153,6 +155,12 @@ export function readConfigValues(text: string): Map<string, string> {
     );
   }
   return values;
+}
+
+/** The values of a config file of the repository; none when it is absent. */
+function configFile(file: string): Map<string, string> {
+  const text = readOptional(file);
+  return text === undefined ? new Map() : readConfigValues(text);
 }
 
 /**
@@ -198,9 +206,7 @@ export function locateRepository(
   if (!isDirectory(path.join(commonDir, "objects")))
     fail(`${commonDir} is not a Git directory: it has no objects folder`);
 
-  const config = readConfigValues(
-    readOptional(path.join(commonDir, "config")) ?? "",
-  );
+  const config = configFile(path.join(commonDir, "config"));
   const refStorage = config.get("extensions.refstorage");
   if (refStorage !== undefined && refStorage.toLowerCase() !== "files")
     fail(
@@ -215,9 +221,7 @@ export function locateRepository(
       "extensions.worktreeConfig",
     )
   )
-    for (const [key, value] of readConfigValues(
-      readOptional(path.join(gitDir, "config.worktree")) ?? "",
-    ))
+    for (const [key, value] of configFile(path.join(gitDir, "config.worktree")))
       own.set(key, value);
   if (configBoolean(own.get("core.bare") ?? "", "core.bare"))
     fail("the repository is bare: it has no working tree");
@@ -309,14 +313,14 @@ export function repositoryWithoutMarker(
     if (env[variable] !== undefined) return `${variable} is set`;
   let current = path.resolve(workspaceRoot);
   for (;;) {
-    let head = "";
+    let head: string | undefined;
     try {
       head = readFileSync(path.join(current, "HEAD"), "utf8");
     } catch {
       // Not a Git directory.
     }
     if (
-      head.startsWith("ref: refs/") &&
+      head?.startsWith("ref: refs/") &&
       isDirectory(path.join(current, "objects")) &&
       isDirectory(path.join(current, "refs"))
     )

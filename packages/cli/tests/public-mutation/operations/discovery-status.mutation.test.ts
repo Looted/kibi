@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import path from "node:path";
 import {
   NO_GIT_FINISH_LINE,
   SESSION_BRIEF,
 } from "@getkibi/agent-core/session-brief";
+import { GIT_MISSING_NOT_CHECKED } from "@getkibi/agent-core/version-control";
 import * as syncCache from "../../../src/commands/sync/cache.js";
 import * as untracked from "../../../src/commands/sync/untracked-targets.js";
 import * as engine from "../../../src/engine.js";

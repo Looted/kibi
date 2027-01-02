@@ -75,7 +75,7 @@ test("the branch is read with a Git installed after the host started", () => {
   expect(process.env.PATH).toEndWith(path.dirname(git));
 });
 
-test("the branch comes from the repository's files only where Git cannot be found", () => {
+test("the branch comes from repository files only where Git cannot be found", () => {
   const git = Bun.which("git") as string;
   const workspace = tempRoot();
   mkdirSync(path.join(workspace, ".kb"));

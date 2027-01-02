@@ -14555,11 +14555,11 @@ function read(file) {
   return readOptional(file) ?? fail(`${file} is missing`);
 }
 function isDirectory2(directory) {
+  let found = false;
   try {
-    return statSync2(directory).isDirectory();
-  } catch {
-    return false;
-  }
+    found = statSync2(directory).isDirectory();
+  } catch {}
+  return found;
 }
 function realpath(file) {
   try {
@@ -14582,12 +14582,12 @@ function configBoolean(value, key) {
 }
 function readConfigValues(text) {
   const values = new Map;
-  let section = "";
+  let section;
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim();
     const header = /^\[\s*([^\]\s"]+)\s*("(?:[^"\\]|\\.)*")?\s*\]/.exec(line);
     if (header) {
-      section = header[2] ? "" : header[1].toLowerCase();
+      section = header[2] ? undefined : header[1].toLowerCase();
       line = line.slice(header[0].length).trim();
     }
     if (section !== "core" && section !== "extensions")
@@ -14613,6 +14613,10 @@ function readConfigValues(text) {
   }
   return values;
 }
+function configFile(file) {
+  const text = readOptional(file);
+  return text === undefined ? new Map : readConfigValues(text);
+}
 function locateRepository(workspaceRoot, env = process.env) {
   for (const variable of REDIRECTING_VARIABLES)
     if (env[variable] !== undefined)
@@ -14637,13 +14641,13 @@ function locateRepository(workspaceRoot, env = process.env) {
   }
   if (!isDirectory2(path20.join(commonDir, "objects")))
     fail(`${commonDir} is not a Git directory: it has no objects folder`);
-  const config = readConfigValues(readOptional(path20.join(commonDir, "config")) ?? "");
+  const config = configFile(path20.join(commonDir, "config"));
   const refStorage = config.get("extensions.refstorage");
   if (refStorage !== undefined && refStorage.toLowerCase() !== "files")
     fail(`the repository stores its refs in the ${refStorage} format, which only Git can read`);
   const own = new Map(linked ? [] : config);
   if (configBoolean(config.get("extensions.worktreeconfig") ?? "", "extensions.worktreeConfig"))
-    for (const [key, value] of readConfigValues(readOptional(path20.join(gitDir, "config.worktree")) ?? ""))
+    for (const [key, value] of configFile(path20.join(gitDir, "config.worktree")))
       own.set(key, value);
   if (configBoolean(own.get("core.bare") ?? "", "core.bare"))
     fail("the repository is bare: it has no working tree");
@@ -14684,11 +14688,11 @@ function repositoryWithoutMarker(workspaceRoot, env = process.env) {
       return `${variable} is set`;
   let current = path20.resolve(workspaceRoot);
   for (;; ) {
-    let head = "";
+    let head;
     try {
       head = readFileSync5(path20.join(current, "HEAD"), "utf8");
     } catch {}
-    if (head.startsWith("ref: refs/") && isDirectory2(path20.join(current, "objects")) && isDirectory2(path20.join(current, "refs")))
+    if (head?.startsWith("ref: refs/") && isDirectory2(path20.join(current, "objects")) && isDirectory2(path20.join(current, "refs")))
       return `${current} is a bare repository: it has no working tree`;
     const parent = path20.dirname(current);
     if (parent === current)

@@ -533,7 +533,7 @@ describe("ensureGitOnPath on this machine", () => {
     expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);
   });
 
-  test("an empty cwd falls back to the host's project folder", () => {
+  test("an empty cwd falls back to the project folder of the host", () => {
     const root = tempRoot();
     mkdirSync(path.join(root, ".kb"));
     writeFileSync(path.join(root, ".kb", "manifest.json"), "{}");
@@ -554,7 +554,7 @@ describe("ensureGitOnPath on this machine", () => {
     expect(process.env.PATH).toBe(`${empty}:${path.dirname(git)}`);
   });
 
-  test("only a missing Git starts the session hooks' search", () => {
+  test("only a missing Git starts the search of the session hooks", () => {
     // A git that answers too late is there: nothing else is looked for.
     const slow = fakeGit("exec /bin/sleep 5");
     process.env.PATH = path.dirname(slow);

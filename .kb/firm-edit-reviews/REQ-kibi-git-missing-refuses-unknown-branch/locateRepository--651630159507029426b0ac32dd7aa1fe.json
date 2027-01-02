@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-git-missing-refuses-unknown-branch",
+  "sourceFile": "packages/agent-core/src/git-repository-files.ts",
+  "symbol": "locateRepository",
+  "verdict": "keeps",
+  "note": "Reads the config files through one helper that reads an absent file as no values; every unreadable or redirecting case still refuses.",
+  "statementHash": "sha256:ca42258563801c6432fef1c64354d9bcd95ba29e6d86232d4d0bfb60bacf1bc2",
+  "codeHash": "sha256:2e6c25096be63d958d4669f49d45eeda996a1a60c4783c92b65b40c8a6d2f1c2",
+  "importsHash": "sha256:e4bd74423d412d138fa49354486bbc329bc3485a55be1b63e5b23490ebbc9a10",
+  "startLine": 166,
+  "endLine": 244,
+  "codeLines": 75,
+  "recordedAt": "2027-01-02T00:17:14.832Z"
+}

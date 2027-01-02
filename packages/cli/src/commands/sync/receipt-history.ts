@@ -36,7 +36,6 @@ function git(workspaceRoot: string, args: readonly string[]): string {
   return String(
     spawnSync("git", [...args], {
       cwd: workspaceRoot,
-      encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     }).stdout,
   );

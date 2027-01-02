@@ -116,8 +116,8 @@ function branchFromFiles(cwd: string): string | null {
     return readHeadBranch(locateRepository(cwd));
   } catch {
     // Not certain: the branch stays unknown.
-    return null;
   }
+  return null;
 }
 
 function readConfigFingerprint(cwd: string): string | undefined {

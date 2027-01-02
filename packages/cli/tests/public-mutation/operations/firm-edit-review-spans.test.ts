@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as repositoryFiles from "@getkibi/agent-core/git-repository-files";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +20,7 @@ import {
   firmEditStatementHash,
   firmEditStatementVersion,
 } from "@getkibi/agent-core/firm-edit-review";
+import * as repositoryFiles from "@getkibi/agent-core/git-repository-files";
 import type { IndexedSymbol } from "@getkibi/agent-core/knowledge-index";
 import { KbRejection } from "../../../src/cli-errors.js";
 import type { ExtractionResult } from "../../../src/extractors/markdown.js";

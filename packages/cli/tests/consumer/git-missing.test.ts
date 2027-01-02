@@ -215,7 +215,7 @@ function found(root: string, query: string): string {
 }
 
 describe("a repository whose Git cannot be found", () => {
-  test("sync and record keep to the branch's store and name what is not checked", () => {
+  test("sync and record keep to the branch store and name what is not checked", () => {
     const root = repository();
     mkdirSync(path.join(root, "src"));
     writeFileSync(
