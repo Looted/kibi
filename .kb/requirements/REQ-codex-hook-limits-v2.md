@@ -1,5 +1,5 @@
 ---
-title: "kibi-codex hooks must never deny a tool call, except that the PreToolUse hook denies the first edit of code that implements a current firm requirement, once per requirement per session, with a reason that names the rule, and denies a call that opens a pull request or marks one ready while an assumption is open: otherwise they add reminders and warnings, and at Stop they ask the agent to continue"
+title: "kibi-codex hooks must never deny a tool call, except that the PreToolUse hook denies the first edit of code that implements a current firm requirement, once per requirement per session, with a reason that names the rule, and denies a call that opens a pull request or marks one ready while an assumption is open: otherwise they add reminders and warnings, and at Stop they ask the agent to continue. kibi-codex hooks must not write to the .kb directory"
 status: open
 firmness: firm
 priority: must
