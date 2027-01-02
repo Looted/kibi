@@ -26,17 +26,17 @@ id: TEST-proof-status-vocabulary-map-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3222b38c1db2cefad3971d05
+    receipt_id: PR-cde3d65aa9f8947d4ae1d18f
     test_id: TEST-proof-status-vocabulary-map-code
     scope: unit
     outcome: passed
-    code_snapshot: 5c66ee73fd71969b6439f3a61a64ce4e2ad098d878ba94c1055c63dffa4cba7a
+    code_snapshot: e6dc0b435666e1f45c9ab77324186be2997d2148add6d2ad85d0053b5413031a
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2027-01-01T21:52:58.424Z'
-    finished_at: '2027-01-01T22:03:56.263Z'
-    artifact_digest: 9a82f5767b9431b82fcd80b397d32722ceaa916ea9a525a775d19cf04f54e3c7
+    started_at: '2027-01-02T01:40:05.937Z'
+    finished_at: '2027-01-02T01:40:41.045Z'
+    artifact_digest: 0cf7618e31f4918fb7d7f87a39b423acf74d493ba9b360c99279caed887cfbba
     contract_hash: 76018c6059079f5bbad1d6bd83a7a708daa0b7efe430d3606578bafbe4d95a4c
-    binding_hash: df8575d6ad93c59c4743da0f70823f6b4cd96d3473cc5036eb3895c7d7698745
+    binding_hash: 58e6e3ee69ab8e7bbb843b7914dec89c12b753b76707498442fc82536c2c04b0
     fingerprint: 3b09cf65f91d5e1d3eb29cbfa6c26152613ca568d31e3cb476abb655c8efad46
     fingerprint_components:
       contract: 76018c6059079f5bbad1d6bd83a7a708daa0b7efe430d3606578bafbe4d95a4c
