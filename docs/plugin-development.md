@@ -506,8 +506,8 @@ The check also blocks when it cannot judge:
 When only the base's migrations do not run, the check does not block: it asks
 for a review of each linked object, so a repair can be committed. A file an
 entry reaches through a symbolic link counts as its migration. Where both sides
-of a merge changed an entry's files, the merged schema must run, and an object
-that differs from what every parent has is reviewed. `kb_check` with
+of a merge changed an entry's files or `package.json`, the merged schema must
+run, and an object that differs from what every parent has is reviewed. `kb_check` with
 `changed: true` runs migrations as the commit check does; a plain `kb_check` and
 the edit hooks do not.
 

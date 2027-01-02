@@ -1444,6 +1444,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/schema-objects/gate.test.ts",
   ],
   "packages/cli/src/schema-objects/tree.ts": [
+    "packages/cli/tests/schema-objects/gate.test.ts",
     "packages/cli/tests/schema-objects/tree.test.ts",
   ],
   "packages/cli/src/operations/proof/prolog-source-reader.ts": [

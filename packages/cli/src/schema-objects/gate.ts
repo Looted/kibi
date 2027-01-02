@@ -150,8 +150,9 @@ function merging(git: TreeReader, merge: MergeSides) {
     ...merge.incoming.map((side) => changed(side.baseTree, side.tree)),
   ].map(reach);
   const both = (entry: ProjectSchemaConfig) =>
-    sides.filter((files) => files.some((file) => takesPath(entry, file)))
-      .length > 1;
+    sides.filter((files) =>
+      files.some((file) => file === "package.json" || takesPath(entry, file)),
+    ).length > 1;
   return { trees, both };
 }
 

@@ -88,6 +88,12 @@ const requirement = (
     sourceFile: `.kb/requirements/${id}.md`,
   }) as unknown as ExtractionResult;
 
+const REQ = requirement("REQ-1");
+/** Two schemas that both run common/. */
+const SHARED = ["db", "lite"].map((own) => ({
+  files: ["common/*.sql", `${own}/*.sql`],
+  dialect: "postgresql" as const,
+}));
 const TABLE = record("SYM-t", "table a");
 
 const inventoryOf = (listed: [string, ...string[]][]) =>
@@ -101,7 +107,7 @@ const inventoryOf = (listed: [string, ...string[]][]) =>
 /** Judge a listed change of the index against HEAD. */
 const listedGate = (
   inventory: [string, ...string[]][],
-  knowledge: ExtractionResult[] = [requirement("REQ-1"), TABLE],
+  knowledge: ExtractionResult[] = [REQ, TABLE],
   base: ExtractionResult[] = knowledge,
   snapshot: Partial<Parameters<typeof judgeStagedSchemas>[0]["snapshot"]> = {},
   readBothSides = false,
@@ -148,16 +154,27 @@ describe("what makes the gate read a schema", () => {
   test("nothing is read where no current requirement links an object", async () => {
     write("db/002.sql", "fail");
     for (const knowledge of [
-      [requirement("REQ-1")],
-      [requirement("REQ-1"), record("SYM-f", "expire", "src/a.ts")],
-      [requirement("REQ-1"), record("SYM-f", "seed", "db/001.sql")],
+      [REQ],
+      [REQ, record("SYM-f", "expire", "src/a.ts")],
+      [REQ, record("SYM-f", "seed", "db/001.sql")],
       [requirement("REQ-1", { status: "deprecated" }), TABLE],
-      [requirement("REQ-1"), requirement("REQ-2", {}, "REQ-1"), TABLE],
-      [requirement("REQ-1"), record("SYM-t", "table a", "db/001.sql", [])],
-      [requirement("REQ-1"), record("SYM-t", "table a", "loose/1.sql")],
+      [REQ, requirement("REQ-2", {}, "REQ-1"), TABLE],
+      [REQ, record("SYM-t", "table a", "db/001.sql", [])],
+      [REQ, record("SYM-t", "table a", "loose/1.sql")],
     ])
       expect(await judge(knowledge)).toBe(NO_SCHEMA_GATE);
     expect(reads()).toEqual([]);
+    const unasked = (knowledge: ExtractionResult[]) =>
+      judgeStagedSchemas({
+        workspaceRoot: root,
+        snapshot: {} as never,
+        knowledge,
+        readBaseKnowledge: () => expect.unreachable(),
+      });
+    expect(await unasked([REQ])).toBe(NO_SCHEMA_GATE);
+    process.env.KIBI_KB_DEPENDENCY = "dependency";
+    expect(await unasked([TABLE, REQ])).toBe(NO_SCHEMA_GATE);
+    process.env.KIBI_KB_DEPENDENCY = "";
   });
 
   test("a change that cannot alter a linked schema loads nothing", async () => {
@@ -255,10 +272,7 @@ describe("how a linked object is compared", () => {
   test("an object the base did not have is new code", async () => {
     write("db/002.sql", rows(["view v", "v"]));
     const view = record("SYM-v", "view v", "db/002.sql");
-    const gate = await judge(
-      [requirement("REQ-1"), view],
-      [requirement("REQ-1")],
-    );
+    const gate = await judge([REQ, view], [REQ]);
     expect(gate.changed[0]?.change).toBe("made by db/002.sql");
   });
 
@@ -266,10 +280,7 @@ describe("how a linked object is compared", () => {
     write("db/100.sql", readFileSync(path.join(root, "db/001.sql"), "utf8"));
     rmSync(path.join(root, "db/001.sql"));
     const moved = record("SYM-t", "table a", "db/100.sql");
-    const gate = await judge(
-      [requirement("REQ-1"), moved],
-      [requirement("REQ-1"), TABLE],
-    );
+    const gate = await judge([REQ, moved], [REQ, TABLE]);
     expect([gate.changed, gate.diagnostics()]).toEqual([[], []]);
     expect(reads()).toHaveLength(2);
   });
@@ -286,24 +297,17 @@ describe("how a linked object is compared", () => {
     write("lite/001.sql", rows(["table a", "a(lite)"]));
     commit();
     const moved = record("SYM-t", "table a", "lite/001.sql");
-    const gate = await judge(
-      [requirement("REQ-1"), moved],
-      [requirement("REQ-1"), TABLE],
-    );
+    const gate = await judge([REQ, moved], [REQ, TABLE]);
     expect(gate.changed[0]?.codeHash).toBe(sha("a(lite)"));
   });
 
   test("a file two entries run has the object judged in each", async () => {
-    const both = [
-      { files: ["common/*.sql", "db/*.sql"], dialect: "postgresql" },
-      { files: ["common/*.sql", "lite/*.sql"], dialect: "postgresql" },
-    ];
-    configure(both);
+    configure(SHARED);
     write("common/1.sql", rows(["table c", "c"]));
     write("lite/001.sql", rows());
     commit();
     const shared = record("SYM-c", "table c", "common/1.sql");
-    const knowledge = [requirement("REQ-1"), shared];
+    const knowledge = [REQ, shared];
     write("lite/002.sql", rows(["table c", "c2"]));
     const gate = await judge(knowledge);
     expect(gate.changed[0]?.codeHash).toBe(sha(JSON.stringify(["c", "c2"])));
@@ -317,7 +321,7 @@ describe("how a linked object is compared", () => {
       "one entry's migrations no longer leave it in the schema",
     );
     rmSync(`${root}/lite/002.sql`);
-    configure([{ ...both[0], exclude: ["lite/**"] }]);
+    configure([{ ...SHARED[0], exclude: ["lite/**"] }]);
     expect((await judge(knowledge)).changed[0]?.change).toBe(
       "other kibi.schemas entries run it now",
     );
@@ -344,7 +348,7 @@ describe("how a linked object is compared", () => {
 
 describe("the short way, for migrations appended to a run", () => {
   const view = record("SYM-b", "table b");
-  const knowledge = [requirement("REQ-1"), TABLE, view];
+  const knowledge = [REQ, TABLE, view];
   /** What is judged, and how many migration runs it took. */
   const judged = async (both: boolean) => {
     (globalThis as { gateReads?: unknown }).gateReads = [];
@@ -414,12 +418,7 @@ describe("what the gate refuses", () => {
     rmSync(installed());
     write("db/002.sql", rows(["table a", "a(y)"]));
     const two = record("SYM-b", "table b", "db/001.sql", ["REQ-1", "REQ-2"]);
-    const gate = await judge([
-      requirement("REQ-1"),
-      requirement("REQ-2"),
-      TABLE,
-      two,
-    ]);
+    const gate = await judge([REQ, requirement("REQ-2"), TABLE, two]);
     const found = only(gate);
     expect(found).toMatchObject({
       id: "schema_plugin_missing",
@@ -448,7 +447,7 @@ describe("what the gate refuses", () => {
     write("local_seed.sql", "");
     write("db/002.sql", "fail here");
     const view = record("SYM-v", "view v", "db/000.sql");
-    const found = only(await judge([requirement("REQ-1"), TABLE, view]));
+    const found = only(await judge([REQ, TABLE, view]));
     expect(found?.files).toEqual(["db/000.sql", "db/001.sql"]);
     expect(found?.id).toBe("schema_snapshot_failed");
     expect(found?.message).toContain(
@@ -554,7 +553,7 @@ describe("which records and paths count", () => {
     write("db/002.sql", rows(["table a", "a(y)"]));
     const covered = record("SYM-t", "table a");
     const none = await judge([
-      requirement("REQ-1"),
+      REQ,
       {
         ...covered,
         entity: { ...covered.entity, type: "test" },
@@ -609,16 +608,13 @@ describe("which records and paths count", () => {
   });
 
   test("a file left out of one of two entries leaves the record unstaged", async () => {
-    configure([
-      { files: ["common/*.sql", "db/*.sql"], dialect: "postgresql" },
-      { files: ["common/*.sql", "lite/*.sql"], dialect: "postgresql" },
-    ]);
+    configure(SHARED);
     write("common/1.sql", rows(["table c", "c"]));
     write("lite/001.sql", rows());
     commit();
     write("lite/001.sql", rows(["table z", "z"]));
     const shared = record("SYM-c", "table c", "common/1.sql");
-    const gate = await listedGate([], [requirement("REQ-1"), shared]);
+    const gate = await listedGate([], [REQ, shared]);
     expect([...gate.unstaged]).toEqual(["common/1.sql"]);
   });
 
@@ -636,17 +632,12 @@ describe("which records and paths count", () => {
     git("add", "-A");
     const count = async (knowledge: ExtractionResult[]) => {
       let asked = 0;
-      await listedGate(
-        [["A", "db/002.sql"]],
-        [requirement("REQ-1"), ...knowledge],
-        knowledge,
-        {
-          readGit: (args) => {
-            asked += 1;
-            return reader.readGit(args);
-          },
+      await listedGate([["A", "db/002.sql"]], [REQ, ...knowledge], knowledge, {
+        readGit: (args) => {
+          asked += 1;
+          return reader.readGit(args);
         },
-      );
+      });
       return asked;
     };
     expect(await count([TABLE, record("SYM-b", "table b")])).toBe(
@@ -662,7 +653,7 @@ describe("which records and paths count", () => {
 
   test("a configuration one side cannot read keeps records no entry runs", async () => {
     const loose = record("SYM-t", "table a", "loose/1.sql");
-    const knowledge = [requirement("REQ-1"), loose];
+    const knowledge = [REQ, loose];
     write("package.json", "{");
     write("db/001.sql", rows(["table a", "a(y)"]));
     expect(ids(await judge(knowledge))).toEqual(["schema_snapshot_failed"]);
@@ -675,7 +666,7 @@ describe("which records and paths count", () => {
   test("a warning names every requirement of the object", async () => {
     write("db/002.sql", rows(["table a", "a(y)"]));
     const gate = await judge([
-      requirement("REQ-1"),
+      REQ,
       requirement("REQ-2"),
       record("SYM-t", "table a", "db/001.sql", ["REQ-1", "REQ-2"]),
     ]);
@@ -683,17 +674,13 @@ describe("which records and paths count", () => {
   });
 
   test("the change is told by the entry that has the object", async () => {
-    const both = [
-      { files: ["common/*.sql", "db/*.sql"], dialect: "postgresql" as const },
-      { files: ["common/*.sql", "lite/*.sql"], dialect: "postgresql" as const },
-    ];
-    configure(both);
+    configure(SHARED);
     write("common/1.sql", rows());
     write("lite/001.sql", rows(["table c", "c"]));
     commit();
     const shared = record("SYM-c", "table c", "common/1.sql");
     write("lite/002.sql", rows(["table c", "c2"]));
-    const gate = await judge([requirement("REQ-1"), shared]);
+    const gate = await judge([REQ, shared]);
     expect(gate.changed[0]?.change).toBe(
       'changed by lite/002.sql: before "c", after "c2"',
     );
@@ -715,7 +702,7 @@ describe("which records and paths count", () => {
     write("README.md", "x\n");
     commit();
     const other = record("SYM-z", "table z", "lite/001.sql");
-    const knowledge = [requirement("REQ-1"), TABLE, other];
+    const knowledge = [REQ, TABLE, other];
     write("db/002.sql", rows(["table b", "b(y)"]));
     git("add", "-A");
     write("README.md", "y\n");
@@ -802,7 +789,7 @@ describe("a merge", () => {
     const gate = await judgeStagedSchemas({
       workspaceRoot: root,
       snapshot,
-      knowledge: [requirement("REQ-1"), TABLE],
+      knowledge: [REQ, TABLE],
       readBaseKnowledge: () => [TABLE],
     });
     return [
@@ -823,6 +810,7 @@ describe("a merge", () => {
   const two = [ENTRY, { ...ENTRY, files: ["db/001.sql"] }];
   const each = (first: string) => sha(JSON.stringify([first, "a(x)"]));
   const made = each("a(x)+ours+theirs");
+  const ddl = [{ ...ENTRY, files: ["db/*.sql", "db/*.ddl"] }, ...two.slice(1)];
   const cases: [string, () => void, () => void, unknown[]][] = [
     ["of one schema change", readme, a("003", "y"), [false, [], [], 0]],
     ["as a parent has it", b("002", "y"), a("003", "y"), [true, [], [], 0]],
@@ -838,11 +826,18 @@ describe("a merge", () => {
       b("003", "+theirs"),
       [true, [], ["schema_snapshot_failed"], 0],
     ],
+    [
+      "by the entries alone on one side",
+      () => configure(ddl),
+      a("003", "+theirs"),
+      [true, [each("a(x)+theirs+late")], [review], 0],
+    ],
   ];
 
   for (const [name, ours, theirs, found] of cases)
     test(`is judged ${name}`, async () => {
       configure(two);
+      write("db/9.ddl", rows(["table a", "+late"]));
       commit();
       merge(ours, theirs);
       expect(await merged()).toEqual(found);
@@ -871,6 +866,10 @@ describe("a merge", () => {
     const mergeSides = { headTree, incoming };
     expect(mergesSchemas({ ...reader, headTree, mergeSides })).toBe(true);
     expect(mergesSchemas({ ...reader, headTree })).toBe(false);
+    write("package.json", "{}");
+    git("add", "-A");
+    const bare = { ...reader, headTree: git("write-tree").trim(), mergeSides };
+    expect(mergesSchemas(bare)).toBe(false);
   });
 });
 
@@ -879,6 +878,7 @@ describe("what the other gates are handed", () => {
     expect(await NO_SCHEMA_GATE.hashOf("a.sql", "table a")).toBeUndefined();
     expect(NO_SCHEMA_GATE.edited(TABLE)).toBeUndefined();
     expect(NO_SCHEMA_GATE.diagnostics()).toEqual([]);
+    expect(NO_SCHEMA_GATE.notes).toEqual([]);
   });
 
   test("a long definition is shown around where it first differs", () => {
